@@ -1,5 +1,8 @@
-param([switch]$Uninstall, [switch]$Launch, [switch]$NoPrompt, [string]$DotaPath)
+param([switch]$Uninstall, [switch]$Launch, [switch]$RestartGame, [switch]$NoPrompt, [string]$DotaPath)
 $ErrorActionPreference = 'Stop'
+if ($RestartGame -and $Uninstall) { throw 'Conflicting restart/uninstall options' }
+if ($RestartGame) { $Launch = $true }
+if ($RestartGame -and $env:VI_LIFECYCLE_DIR) { throw 'Restart disabled in lifecycle tests' }
 $root = $PSScriptRoot
 $statePath = Join-Path $root '.dota-install.json'
 $cfgName = 'gamestate_integration_voice_invoke.cfg'
@@ -123,7 +126,10 @@ if ((Test-Path -LiteralPath $target) -and (Hash-Bytes ([IO.File]::ReadAllBytes($
     Write-State $state
     Write-Host "GSI installed: $target"
 }
-if ($Launch) {
+if ($RestartGame) {
+    . (Join-Path $root 'scripts\dota-restart.ps1')
+    Restart-VoiceInvokerDota $steam $dota
+} elseif ($Launch) {
     if (Get-Process -Name dota2 -ErrorAction SilentlyContinue) {
         Write-Warning 'Dota is already running. Restart it with this launcher for GSI and borderless settings to apply.'
     } else {

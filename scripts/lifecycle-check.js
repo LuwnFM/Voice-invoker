@@ -70,6 +70,8 @@ async function ready(previous=0) {
   await waitFor('duplicate opens settings',()=>fs.existsSync(path.join(dir,'settings-'+first)));
   await waitFor('original-style diagnostic controls rendered',()=>fs.existsSync(path.join(dir,'diagnostics-ui-'+first)));
   console.log('Duplicate launch: existing instance settings and diagnostic controls visible');
+   const restart=await fetch(base+'/restart-dota',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+   assert.equal(restart.status,200);assert.equal((await restart.json()).ok,false,'CI must never restart real Dota');
   await waitFor('watcher registered',async()=> (await (await fetch(base+'/diagnostics')).json()).bindingWatching);
   fs.writeFileSync(bindingFile+'.tmp',bindingFixture('A','T'));fs.renameSync(bindingFile+'.tmp',bindingFile);
   await waitFor('live binding acknowledgement and persistence',async()=>{const c=await (await fetch(base+'/config')).json();return c.bindingGeneration>0&&c.keys.quas==='A'&&c.voiceChatKey==='T'&&JSON.parse(fs.readFileSync(migratedConfig,'utf8')).keys.quas==='A';});
