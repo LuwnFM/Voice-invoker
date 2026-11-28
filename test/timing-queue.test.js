@@ -22,7 +22,7 @@ function harness(withGsi = false, realPlan = false) {
     config:{...NORMAL,slotWaitMs:1500,timingProfile:'normal'},
     last:{state:{enabled:true,voiceReady:true,timingProfile:'normal'}},
     gsi:withGsi?{at:now,hero:'npc_dota_hero_invoker',alive:true,slots:[],abilities:{}}:null,
-    gsiWarned:false,
+    gsiWarned:false, restartingDota:false,
     predicted:null, prediction:()=>ctx.predicted,
     phraseToSpell:{a:SPELLS[0].id,b:SPELLS[1].id,c:ITEM_SLOTS[0].id},
     plan:()=>({action:ACTION.INVOKE}),
@@ -209,4 +209,12 @@ test('named item resolves its current slot at execution, including a moved Atos'
  h.api.castByPhrase('c');assert.equal(h.requests[0].spell,SPELLS.length+1);h.ack(h.requests[0]);
  h.advance(2600);h.ctx.gsi.at=3600;h.ctx.gsi.items=[null,{name:'item_rod_of_atos',cooldown:0,can_cast:true}];h.api.castByPhrase('c');
  assert.equal(h.requests[1].spell,SPELLS.length+2);assert.equal(h.requests[1].action,ACTION.SLOT2);
+});
+
+test('Dota restart discards pending casts and blocks new commands until finished',()=>{
+  const h=harness();h.api.castByPhrase('a');h.api.castByPhrase('b');
+  h.ack(h.requests[0]);h.ctx.restartingDota=true;h.api.discardWaiting();
+  h.advance(3000);h.api.castByPhrase('c');h.api.pump();assert.equal(h.requests.length,1);
+  h.ctx.restartingDota=false;h.api.pump();assert.equal(h.requests.length,1);
+  h.api.castByPhrase('a');assert.equal(h.requests.length,2);
 });
