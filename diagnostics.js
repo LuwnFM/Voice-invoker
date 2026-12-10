@@ -4,6 +4,7 @@ const {execFile}=require('node:child_process');
 const fs=require('node:fs'),path=require('node:path');
 const {parseVdf,readBindings,readVdfFile,chooseSteamAccount,BINDING_SUFFIX,steamRoot,registry}=require('./dota-bindings');
 const {listProcesses,processPath}=require('./windows-process');
+const {inspectLaunchOptions}=require('./steam-launch-options');
 const flag=/ (?:-gamestateintegration)(?=\s|$)/i;
 const hasFlag=value=>flag.test(' '+String(value||'').trim());
 function hasBorderlessFlags(value){
@@ -43,12 +44,13 @@ function inspectSteam(steam,active){
   if(!id)return {savedLaunchFlag:null,bindings:null,bindingsIssue:'account-unknown'};
   const root=path.join(steam,'userdata',id);
   const bindingFile=path.join(root,BINDING_SUFFIX);
+  const options=inspectLaunchOptions(steam,id);
   let savedLaunchFlag=null;
   try{savedLaunchFlag=savedLaunchOptions(readVdfFile(path.join(root,'config','localconfig.vdf')));}catch{}
   try{
    const bindings=readBindings(readVdfFile(bindingFile));
-   return {savedLaunchFlag,bindings,bindingsIssue:null,bindingFile};
-  }catch{return {savedLaunchFlag,bindings:null,bindingsIssue:'bindings-unreadable',bindingFile};}
+   return {...options,savedLaunchFlag,bindings,bindingsIssue:null,bindingFile};
+  }catch{return {...options,savedLaunchFlag,bindings:null,bindingsIssue:'bindings-unreadable',bindingFile};}
  }catch{return {savedLaunchFlag:null,bindings:null,bindingsIssue:'account-unknown'};}
 }
 let state={running:null,windowedLaunch:null,launchFlag:null,steamRunning:null,steamPath:null,dotaPath:null,savedLaunchFlag:null,bindings:null,bindingsIssue:null},at=0,pending=null;
@@ -78,7 +80,7 @@ function bindingSignature(bindings){
 function supportReport(d){
  // Explicit allowlist. Never copy raw log lines, local paths, microphone labels,
  // Steam account IDs, authentication tokens or user-defined phrases/transcripts.
- const {version,electron,os,running,steamRunning,savedLaunchFlag,launchFlag,windowedLaunch,dotaFound,gsiInstalled,gsiConfigMatches,itemsConfigured,gsiAgeMs,gsiRejected,hero,alive,selected,slots,abilities,items,bindingMatches,bindingsChanged,bindingWatching,bindingsIssue,bindingWarningsCount,voiceReady,voicePhase,voiceFailed,hookReady,hookFailed,enabled,modelVerified,modelAvailable,modelDictionaryReady,configInvalid,configBackup,experimentalActive,profile,port,serverReady,testOnly,activePhrases,repairFailed,setupFailedAtStartup,lastCastStatus,lastCastReason,chatOpen,lastListenIssue,listening,inputReady,safeGraphics,effectiveSettings}=d;
- return ['Voice Invoke — отчёт для поддержки',new Date().toISOString(),'== Диагностика ==',JSON.stringify({version,electron,os,running,steamRunning,savedLaunchFlag,launchFlag,windowedLaunch,dotaFound,gsiInstalled,gsiConfigMatches,itemsConfigured,gsiAgeMs,gsiRejected,hero,alive,selected,slots,abilities,items,bindingMatches,bindingsChanged,bindingWatching,bindingsIssue,bindingWarningsCount,voiceReady,voicePhase,voiceFailed,hookReady,hookFailed,enabled,modelVerified,modelAvailable,modelDictionaryReady,configInvalid,configBackup,experimentalActive,profile,port,serverReady,testOnly,activePhrases,repairFailed,setupFailedAtStartup,lastCastStatus,lastCastReason,chatOpen,lastListenIssue,listening,inputReady,safeGraphics,effectiveSettings},null,2)].join('\n');
+ const {version,electron,os,running,steamRunning,savedLaunchFlag,launchFlag,windowedLaunch,launchOptionsConflict,savedWindowedLaunch,launchOptionsIssue,dotaFound,gsiInstalled,gsiConfigMatches,itemsConfigured,gsiAgeMs,gsiRejected,hero,alive,selected,slots,abilities,items,bindingMatches,bindingsChanged,bindingWatching,bindingsIssue,bindingWarningsCount,voiceReady,voicePhase,voiceFailed,hookReady,hookFailed,enabled,modelVerified,modelAvailable,modelDictionaryReady,configInvalid,configBackup,experimentalActive,profile,port,serverReady,testOnly,activePhrases,repairFailed,setupFailedAtStartup,lastCastStatus,lastCastReason,chatOpen,lastListenIssue,listening,inputReady,safeGraphics,effectiveSettings}=d;
+ return ['Voice Invoke — отчёт для поддержки',new Date().toISOString(),'== Диагностика ==',JSON.stringify({version,electron,os,running,steamRunning,savedLaunchFlag,launchFlag,windowedLaunch,launchOptionsConflict,savedWindowedLaunch,launchOptionsIssue,dotaFound,gsiInstalled,gsiConfigMatches,itemsConfigured,gsiAgeMs,gsiRejected,hero,alive,selected,slots,abilities,items,bindingMatches,bindingsChanged,bindingWatching,bindingsIssue,bindingWarningsCount,voiceReady,voicePhase,voiceFailed,hookReady,hookFailed,enabled,modelVerified,modelAvailable,modelDictionaryReady,configInvalid,configBackup,experimentalActive,profile,port,serverReady,testOnly,activePhrases,repairFailed,setupFailedAtStartup,lastCastStatus,lastCastReason,chatOpen,lastListenIssue,listening,inputReady,safeGraphics,effectiveSettings},null,2)].join('\n');
 }
 module.exports={processStatus,hasFlag,hasBorderlessFlags,savedLaunchOptions,discoverDota,chooseAccount,inspectSteam,supportReport,bindingSignature};

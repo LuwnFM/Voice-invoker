@@ -5,8 +5,9 @@ const {steamRoot}=require('./dota-bindings');
 const {discoverDota}=require('./diagnostics');
 const {listProcesses,processPath,closeDota}=require('./windows-process');
 const {dataDirectory}=require('./user-data');
+const {REQUIRED,reconcileLaunchOptions}=require('./steam-launch-options');
 const CFG='gamestate_integration_voice_invoke.cfg';
-const DOTA_LAUNCH_ARGS=Object.freeze(['-applaunch','570','-gamestateintegration','-windowed','-noborder']);
+const DOTA_LAUNCH_ARGS=Object.freeze(['-applaunch','570',...REQUIRED]);
 const hash=bytes=>crypto.createHash('sha256').update(bytes).digest('hex').toUpperCase();
 const readJson=file=>JSON.parse(fs.readFileSync(file,'utf8').replace(/^\uFEFF/,''));
 const atomic=(file,bytes)=>{
@@ -81,6 +82,10 @@ async function setupDota(root,{folder=null,launch=false,restart=false,settings=n
  if((launch||restart)&&!steam)throw Error('RESTART_STEAM_MISSING');
  if(!settings){try{settings=readJson(path.join(dataDir,'config.json'));}catch(e){if(e.code!=='ENOENT')throw e;settings=readJson(path.join(root,'config.json'));}}
  const result=installIntegration(root,dota,settings,dataDir);
+ if((restart||(launch&&!ids.length))&&!process.env.VI_LIFECYCLE_DIR){
+  const status=reconcileLaunchOptions(steam,dataDir);
+  console.log('Steam launch options:',status);
+ }
  if(restart)await closeDota(path.join(dota,'game','bin','win64','dota2.exe'));
  if((launch||restart)&&!process.env.VI_LIFECYCLE_DIR){
   const remaining=listProcesses('dota2.exe');
