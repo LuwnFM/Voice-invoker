@@ -46,3 +46,8 @@ test('all managed Steam launches require GSI and borderless arguments',()=>{
  const {DOTA_LAUNCH_ARGS}=require('../gsi-setup');
  assert.deepEqual([...DOTA_LAUNCH_ARGS],['-applaunch','570','-gamestateintegration','-windowed','-noborder']);
 });
+
+test('managed Steam launch arguments include GSI and borderless flags',()=>{
+ const {DOTA_LAUNCH_ARGS}=require('../gsi-setup');
+ assert.deepEqual([...DOTA_LAUNCH_ARGS],['-applaunch','570','-gamestateintegration','-windowed','-noborder']);
+});

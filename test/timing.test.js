@@ -88,3 +88,11 @@ test('custom shortcuts replace defaults and reject duplicate/invalid function ke
  v.handleKey(vkOf('F6'),true);v.handleKey(vkOf('F6'),false);assert.equal(v.state.timingProfile,'turbo');
  v.handleKey(vkOf('F3'),true);v.handleKey(vkOf('F3'),false);assert.equal(quit,1);
 });
+
+test('talk key rejected outside Dota is diagnosed without blocking keys',()=>{
+ let active=false;const events=[];const v=createVoiceCast(config,{isGameActive:()=>active,emit:m=>events.push(m.event),quit(){}});
+ assert.equal(v.handleKey(vkOf('G'),true),false);assert.equal(v.state.listening,false);assert.equal(events.at(-1),'listen-rejected-focus');
+ v.handleKey(vkOf('G'),false);active=true;
+ assert.equal(v.handleKey(vkOf('G'),true),false);assert.equal(v.state.listening,true);assert.equal(events.at(-1),'listen');v.handleKey(vkOf('G'),false);
+ assert.equal(v.state.listening,false);
+});

@@ -114,13 +114,15 @@ function createVoiceCast(config, { isGameActive, emit, quit, openSettings = () =
     }
     // Автоповтор уже заблокированной клавиши тоже не пропускаем
     if (repeat && swallowed.has(vk)) return true;
-    if (!s.enabled || repeat || !isGameActive()) return false;
+    if(repeat)return false;
+    if(!s.enabled){if(vk===talkVk)send('listen-rejected-disabled');return false;}
+    if(!isGameActive()){if(vk===talkVk)send('listen-rejected-focus');return false;}
 
     // Чат: пока он открыт, буквы — это текст, а не голосовой чат
     if (vk === VK_RETURN) s.chat = !s.chat;
     else if (vk === VK_ESC) s.chat = false;
     // Ctrl+клавиша в Dota — прокачка способности, её не трогаем
-    if (s.chat || held(VK_CTRL) || held(VK_ALT)) return false;
+    if (s.chat || held(VK_CTRL) || held(VK_ALT)) {if(vk===talkVk)send(s.chat?'listen-rejected-chat':'listen-rejected-modifier');return false;}
 
     if (vk === talkVk) setListening(true);
     // Клавиши, которые игроку нажимать нельзя: способности применяются только голосом.
