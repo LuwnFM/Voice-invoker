@@ -563,7 +563,7 @@
   $('#pickDota').onclick=()=>repairDiagnostic(true);
   $('#restartDota').onclick=()=>repairDiagnostic(false,true);
   async function restartVoiceAction(options={}){
-    const buttons=[$('#restartVoice'),$('#resetVoiceCache'),$('#safeGraphics')];if(buttons.some(b=>b.disabled))return;buttons.forEach(b=>b.disabled=true);
+    const buttons=[$('#restartVoice'),$('#resetVoiceCache'),...(report?.diagnosticInput?[]:[$('#safeGraphics')])];if(buttons.some(b=>b.disabled))return;buttons.forEach(b=>b.disabled=true);
     try{const response=await fetch('/restart-voice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(options)});if(!response.ok)throw Error('HTTP '+response.status);status('Распознавание перезапускается','ok');}catch(e){status(e.message,'bad');}finally{buttons.forEach(b=>b.disabled=false);}
   }
   $('#restartVoice').onclick=()=>restartVoiceAction();
@@ -647,7 +647,7 @@
   function collect() {
     return {
       hotkeys:collectHotkeys(),
-      inputHoldMs:Number($('#inputHoldMs').value),debugSteps:$('#debugSteps').checked,
+      ...($('#inputHoldMs').disabled?{}:{inputHoldMs:Number($('#inputHoldMs').value),debugSteps:$('#debugSteps').checked}),
       keys: state.keys,
       bindingGeneration:loadedBindingGeneration,autoSyncBindings:$('#autoSyncBindings').checked,syncQuickcast:$('#syncQuickcast').checked,bindingNotifications:$('#bindingNotifications').checked,
       disabledPhrases: selectedExclusions(),

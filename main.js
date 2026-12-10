@@ -669,8 +669,8 @@ function saveSettings(body) {
   if(body.bindingGeneration!==undefined&&body.bindingGeneration!==bindingGeneration)throw Error('Клавиши изменились. Считай их заново перед сохранением.');
   const out = { ...userConfig };
   if(body.hotkeys!==undefined)out.hotkeys=validateHotkeys(body.hotkeys);
-  if(body.inputHoldMs!==undefined)out.inputHoldMs=holdDuration(body.inputHoldMs);
-  if(typeof body.debugSteps==='boolean')out.debugSteps=body.debugSteps;
+  if(!diagnosticInput&&body.inputHoldMs!==undefined)out.inputHoldMs=holdDuration(body.inputHoldMs);
+  if(!diagnosticInput&&typeof body.debugSteps==='boolean')out.debugSteps=body.debugSteps;
   for(const k of ['autoSyncBindings','syncQuickcast','bindingNotifications'])if(typeof body[k]==='boolean')out[k]=body[k];
   const keys = {};
   for (const n of KEY_NAMES) if (okKey(body.keys?.[n])) keys[n] = body.keys[n].toUpperCase();
