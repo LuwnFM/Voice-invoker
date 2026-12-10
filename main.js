@@ -879,6 +879,7 @@ async function handleRequest(req,res){
   if ((p === '/repair-gsi'||p === '/pick-dota'||p === '/restart-dota') && req.method === 'POST') {
     res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify(await repairGsi(p==='/pick-dota',p==='/restart-dota')));
   }
+  if(p==='/support-telegram'&&req.method==='POST'){await shell.openExternal('https://t.me/luwned');return done();}
   if(p==='/support-issues'&&req.method==='POST'){await shell.openExternal('https://github.com/LuwnFM/Voice-invoker/issues');return done();}
   if(p==='/export-logs'&&req.method==='POST'){
     const confirmation=await dialog.showMessageBox({type:'warning',buttons:['Сохранить архив','Отмена'],defaultId:1,cancelId:1,message:'Экспортировать журналы для поддержки?',detail:'Сырые журналы могут содержать личные пути, слова и названия устройств. Проверь их перед отправкой. Настройки и токены отдельными файлами не включаются. Ничего не отправляется автоматически.'});
