@@ -2,7 +2,8 @@
 // separately. Never edit Steam, close the game or apply input.
 const {execFile}=require('node:child_process');
 const fs=require('node:fs'),path=require('node:path');
-const {parseVdf,readBindings,readVdfFile,chooseSteamAccount,BINDING_SUFFIX}=require('./dota-bindings');
+const {parseVdf,readBindings,readVdfFile,chooseSteamAccount,BINDING_SUFFIX,steamRoot,registry}=require('./dota-bindings');
+const {listProcesses,processPath}=require('./windows-process');
 const flag=/ (?:-gamestateintegration)(?=\s|$)/i;
 const hasFlag=value=>flag.test(' '+String(value||'').trim());
 const chooseAccount=chooseSteamAccount;
@@ -57,7 +58,7 @@ function processStatus(force=false){
        const data=JSON.parse(String(out||'').trim());
        const steam=data.steamPath&&fs.existsSync(path.join(data.steamPath,'steam.exe'))?data.steamPath:null;
        state={running:data.running,launchFlag:data.running&&data.commandLine?hasFlag(data.commandLine):null,steamRunning:data.steamRunning,steamPath:steam,dotaPath:discoverDota(steam,data.exe),...inspectSteam(steam,data.active)};
-     }catch{state={running:null,launchFlag:null,steamRunning:null,steamPath:null,dotaPath:null,savedLaunchFlag:null,bindings:null,bindingsIssue:'process-unavailable'};}
+     }catch{try{const steam=steamRoot(),ids=listProcesses('dota2.exe');state={running:ids.length>0,launchFlag:null,steamRunning:listProcesses('steam.exe').length>0,steamPath:steam,dotaPath:discoverDota(steam,ids.length===1?processPath(ids[0]):null),...inspectSteam(steam,registry('HKCU\\Software\\Valve\\Steam\\ActiveProcess','ActiveUser'))};}catch{state={running:null,launchFlag:null,steamRunning:null,steamPath:null,dotaPath:null,savedLaunchFlag:null,bindings:null,bindingsIssue:'process-unavailable'};}}
      at=Date.now();pending=null;resolve(state);
    });
  });return pending;

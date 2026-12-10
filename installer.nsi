@@ -123,7 +123,10 @@ FunctionEnd
 Section "Uninstall"
   !insertmacro RequireClosed
   IfFileExists "$INSTDIR\resources\app\.dota-install.json" 0 skipGsi
-  ExecWait 'powershell.exe -NoProfile -File "$INSTDIR\resources\app\setup-dota.ps1" -Uninstall' $0
+  SetOutPath "$INSTDIR\resources\app"
+  System::Call 'Kernel32::SetEnvironmentVariableW(w "ELECTRON_RUN_AS_NODE", w "1") i.r1'
+  ExecWait '"$INSTDIR\VoiceInvoker.exe" "$INSTDIR\resources\app\gsi-setup.js" --uninstall' $0
+  System::Call 'Kernel32::SetEnvironmentVariableW(w "ELECTRON_RUN_AS_NODE", p 0) i.r1'
   ${If} $0 != "0"
     MessageBox MB_ICONEXCLAMATION "Could not restore the GSI backup. Nothing removed." /SD IDOK
     SetErrorLevel 1

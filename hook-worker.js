@@ -196,7 +196,7 @@ function runSequence() {
 function startCast(spell, encoded) {
   const command = decodeCast(encoded);
   if (!spell || !voice.state.enabled || !voice.state.voiceReady || !isGameActive() || voice.state.chat || seq) {
-    parentPort.postMessage({ type: 'cast-complete', id: command.id, ok: false, reason: 'Cast not accepted', profile: command.profile, elapsedMs: 0 });
+    parentPort.postMessage({ type: 'cast-complete', id: command.id, ok: false, reason: !spell?'Unknown cast':!voice.state.enabled?'Voice casting disabled':!voice.state.voiceReady?'Microphone or model unavailable':voice.state.chat?'Dota chat is open':seq?'Previous cast still active':'Dota lost focus', profile: command.profile, elapsedMs: 0 });
     return;
   }
   request = { ...command, started: process.hrtime.bigint() };

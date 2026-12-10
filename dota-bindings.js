@@ -102,7 +102,7 @@ function registry(key,name){
  try{const out=execFileSync('reg.exe',['query',key,'/v',name],{encoding:'utf8',windowsHide:true,timeout:3000});return out.split(/\r?\n/).find(l=>l.trim().toLowerCase().startsWith(name.toLowerCase()+' '))?.trim().split(/\s+REG_\w+\s+/i)[1];}catch{return undefined;}
 }
 function steamRoot(){
- const candidates=[registry('HKCU\\Software\\Valve\\Steam','SteamPath'),registry('HKLM\\SOFTWARE\\WOW6432Node\\Valve\\Steam','InstallPath'),path.join(process.env['ProgramFiles(x86)']||'C:\\Program Files (x86)','Steam')];
+ const candidates=[registry('HKCU\\Software\\Valve\\Steam','SteamPath'),registry('HKLM\\SOFTWARE\\WOW6432Node\\Valve\\Steam','InstallPath'),registry('HKLM\\SOFTWARE\\Valve\\Steam','InstallPath'),path.join(process.env['ProgramFiles(x86)']||'C:\\Program Files (x86)','Steam')];
  return candidates.find(p=>p&&fs.existsSync(path.join(p,'steam.exe')));
 }
 function importBindings(){
@@ -111,4 +111,4 @@ function importBindings(){
  if(!active)throw Error('Не удалось однозначно определить аккаунт Steam; войди в нужный аккаунт и повтори импорт');
  return readBindings(readVdfFile(path.join(steam,'userdata',active,BINDING_SUFFIX)));
 }
-module.exports={parseVdf,readVdfFile,readBindings,importBindings,chooseSteamAccount,BINDING_SUFFIX};
+module.exports={parseVdf,readVdfFile,readBindings,importBindings,chooseSteamAccount,BINDING_SUFFIX,steamRoot,registry};

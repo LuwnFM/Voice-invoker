@@ -129,7 +129,7 @@ function createVoiceCast(config, { isGameActive, emit, quit, openSettings = () =
     if (vk === talkVk) setListening(true);
     // Клавиши, которые игроку нажимать нельзя: способности применяются только голосом.
     // Нажатия самого плагина сюда не попадают (хук пропускает их по метке).
-    if (blockedVk.has(vk)) {
+    if (s.voiceReady && blockedVk.has(vk)) {
       send('blocked');
       return swallow(vk);
     }

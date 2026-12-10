@@ -20,7 +20,8 @@ app.on('second-instance', () => {
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { execFileSync, execFile } = require('child_process');
+const { execFileSync } = require('child_process');
+const {setupDota}=require('./gsi-setup');
 const koffi = require('koffi');
 const SPELLS = require('./spells');
 const { ITEM_KEYS, ITEM_SLOTS, readInventory, planItem, validateItemCastModes, namedItemTargets } = require('./items');
@@ -167,7 +168,9 @@ function configurePhrases(useExpanded) {
 // Лог идёт в консоль и в файл log.txt (перезаписывается при каждом запуске)
 const LOG_FILE = path.join(DATA_DIR, 'log.txt');
 try {
-  if (fs.existsSync(LOG_FILE)) fs.copyFileSync(LOG_FILE, path.join(DATA_DIR, 'log.previous.txt'));
+  const previous=path.join(DATA_DIR,'log.previous.txt');
+  if(fs.existsSync(previous))fs.copyFileSync(previous,path.join(DATA_DIR,'log.previous2.txt'));
+  if (fs.existsSync(LOG_FILE)) fs.copyFileSync(LOG_FILE, previous);
   fs.writeFileSync(LOG_FILE, '');
 } catch {}
 function log(...a) {
@@ -593,7 +596,7 @@ function sendFile(res, file, type) {
       return res.end();
     }
     res.writeHead(200, { 'Content-Type': type, 'Content-Length': st.size });
-    fs.createReadStream(file).pipe(res);
+    const stream=fs.createReadStream(file);stream.on('error',e=>{log('Локальный файл недоступен:',path.basename(file),e.code);res.destroy(e);});res.on('close',()=>stream.destroy());stream.pipe(res);
   });
 }
 
@@ -673,14 +676,7 @@ async function repairGsi(pick=false,restart=false){
   if(shutdown)return {ok:false,error:'Приложение завершает работу'};
   if(repairingGsi)return {ok:false,error:'Восстановление уже выполняется'};
   repairingGsi=true;
-  const run=folder=>new Promise((resolve,reject)=>{
-    const args=['-NoProfile','-NonInteractive','-File',path.join(__dirname,'setup-dota.ps1'),'-NoPrompt'];
-    if(folder)args.push('-DotaPath',folder);
-    if(restart)args.push('-RestartGame');
-    execFile('powershell.exe',args,{cwd:__dirname,windowsHide:true,timeout:restart?60000:30000},(error,stdout,stderr)=>{
-      if(error)reject(new Error(String(stderr||stdout||error.message)));else resolve();
-    });
-  });
+  const run=async folder=>setupDota(__dirname,{folder,restart,settings:config,dataDir:DATA_DIR});
   try {
     const confirm=await dialog.showMessageBox({type:'question',buttons:[restart?'Перезапустить Dota':'Восстановить','Отмена'],defaultId:1,cancelId:1,title:'Voice Invoker',message:restart?'Восстановить GSI и перезапустить Dota 2?':'Проверить и восстановить только файл GSI Voice Invoker?',detail:restart?'Если игра запущена, она будет закрыта обычным способом, затем запущена через Steam с -gamestateintegration. Текущий матч может прерваться. Steam и Voice Invoker останутся открыты. Если Dota не закроется, принудительного завершения не будет.':'Steam и Dota не будут закрыты, личные бинды и параметры Steam не изменяются.'});
     if(confirm.response!==0)return {ok:false,error:'Отменено'};
@@ -707,7 +703,7 @@ async function repairGsi(pick=false,restart=false){
     repairFailed=false;setupFailedAtStartup=false;
     if(restart){void processStatus(true);log('GSI проверен, запуск Dota через Steam запрошен.');}
     return {ok:true,message:restart?'GSI проверен. Запуск Dota через Steam запрошен; дождись игры и проверь поступление новых пакетов GSI.':'GSI проверен. Если игра была открыта, нажми «Восстановить GSI и перезапустить Dota».'};
-  }catch(e){repairFailed=true;log('Ошибка восстановления GSI:',e.message);return {ok:false,error:e.message.includes('RESTART_CLOSE_TIMEOUT')||e.message.includes('RESTART_CLOSE_REFUSED')||e.message.includes('RESTART_GAME_STILL_RUNNING')?'Dota не закрылась. Закрой её вручную и повтори; принудительного завершения нет.':e.message.includes('RESTART_WRONG_PROCESS')||e.message.includes('RESTART_AMBIGUOUS_PROCESS')?'Не удалось однозначно определить процесс Dota. Закрой игру вручную и проверь её папку.':e.message.includes('RESTART_STEAM_MISSING')?'Steam не найден; игра не закрыта.':e.message.includes('INVALID_DOTA_FOLDER')?'В выбранной папке не найдена Dota 2.':e.message.includes('Dota moved')?'Привязка GSI осталась к другой папке. Сначала восстанови предыдущую интеграцию через setup-dota.ps1 -Uninstall.':e.message.includes('changed externally')?'GSI изменён вне приложения. Исходный файл сохранён; проверь журнал.':'Не удалось восстановить GSI. Проверь журнал и разрешения Windows; при блокировке скрипта проверь разрешения Windows.'};}
+  }catch(e){repairFailed=true;log('Ошибка восстановления GSI:',e.message);return {ok:false,error:e.message.includes('RESTART_CLOSE_TIMEOUT')||e.message.includes('RESTART_CLOSE_REFUSED')||e.message.includes('RESTART_GAME_STILL_RUNNING')?'Dota не закрылась. Закрой её вручную и повтори; принудительного завершения нет.':e.message.includes('RESTART_PROCESS_ACCESS_DENIED')?'Windows не предоставила доступ к процессу Dota. Закрой игру вручную; проверь, что Dota и Voice Invoker запущены с одинаковыми правами.':e.message.includes('RESTART_WRONG_PROCESS')||e.message.includes('RESTART_AMBIGUOUS_PROCESS')?'Не удалось однозначно определить процесс Dota. Закрой игру вручную и проверь её папку.':e.message.includes('RESTART_STEAM_MISSING')?'Steam не найден; игра не закрыта.':e.message.includes('INVALID_DOTA_FOLDER')?'В выбранной папке не найдена Dota 2.':e.message.includes('Dota moved')?'Привязка GSI осталась к другой папке. Сначала восстанови предыдущую интеграцию через setup-dota.ps1 -Uninstall.':e.message.includes('changed externally')?'GSI изменён вне приложения. Исходный файл сохранён; проверь журнал.':'Не удалось восстановить GSI. Проверь журнал и разрешения Windows; при блокировке скрипта проверь разрешения Windows.'};}
   finally{repairingGsi=false;restartingDota=false;}
 }
 function bindingAlert(message){
