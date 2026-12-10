@@ -38,3 +38,12 @@ test('unique MostRecent is fallback only; active registry identity wins',()=>{
    fs.writeFileSync(vdf,s);fs.rmSync(file);assert.equal(chooseAccount(dir,null),null);
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+test('borderless command line flags are distinct from GSI and actual display mode',()=>{
+ const {hasBorderlessFlags}=require('../diagnostics');
+ assert.equal(hasBorderlessFlags(null),null);
+ assert.equal(hasBorderlessFlags('dota2.exe -windowed -noborder -gamestateintegration'),true);
+ assert.equal(hasBorderlessFlags('dota2.exe -windowed -noborder -fullscreen'),false);
+ assert.equal(hasBorderlessFlags('dota2.exe -windowed2 -noborder'),false);
+ assert.equal(hasBorderlessFlags('dota2.exe -gamestateintegration'),false);
+});
