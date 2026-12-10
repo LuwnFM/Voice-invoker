@@ -34,3 +34,15 @@ test('offline update creates verified backup, running Steam refuses conflicting 
   assert.equal(reconcileLaunchOptions(steam,data,{...opts,choose:()=>null}),'account-unknown');
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
+
+test('missing launch scalar can be inserted without altering other games; unchanged options stay unchanged',()=>{
+ const original=vdf('-novid').replace('"LaunchOptions" "-novid"','"LastPlayed" "12"');
+ const patched=planVdf(Buffer.from(original));
+ assert.ok(patched.bytes.toString().includes('"LastPlayed" "12"'));
+ assert.ok(patched.bytes.toString().includes('"730" { "LaunchOptions" "-fullscreen -novid" }'));
+ assert.ok(planVdf(patched.bytes).bytes.equals(patched.bytes));
+ const wide=Buffer.concat([Buffer.from([254,255]),Buffer.from(vdf('-fullscreen'),'utf16le').swap16()]);
+ const fixed=planVdf(wide);
+ assert.deepEqual(fixed.bytes.subarray(0,2),wide.subarray(0,2));
+ assert.equal(Buffer.from(fixed.bytes.subarray(2)).swap16().toString('utf16le'),vdf('-gamestateintegration -windowed -noborder'));
+});

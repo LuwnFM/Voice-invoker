@@ -38,10 +38,10 @@ function discoverDota(steam,exe){
  return null;
 }
 function inspectSteam(steam,active){
- if(!steam)return {savedLaunchFlag:null,bindings:null,bindingsIssue:'steam-not-found'};
+ if(!steam)return {launchOptionsConflict:null,savedWindowedLaunch:null,launchOptionsIssue:'account-unavailable',savedLaunchFlag:null,bindings:null,bindingsIssue:'steam-not-found'};
  try{
   const id=chooseAccount(steam,active);
-  if(!id)return {savedLaunchFlag:null,bindings:null,bindingsIssue:'account-unknown'};
+  if(!id)return {launchOptionsConflict:null,savedWindowedLaunch:null,launchOptionsIssue:'account-unavailable',savedLaunchFlag:null,bindings:null,bindingsIssue:'account-unknown'};
   const root=path.join(steam,'userdata',id);
   const bindingFile=path.join(root,BINDING_SUFFIX);
   const options=inspectLaunchOptions(steam,id);
@@ -51,9 +51,9 @@ function inspectSteam(steam,active){
    const bindings=readBindings(readVdfFile(bindingFile));
    return {...options,savedLaunchFlag,bindings,bindingsIssue:null,bindingFile};
   }catch{return {...options,savedLaunchFlag,bindings:null,bindingsIssue:'bindings-unreadable',bindingFile};}
- }catch{return {savedLaunchFlag:null,bindings:null,bindingsIssue:'account-unknown'};}
+ }catch{return {launchOptionsConflict:null,savedWindowedLaunch:null,launchOptionsIssue:'account-unavailable',savedLaunchFlag:null,bindings:null,bindingsIssue:'account-unknown'};}
 }
-let state={running:null,windowedLaunch:null,launchFlag:null,steamRunning:null,steamPath:null,dotaPath:null,savedLaunchFlag:null,bindings:null,bindingsIssue:null},at=0,pending=null;
+let state={running:null,windowedLaunch:null,launchFlag:null,steamRunning:null,steamPath:null,dotaPath:null,launchOptionsConflict:null,savedWindowedLaunch:null,launchOptionsIssue:null,savedLaunchFlag:null,bindings:null,bindingsIssue:null},at=0,pending=null;
 function processStatus(force=false){
  if(!force&&Date.now()-at<30000)return Promise.resolve(state);
  if(pending)return pending;
@@ -67,7 +67,7 @@ function processStatus(force=false){
        const ids=data.running&&!data.exe?listProcesses('dota2.exe'):[];
        const exe=data.exe||(ids.length===1?processPath(ids[0]):null);
        state={running:data.running,windowedLaunch:data.running?hasBorderlessFlags(data.commandLine):null,launchFlag:data.running&&data.commandLine?hasFlag(data.commandLine):null,steamRunning:data.steamRunning,steamPath:steam,dotaPath:discoverDota(steam,exe),...inspectSteam(steam,data.active)};
-     }catch{try{const steam=steamRoot(),ids=listProcesses('dota2.exe');state={running:ids.length>0,windowedLaunch:null,launchFlag:null,steamRunning:listProcesses('steam.exe').length>0,steamPath:steam,dotaPath:discoverDota(steam,ids.length===1?processPath(ids[0]):null),...inspectSteam(steam,registry('HKCU\\Software\\Valve\\Steam\\ActiveProcess','ActiveUser'))};}catch{state={running:null,windowedLaunch:null,launchFlag:null,steamRunning:null,steamPath:null,dotaPath:null,savedLaunchFlag:null,bindings:null,bindingsIssue:'process-unavailable'};}}
+     }catch{try{const steam=steamRoot(),ids=listProcesses('dota2.exe');state={running:ids.length>0,windowedLaunch:null,launchFlag:null,steamRunning:listProcesses('steam.exe').length>0,steamPath:steam,dotaPath:discoverDota(steam,ids.length===1?processPath(ids[0]):null),...inspectSteam(steam,registry('HKCU\\Software\\Valve\\Steam\\ActiveProcess','ActiveUser'))};}catch{state={running:null,windowedLaunch:null,launchFlag:null,steamRunning:null,steamPath:null,dotaPath:null,launchOptionsConflict:null,savedWindowedLaunch:null,launchOptionsIssue:null,savedLaunchFlag:null,bindings:null,bindingsIssue:'process-unavailable'};}}
      at=Date.now();pending=null;resolve(state);
    });
  });return pending;

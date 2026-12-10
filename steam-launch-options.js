@@ -100,7 +100,7 @@ function optionsFile(steam,account){return path.join(steam,'userdata',account,'c
 function inspectLaunchOptions(steam,account){
  try{
   const result=planVdf(fs.readFileSync(optionsFile(steam,account)));
-  return result?{launchOptionsConflict:result.conflict,savedWindowedLaunch:result.complete,launchOptionsIssue:null}:{launchOptionsConflict:null,savedWindowedLaunch:null,launchOptionsIssue:'app-not-found'};
+  return result?{launchOptionsConflict:result.conflict,savedWindowedLaunch:result.complete&&!result.conflict,launchOptionsIssue:null}:{launchOptionsConflict:null,savedWindowedLaunch:null,launchOptionsIssue:'app-not-found'};
  }catch{return {launchOptionsConflict:null,savedWindowedLaunch:null,launchOptionsIssue:'unreadable'};}
 }
 function reconcileLaunchOptions(steam,dataDir,{active=registry('HKCU\\Software\\Valve\\Steam\\ActiveProcess','ActiveUser'),running=()=>listProcesses('steam.exe').length>0,choose=chooseSteamAccount}={}){
