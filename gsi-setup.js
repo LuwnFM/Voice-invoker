@@ -5,7 +5,9 @@ const {steamRoot}=require('./dota-bindings');
 const {discoverDota}=require('./diagnostics');
 const {listProcesses,processPath,closeDota}=require('./windows-process');
 const {dataDirectory}=require('./user-data');
+const {REQUIRED,reconcileLaunchOptions}=require('./steam-launch-options');
 const CFG='gamestate_integration_voice_invoke.cfg';
+const DOTA_LAUNCH_ARGS=Object.freeze(['-applaunch','570',...REQUIRED]);
 const hash=bytes=>crypto.createHash('sha256').update(bytes).digest('hex').toUpperCase();
 const readJson=file=>JSON.parse(fs.readFileSync(file,'utf8').replace(/^\uFEFF/,''));
 const atomic=(file,bytes)=>{
@@ -50,7 +52,7 @@ function installIntegration(root,folder,settings={},dataDir=dataDirectory()){
  }
  const current=fs.existsSync(target)?fs.readFileSync(target):null;
  if(state&&current&&hash(current)!==state.installedHash.toUpperCase())throw Error('GSI changed externally; not overwriting it');
- if(state&&current&&hash(current)===newHash&&state.installedHash.toUpperCase()===newHash)return {target,changed:false,migrated:false,launchRequested:false};
+ if(state&&current&&hash(current)===newHash&&state.installedHash.toUpperCase()===newHash)return {target,changed:false,migrated:false,launchRequested:false,alreadyRunning:false};
  const next={target,hadOriginal:state?state.hadOriginal:!!current,original:state?state.original:current?.toString('base64')||'',installedHash:newHash};
  fs.mkdirSync(path.dirname(target),{recursive:true});
  // Write the recovery record before replacing the config. Restore the previous
@@ -60,7 +62,7 @@ function installIntegration(root,folder,settings={},dataDir=dataDirectory()){
   if(previous)atomic(statePath,JSON.stringify(previous,null,2));else fs.rmSync(statePath,{force:true});
   throw e;
  }
- return {target,changed:true,migrated:!!previous&&!state,launchRequested:false};
+ return {target,changed:true,migrated:!!previous&&!state,launchRequested:false,alreadyRunning:false};
 }
 function uninstallIntegration(root){
  const file=path.join(root,'.dota-install.json');
@@ -80,13 +82,18 @@ async function setupDota(root,{folder=null,launch=false,restart=false,settings=n
  if((launch||restart)&&!steam)throw Error('RESTART_STEAM_MISSING');
  if(!settings){try{settings=readJson(path.join(dataDir,'config.json'));}catch(e){if(e.code!=='ENOENT')throw e;settings=readJson(path.join(root,'config.json'));}}
  const result=installIntegration(root,dota,settings,dataDir);
+ if((restart||(launch&&!ids.length))&&!process.env.VI_LIFECYCLE_DIR){
+  const status=reconcileLaunchOptions(steam,dataDir);
+  console.log('Steam launch options:',status);
+ }
  if(restart)await closeDota(path.join(dota,'game','bin','win64','dota2.exe'));
  if((launch||restart)&&!process.env.VI_LIFECYCLE_DIR){
   const remaining=listProcesses('dota2.exe');
   if(restart&&remaining.length)throw Error('RESTART_GAME_STILL_RUNNING');
+  if(remaining.length)result.alreadyRunning=true;
   if(!remaining.length){
    await new Promise((resolve,reject)=>{
-    const child=spawn(path.join(steam,'steam.exe'),['-applaunch','570','-gamestateintegration','-windowed','-noborder'],{detached:true,windowsHide:true,stdio:'ignore'});
+    const child=spawn(path.join(steam,'steam.exe'),[...DOTA_LAUNCH_ARGS],{detached:true,windowsHide:true,stdio:'ignore'});
     child.once('error',reject);child.once('spawn',()=>{child.unref();resolve(undefined);});
    });
    result.launchRequested=true;
@@ -101,6 +108,7 @@ if(require.main===module){
   const folder=arg>=0?process.argv[arg+1]:null;
   const result=await setupDota(__dirname,{folder,launch:process.argv.includes('--launch')});
   console.log('GSI '+(result.changed?'installed: ':'already current: ')+result.target);
+  if(result.alreadyRunning&&process.argv.includes('--offer-restart'))process.exitCode=3;
  })().catch(e=>{console.error(e.message);process.exitCode=1;});
 }
-module.exports={installIntegration,uninstallIntegration,setupDota,targetFor,storedFolder};
+module.exports={installIntegration,uninstallIntegration,setupDota,targetFor,storedFolder,DOTA_LAUNCH_ARGS};

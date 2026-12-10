@@ -134,8 +134,17 @@
 
 <div class="actions"><label>Слот 1 <select class="control" id="slot1Mode"><option value="">Общий режим</option><option value="click">Обычный</option><option value="quickcast">Быстрый</option></select></label><label>Слот 2 <select class="control" id="slot2Mode"><option value="">Общий режим</option><option value="click">Обычный</option><option value="quickcast">Быстрый</option></select></label></div>
 
-<h2>Скорость нажатий</h2>
-<p class="hint">Ctrl+Shift+F10 — включить обычный режим; Ctrl+Shift+F11 — включить ускоренный; Ctrl+Shift+F12 — турбо (экспериментальные). Уже начатая команда завершится с прежним профилем. Ctrl+Shift+F7 — вкл/выкл.</p>
+<h2>Горячие клавиши и скорость нажатий</h2>
+<p class="hint">Ctrl+Shift + выбранная F-клавиша. Все шесть сочетаний должны различаться. Изменения вступят в силу после сохранения и перезапуска. Ускоренный и турбо-профили экспериментальные.</p>
+<div class="panel" id="hotkeyFields" style="padding:10px">
+<label style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0">Включить / выключить<span>Ctrl+Shift+ <select data-hotkey="toggle"><option value="F1">F1</option><option value="F2">F2</option><option value="F3">F3</option><option value="F4">F4</option><option value="F5">F5</option><option value="F6">F6</option><option value="F7" selected>F7</option><option value="F8">F8</option><option value="F9">F9</option><option value="F10">F10</option><option value="F11">F11</option><option value="F12">F12</option></select></span></label>
+<label style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0">Выход<span>Ctrl+Shift+ <select data-hotkey="quit"><option value="F1">F1</option><option value="F2">F2</option><option value="F3">F3</option><option value="F4">F4</option><option value="F5">F5</option><option value="F6">F6</option><option value="F7">F7</option><option value="F8" selected>F8</option><option value="F9">F9</option><option value="F10">F10</option><option value="F11">F11</option><option value="F12">F12</option></select></span></label>
+<label style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0">Открыть настройки<span>Ctrl+Shift+ <select data-hotkey="settings"><option value="F1">F1</option><option value="F2">F2</option><option value="F3">F3</option><option value="F4">F4</option><option value="F5">F5</option><option value="F6">F6</option><option value="F7">F7</option><option value="F8">F8</option><option value="F9" selected>F9</option><option value="F10">F10</option><option value="F11">F11</option><option value="F12">F12</option></select></span></label>
+<label style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0">Обычный профиль<span>Ctrl+Shift+ <select data-hotkey="normal"><option value="F1">F1</option><option value="F2">F2</option><option value="F3">F3</option><option value="F4">F4</option><option value="F5">F5</option><option value="F6">F6</option><option value="F7">F7</option><option value="F8">F8</option><option value="F9">F9</option><option value="F10" selected>F10</option><option value="F11">F11</option><option value="F12">F12</option></select></span></label>
+<label style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0">Ускоренный профиль<span>Ctrl+Shift+ <select data-hotkey="fast"><option value="F1">F1</option><option value="F2">F2</option><option value="F3">F3</option><option value="F4">F4</option><option value="F5">F5</option><option value="F6">F6</option><option value="F7">F7</option><option value="F8">F8</option><option value="F9">F9</option><option value="F10">F10</option><option value="F11" selected>F11</option><option value="F12">F12</option></select></span></label>
+<label style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0">Турбо-профиль<span>Ctrl+Shift+ <select data-hotkey="turbo"><option value="F1">F1</option><option value="F2">F2</option><option value="F3">F3</option><option value="F4">F4</option><option value="F5">F5</option><option value="F6">F6</option><option value="F7">F7</option><option value="F8">F8</option><option value="F9">F9</option><option value="F10">F10</option><option value="F11">F11</option><option value="F12" selected>F12</option></select></span></label>
+<button id="resetHotkeys" type="button">Сбросить горячие клавиши</button>
+</div>
 
 <h2>Микрофон</h2>
 <div class="mic">
@@ -169,6 +178,9 @@
 <h2>Индивидуальный режим каста предметов</h2>
 <p class="hint">Режим конкретного предмета имеет приоритет над режимом его текущего слота. Это не меняет бинды Dota. Выбирай только режим, соответствующий настройкам игры. Добавь предмет из GSI или введи его внутреннее имя (item_…). Голосовые команды назначаются выше: либо слоту, либо конкретному предмету. Здесь указывается только режим нажатия. Например: назначь слоту 2 фразу «корни» (если она есть в словаре), помести туда Rod of Atos и добавь здесь item_rod_of_atos с нужным режимом. При перестановке предмета его режим сохраняется, но фраза остаётся у прежнего слота. Без фразы слота или конкретного предмета голосовой команды нет. При успешной синхронизации режимы конкретных предметов из Dota учитываются автоматически.</p>
 <datalist id="knownItems"></datalist><div id="itemCastModes" class="panel"></div><div class="actions"><button id="addItemMode">Добавить предмет</button></div>
+<h2>Совместимость ввода</h2>
+<div class="opts"><label>Удержание клавиши (0 = прежний ввод) <select id="inputHoldMs"><option value="0">0 мс</option><option value="20">20 мс</option><option value="30">30 мс</option><option value="40">40 мс</option><option value="50">50 мс</option><option value="75">75 мс</option><option value="100">100 мс</option></select></label><label><input id="debugSteps" type="checkbox"> Подробный журнал ввода</label></div>
+<p class="hint">Для диагностики выбери 40 мс и включи журнал. Сохрани и перезапусти. При запуске через диагностический BAT удержание 40 мс, журнал и безопасная графика включены до отключения диагностического режима через BAT.</p>
 <h2>Дополнительно</h2>
 <div class="opts"><label><input id="experimentalFrames" type="checkbox"> Экспериментально: frames-per-chunk=3 (выключено по умолчанию)</label>
 <label><input id="testOnly" type="checkbox"> Тест распознавания без нажатий (после перезапуска)</label></div>
@@ -182,7 +194,7 @@
   <div class="actions"><button id="copyReport">Скопировать отчёт</button><button id="exportLogs">Экспорт журналов ZIP</button><button id="openLogs">Открыть папку журналов</button></div>
   <p><strong>Если отправляешь файлы отдельно:</strong></p>
   <ul>
-    <li>Каст, модель, микрофон: <code>log.txt</code> (при повторном сбое — <code>log.previous.txt</code>).</li>
+    <li>Каст, модель, микрофон: <code>log.txt</code>, <code>log.previous.txt</code> и <code>log.previous2.txt</code> (если есть).</li>
     <li>Запуск Dota или GSI: <code>log.txt</code>, <code>launcher-startup.log</code>.</li>
     <li>Вылет или зависание: <code>log.txt</code>, <code>launcher.log</code>.</li>
     <li>Установка или обновление: <code>installer.log</code>, если есть.</li>
@@ -191,6 +203,8 @@
   <p>Папка: <code>%APPDATA%\VoiceInvoker</code> (Win+R). ZIP содержит отчёт и доступные журналы, включая предыдущие запуски, но не config.json. Проверь личные пути, Steam ID, токены и приватные фразы перед отправкой. Ничего не отправляется автоматически.</p>
   <p>Альтернатива: <button id="supportIssues" class="support-link" type="button">GitHub Issues</button> (только обезличенные данные).</p>
 </div>
+<h2>Диагностика игрового ввода</h2>
+<div class="panel support-info"><p>Если голос распознаётся, но способность не создаётся, полностью закрой Steam и Dota и запусти их без прав администратора. Не отключай UAC или антивирус.</p><p>Диагностический режим временно включает удержание клавиш 40 мс, подробный журнал SendInput и безопасную графику. Проверяй в тренировочном режиме. После теста экспортируй три журнала и выключи диагностику. Личные настройки сохраняются.</p><div class="actions"><button id="diagnosticMode">Включить диагностический режим</button></div><p>Если интерфейс не открывается, закрой Voice Invoker и запусти VoiceInvoker-Diagnostics.bat из папки resources\app установленной программы: E — включить и запустить, D — отключить. Steam и Dota не закрываются.</p><p>Если нужно нажимать ЛКМ вручную: проверь Quickcast в самой Dota. Для обычного каста отключи синхронизацию Quickcast и выбери «Обычный» для обоих слотов; для Quickcast включи его в игре и выбери «Быстрый». Сохрани и перезапусти. Файлы биндов игры не изменяются.</p></div>
 <h2>Дополнительное восстановление</h2>
 <div class="panel support-info">
   <p>Если обычный перезапуск распознавания не помог, очисти кеш Vosk. Архив модели и настройки сохраняются.</p>
@@ -503,21 +517,33 @@
       /** @type {{title:string,detail:string,status:string,action?:string,target?:string}[]} */
       const rows=[];
       const fresh=d.gsiAgeMs!==null&&d.gsiAgeMs<5000;
+      const toggleKey='Ctrl+Shift+'+(d.effectiveSettings?.hotkeys?.toggle||'F7');
       if(d.restartingDota)rows.push({title:'Перезапуск Dota',detail:'Ожидание завершения игры и запуска через Steam. Голосовые команды временно приостановлены.',status:'wait'});
       if(d.setupFailedAtStartup&&!fresh)rows.push({title:'Настройка GSI или запуск Dota завершились ошибкой',detail:'Приложение запущено для диагностики. Проверь конфиг, разрешения Windows и папку игры. Можно восстановить GSI вручную.',status:'bad',action:'Проверить GSI',target:'#repairGsi'});
       if(d.configInvalid)rows.push({title:'config.json не прочитан',detail:'Используются настройки по умолчанию. '+(d.configBackup?'Резервная копия: config.json.broken. ':'Резервная копия недоступна. ')+'Проверь настройки перед сохранением.',status:'bad'});
       rows.push({title:!d.dotaFound?'Dota 2 не найдена':!d.gsiInstalled?'Файл GSI не установлен':!d.gsiConfigMatches?'Файл GSI не соответствует настройкам':!d.itemsConfigured?'В GSI отсутствует инвентарь':'Dota 2 найдена, файл установлен',detail:(local.gsiPath||'Укажи папку Dota 2.')+(d.repairFailed?' Последнее восстановление не удалось; открой журнал.':''),status:d.dotaFound&&d.gsiInstalled&&d.gsiConfigMatches&&d.itemsConfigured?'good':'bad',action:d.dotaFound?'Проверить GSI':'Указать папку',target:d.dotaFound?'#repairGsi':'#pickDota'});
-      $('#safeGraphics').textContent=d.safeGraphics?'Вернуть аппаратное ускорение':'Безопасный режим графики';
+      $('#safeGraphics').textContent=d.diagnosticInput?'Графика: диагностический режим':d.safeGraphics?'Вернуть аппаратное ускорение':'Безопасный режим графики';
+      $('#safeGraphics').disabled=d.diagnosticInput===true;
+      $('#diagnosticMode').textContent=d.diagnosticInput?'Выключить диагностический режим':'Включить диагностический режим';
+      if(d.inputRights?.dotaElevated===true&&d.inputRights?.appElevated===false)rows.unshift({title:'Несовпадение прав запуска',detail:'Dota с повышенными правами, Voice Invoker без них. Полностью закрой Steam и Dota и запусти обычным способом. Не отключай защиту Windows.',status:'bad'});
+      else if(d.inputRights?.dotaElevated===false&&d.inputRights?.appElevated===false)rows.push({title:'Права запуска',detail:'Оба процесса без повышения прав (последняя проверка активной Dota).',status:'good'});
+      const modes=d.effectiveSettings?.effectiveSpellSlotModes||{},imported=local.importedCastModes||{};
+      const modeLabel=v=>v==='click'?'обычный':v==='quickcast'?'быстрый':'неизвестно';
+      rows.push({title:'Режимы каста слотов',detail:['slot1','slot2'].map((k,i)=>'Слот '+(i+1)+': приложение '+modeLabel(modes[k])+', Dota (файл) '+modeLabel(imported[k])).join('; ')+'. Проверь фактический режим в игре. Если требуется ручной ЛКМ, режимы должны совпадать.',status:['slot1','slot2'].some(k=>imported[k]&&modes[k]&&imported[k]!==modes[k])?'bad':['slot1','slot2'].every(k=>imported[k]&&modes[k]===imported[k])?'good':'wait'});
       rows.push({title:'Параметр запуска -gamestateintegration',detail:(fresh?'GSI уже передаёт свежие данные; перезапуск не требуется.':d.launchFlag===true?'Параметр присутствует в запущенной Dota.':d.running===false?'Запусти Dota кнопкой справа.':d.launchFlag===false?'Перезапусти Dota для применения параметра.':'Не удалось проверить параметры процесса.')+' В сохранённых параметрах Steam: '+(d.savedLaunchFlag===true?'есть':d.savedLaunchFlag===false?'нет':'не проверено')+'.',status:fresh||d.launchFlag===true?'good':d.launchFlag===false?'bad':'wait',...(!fresh&&d.launchFlag!==true?{action:d.running===false?'Запустить Dota':'Перезапустить Dota',target:'#restartDota'}:{})});
+      if(d.launchOptionsConflict===true)rows.push({title:'Конфликт сохранённых параметров Steam',detail:'Закрой игры и полностью выйди из Steam через меню «Выход», затем нажми «Перезапустить Dota». Программа исправит конфликтующие параметры с резервной копией, остальные сохранит.',status:'bad',action:'Исправить и запустить',target:'#restartDota'});
+      if(d.launchOptionsIssue==='unreadable')rows.push({title:'Не удалось проверить сохранённые параметры Steam',detail:'Открой свойства Dota в Steam и проверь параметры запуска. Неизвестные или повреждённые настройки не перезаписываются.',status:'wait'});
+      if(d.running===true)rows.push({title:'Оконный режим Dota без рамки',detail:d.windowedLaunch===true?'Параметры -windowed и -noborder присутствуют. Фактический режим окна проверь в настройках видео Dota.':d.windowedLaunch===false?'Нет полного набора параметров или есть -fullscreen. Если оверлей не виден, выбери окно без рамки в Dota или перезапусти игру.':'Параметры процесса недоступны. Если оверлей не виден, выбери окно без рамки в настройках видео Dota.',status:d.windowedLaunch===true?'good':'wait',...(d.windowedLaunch!==true?{action:'Перезапустить Dota',target:'#restartDota'}:{})});
       rows.push({title:fresh?(d.hero==='npc_dota_hero_invoker'?'Данные Dota получены — Invoker':d.hero?'Данные идут, но герой не Invoker':'Данные идут, герой не выбран'):d.running===false?'Dota не запущена':d.gsiRejected?'GSI: неверный токен':d.gsiAgeMs===null?(d.running===null?'Статус Dota неизвестен, данных нет':'Dota запущена, но данных нет'):'GSI: данные устарели',detail:fresh?(d.hero==='npc_dota_hero_invoker'?(d.alive?'Герой жив. '+(d.selected===false?'Инвокер не выделен. ':d.selected===true?'Инвокер выделен. ':'Выделение не сообщается GSI. ')+'Слоты: '+(d.slots||[]).join(', '):'Герой мёртв, каст блокируется.'):d.hero?'Сейчас: '+d.hero.replace('npc_dota_hero_','')+'. Каст блокируется.':'Герой появится в тренировочном режиме или матче.'):d.running===false?'Проверка продолжится после запуска игры.':d.gsiRejected?'Восстанови GSI и перезапусти Dota.':d.running===null?'Статус игры неизвестен. Проверь запуск и GSI.':'Проверь GSI, перезапусти игру после установки файла и войди в тренировочный режим. Без свежего GSI голосовые нажатия остановлены; ручное управление доступно.',status:fresh?(d.hero==='npc_dota_hero_invoker'&&d.alive?'good':'wait'):d.running===false||d.running===null||d.gsiAgeMs!==null?'wait':'bad',action:fresh?'Обновить статус':d.running===false?'Запустить Dota':'Исправить GSI и перезапустить Dota',target:fresh?'#refreshReport':'#restartDota'});
       rows.push({title:d.bindingMatches===true?'Клавиши и режим каста совпадают с Dota':d.bindingMatches===false?'Клавиши Dota требуют проверки':'Клавиши и режим каста',detail:'Сферы '+[keys.quas,keys.wex,keys.exort].join(' ')+', Invoke '+(keys.invoke||'—')+', способности '+[keys.slot1,keys.slot2].join(' ')+', голос '+(local.voiceChatKey||'—')+'. '+(d.bindingsChanged?(d.bindingNotice||'Бинды изменились; проверь настройки.'):d.bindingMatches===true?'Совпадение проверено.':'Считай бинды, проверь и сохрани настройки.')+(d.bindingWatching?' Отслеживание файла активно.':' Отслеживание файла не подключено.')+(d.bindingsIssue?' Причина: '+({'steam-not-found':'Steam не найден','account-unknown':'не удалось однозначно определить аккаунт','bindings-unreadable':'файл клавиш недоступен','process-unavailable':'проверка процесса недоступна'}[d.bindingsIssue]||'проверка недоступна')+'.':'')+((local.bindingWarnings||[]).length?' '+local.bindingWarnings.join('; '):'')+' Предметы: '+['item1','item2','item3','item4','item5','item6','neutral','teleport'].map(k=>keys[k]||'—').join(' '),status:d.bindingMatches===true&&!d.bindingWarningsCount&&!d.bindingsChanged?'good':'wait',action:'Импортировать',target:'#importBinds'});
       rows.push({title:d.voiceReady?'Распознавание речи готово':'Распознавание речи не готово',detail:local.voiceMessage||'Ожидание модели и микрофона.',status:d.voiceReady?'good':d.voiceFailed||!d.modelAvailable?'bad':'wait',...(!d.voiceReady?{action:'Перезапустить распознавание',target:'#restartVoice'}:{})});
-      rows.push({title:d.testOnly?'Тестовый режим без игровых нажатий':d.hookReady&&d.enabled&&d.inputReady?'Клавиши перехватываются':d.hookReady&&d.enabled?'Ручные клавиши доступны':d.hookReady?'Голосовой каст выключен':'Нативный хук не готов',detail:d.testOnly?'Игровые действия отключены.':d.hookReady?(d.enabled&&!d.inputReady?'Ожидание свежего GSI или готовности голоса; ручное управление не блокируется.':'Ctrl+Shift+F7 — переключить активность.'):(d.hookFailed?'Поток хука завершился с ошибкой. ':'Хук ещё не готов. ')+(local.hookError?local.hookError+' ':'')+'Проверь журнал запуска и блокировку антивирусом.',status:d.hookReady?(d.enabled||d.testOnly?'good':'wait'):'bad'});
-      if(d.chatOpen&&!d.testOnly)rows.push({title:'Хук считает чат открытым',detail:'Если чат уже закрыт, нажми Esc в Dota или выключи и включи голосовой каст (Ctrl+Shift+F7).',status:'wait'});
+      rows.push({title:d.testOnly?'Тестовый режим без игровых нажатий':d.hookReady&&d.enabled&&d.inputReady?'Клавиши перехватываются':d.hookReady&&d.enabled?'Ручные клавиши доступны':d.hookReady?'Голосовой каст выключен':'Нативный хук не готов',detail:d.testOnly?'Игровые действия отключены.':d.hookReady?(d.enabled&&!d.inputReady?'Ожидание свежего GSI или готовности голоса; ручное управление не блокируется.':toggleKey+' — переключить активность.'):(d.hookFailed?'Поток хука завершился с ошибкой. ':'Хук ещё не готов. ')+(local.hookError?local.hookError+' ':'')+'Проверь журнал запуска и блокировку антивирусом.',status:d.hookReady?(d.enabled||d.testOnly?'good':'wait'):'bad'});
+      if(d.chatOpen&&!d.testOnly)rows.push({title:'Хук считает чат открытым',detail:'Если чат уже закрыт, нажми Esc в Dota или выключи и включи голосовой каст ('+toggleKey+').',status:'wait'});
       if(d.lastCastStatus==='failed'||d.lastCastStatus==='refused')rows.push({title:'Последний голосовой каст не выполнен',detail:({'focus':'Dota потеряла фокус','chat':'Чат Dota открыт','busy':'Предыдущий ввод ещё не завершён','disabled':'Голосовой каст выключен','voice-not-ready':'Голосовой движок не готов','input-not-ready':'Голос или GSI не готовы','invoke-unconfirmed':'Invoke не подтверждён: проверь выделение героя, клавиши и перезарядку','game-state':'Отказ по состоянию игры: например, перезарядка, смерть, пустой слот','input-error':'Ошибка ввода; проверь журнал'}[d.lastCastReason]||'См. журнал')+'. Это не всегда ошибка программы.',status:'wait'});
       rows.push({title:'Модель и версия',detail:d.version+' · '+(d.modelVerified?'V2: SHA-256 OK':'V2 не подтверждена')+' · '+d.activePhrases+' активных фраз · '+d.profile+' · порт '+d.port+(d.experimentalActive?' · экспериментальный режим':''),status:d.modelVerified&&d.serverReady?'good':'wait'});
       if(!d.modelDictionaryReady)rows.push({title:'Словарь пользовательских фраз недоступен',detail:'Новые фразы нельзя проверить. Проверь модель и журнал.',status:'bad'});
-      if(d.testOnly)rows.push({title:'Текст распознавания / совпавшие команды',detail:(d.lastTest?.transcript||'Произнеси фразу')+' / '+(d.lastTest?.matched?.join(' / ')||'Нет совпадений'),status:'good'});
+      if(d.testOnly)rows.unshift({title:'Тест: текст распознавания / совпавшие команды',detail:(d.lastTest?.transcript||'Произнеси фразу')+' / '+(d.lastTest?.matched?.join(' / ')||'Нет совпадений')+'. Каст в игре отключён. После теста сними галочку в разделе «Дополнительно» и перезапусти.',status:'wait'});
+      else if(d.voiceReady&&d.enabled)rows.push({title:d.listening?'Прослушивание активно':'Ожидание голосовой команды',detail:d.effectiveSettings?.listen==='always'?'Постоянное прослушивание.':(d.lastListenIssue?({'listen-rejected-focus':'Последнее нажатие: активное окно не совпало с Dota. ','listen-rejected-disabled':'Последнее нажатие: голосовой каст выключен. ','listen-rejected-chat':'Последнее нажатие: открыт чат. ','listen-rejected-modifier':'Последнее нажатие: зажат Ctrl или Alt. '}[d.lastListenIssue]||''):'')+'Зажми '+(local.voiceChatKey||'назначенную клавишу')+' при активной Dota.',status:d.lastListenIssue&&d.effectiveSettings?.listen!=='always'?'wait':'good'});
       const seenTargets=new Set();
       for(const row of rows){
         if(!row.target)continue;
@@ -545,12 +571,13 @@
   $('#pickDota').onclick=()=>repairDiagnostic(true);
   $('#restartDota').onclick=()=>repairDiagnostic(false,true);
   async function restartVoiceAction(options={}){
-    const buttons=[$('#restartVoice'),$('#resetVoiceCache'),$('#safeGraphics')];if(buttons.some(b=>b.disabled))return;buttons.forEach(b=>b.disabled=true);
+    const buttons=[$('#restartVoice'),$('#resetVoiceCache'),...(report?.diagnosticInput?[]:[$('#safeGraphics')])];if(buttons.some(b=>b.disabled))return;buttons.forEach(b=>b.disabled=true);
     try{const response=await fetch('/restart-voice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(options)});if(!response.ok)throw Error('HTTP '+response.status);status('Распознавание перезапускается','ok');}catch(e){status(e.message,'bad');}finally{buttons.forEach(b=>b.disabled=false);}
   }
   $('#restartVoice').onclick=()=>restartVoiceAction();
   $('#resetVoiceCache').onclick=()=>restartVoiceAction({resetCache:true});
   $('#safeGraphics').onclick=()=>restartVoiceAction({safeGraphics:!report?.safeGraphics});
+  $('#diagnosticMode').onclick=async()=>{if(!report)return;const b=$('#diagnosticMode');b.disabled=true;try{const r=await fetch('/restart-voice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({diagnosticInput:!report.diagnosticInput})});if(!r.ok)throw Error('HTTP '+r.status);status('Перезапуск приложения…','ok');}catch(e){status(e.message,'bad');b.disabled=false;}};
   $('#exportLogs').onclick=async()=>{try{const r=await fetch('/export-logs',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(r.status===409)return;if(!r.ok)throw Error('HTTP '+r.status);status('Архив сохранён. Проверь личные данные перед отправкой.','ok');}catch(e){status(e.message,'bad');}};
   $('#supportTelegram').onclick=async()=>{try{const r=await fetch('/support-telegram',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(!r.ok)throw Error('HTTP '+r.status);}catch(e){status(e.message,'bad');}};
   $('#supportIssues').onclick=async()=>{try{const r=await fetch('/support-issues',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(!r.ok)throw Error('HTTP '+r.status);}catch(e){status(e.message,'bad');}};
@@ -620,8 +647,16 @@
       out[name]=(/** @type {HTMLSelectElement} */ (row.querySelector('select'))).value;
     }return out;
   }
+  function collectHotkeys(){
+    const values=Object.fromEntries([.../** @type {NodeListOf<HTMLSelectElement>} */(document.querySelectorAll('[data-hotkey]'))].map(el=>[el.dataset.hotkey,el.value]));
+    if(new Set(Object.values(values)).size!==6)throw Error('Горячие клавиши должны быть разными');
+    return values;
+  }
+  $('#resetHotkeys').onclick=()=>{[.../** @type {NodeListOf<HTMLSelectElement>} */(document.querySelectorAll('[data-hotkey]'))].forEach((el,i)=>el.value='F'+(i+7));status('Есть несохранённые изменения');};
   function collect() {
     return {
+      hotkeys:collectHotkeys(),
+      ...($('#inputHoldMs').disabled?{}:{inputHoldMs:Number($('#inputHoldMs').value),debugSteps:$('#debugSteps').checked}),
       keys: state.keys,
       bindingGeneration:loadedBindingGeneration,autoSyncBindings:$('#autoSyncBindings').checked,syncQuickcast:$('#syncQuickcast').checked,bindingNotifications:$('#bindingNotifications').checked,
       disabledPhrases: selectedExclusions(),
@@ -665,6 +700,7 @@
 
   fetch('/config').then((r) => r.json()).then((c) => {
     state.keys = { ...c.keys };
+    for(const el of /** @type {NodeListOf<HTMLSelectElement>} */(document.querySelectorAll('[data-hotkey]'))){if(c.hotkeys?.[el.dataset.hotkey])el.value=c.hotkeys[el.dataset.hotkey];}
     state.slotModes=c.slotCastModes||{};buildItemPhrases(c);
     for(const [name,phrases] of Object.entries(c.namedItemPhrases||{}))addNamedItem(name,Array.isArray(phrases)?phrases:[]);
     for(const [name,mode] of Object.entries(c.itemCastModes||{}))addItemMode(name,String(mode));
@@ -675,6 +711,8 @@
     pick('listen', c.listen);
     for (const n of c.blockKeys) pick('block', n);
     buildPhrases(c);
+    $('#inputHoldMs').value=String(c.inputHoldMs||0);$('#debugSteps').checked=c.debugSteps===true;
+    $('#inputHoldMs').disabled=$('#debugSteps').disabled=c.diagnosticInput===true;
     $('#experimentalFrames').checked=c.experimentalFrames;
     $('#testOnly').checked=c.testOnly;
     $('#slot1Mode').value=c.slotCastModes?.slot1||'';

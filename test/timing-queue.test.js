@@ -28,6 +28,7 @@ function harness(withGsi = false, realPlan = false) {
     plan:()=>({action:ACTION.INVOKE}),
     toHook:(message,spell,encoded)=>{requests.push({spell,...decodeCast(encoded)});return true;},
     log(){}, broadcast:m=>events.push(m),
+    overlayWindow:null,
     screen:{getPrimaryDisplay:()=>({bounds:{width:100,height:100}}),getCursorScreenPoint:()=>({x:0,y:0})},
     Date:{now:()=>now},
     setTimeout:(fn,ms)=>{const id=++timerId;timers.set(id,{fn,ms});return id;},
@@ -217,4 +218,11 @@ test('Dota restart discards pending casts and blocks new commands until finished
   h.advance(3000);h.api.castByPhrase('c');h.api.pump();assert.equal(h.requests.length,1);
   h.ctx.restartingDota=false;h.api.pump();assert.equal(h.requests.length,1);
   h.api.castByPhrase('a');assert.equal(h.requests.length,2);
+});
+
+test('cast overlay coordinates follow the active overlay display',()=>{
+ const h=harness();h.ctx.overlayWindow={isDestroyed:()=>false,getBounds:()=>({x:100,y:100,width:200,height:200})};
+ h.ctx.screen.getCursorScreenPoint=()=>({x:150,y:200});
+ h.api.castByPhrase('a');const aim=h.events.find(e=>e.event==='cast').aim;
+ assert.equal(aim.x,0.25);assert.equal(aim.y,0.5);
 });

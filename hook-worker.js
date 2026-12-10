@@ -10,6 +10,10 @@ const { decodeCast } = require('./timing-profiles');
 const { WM_APP_VOICE_READY, WM_APP_QUIT, WM_APP_CAST, WM_APP_TOGGLE, WM_APP_BINDINGS } = require('./messages');
 
 const config = workerData.config;
+const {expandTaps}=require('./input-compat');
+const {processPath,sameExecutable}=require('./windows-process');
+const {storedFolder}=require('./gsi-setup');
+const path=require('node:path');
 const {readBindingUpdate}=require('./binding-sync');
 const user32 = koffi.load('user32.dll');
 const kernel32 = koffi.load('kernel32.dll');
@@ -39,6 +43,16 @@ const GetForegroundWindow = user32.func('void * __stdcall GetForegroundWindow()'
 const GetWindowTextW = user32.func('int __stdcall GetWindowTextW(void *hWnd, void *lpString, int nMaxCount)');
 const GetModuleHandleW = kernel32.func('void * __stdcall GetModuleHandleW(void *lpModuleName)');
 const GetCurrentThreadId = kernel32.func('uint32 __stdcall GetCurrentThreadId()');
+const GetWindowThreadProcessId=user32.func('uint32 __stdcall GetWindowThreadProcessId(void *hWnd, _Out_ uint32 *pid)');
+const GetKeyboardLayout=user32.func('uintptr_t __stdcall GetKeyboardLayout(uint32 threadId)');
+const MapVirtualKeyExW=user32.func('uint32 __stdcall MapVirtualKeyExW(uint32 code, uint32 mapType, uintptr_t layout)');
+const GetWindowRect=user32.func('int __stdcall GetWindowRect(void *hWnd, void *rect)');
+const OpenProcess=kernel32.func('void * __stdcall OpenProcess(uint32 access, int inherit, uint32 pid)');
+const CloseHandle=kernel32.func('int __stdcall CloseHandle(void *handle)');
+const advapi=koffi.load('advapi32.dll');
+const OpenProcessToken=advapi.func('int __stdcall OpenProcessToken(void *process, uint32 access, _Out_ void **token)');
+const GetTokenInformation=advapi.func('int __stdcall GetTokenInformation(void *token, int cls, void *buffer, uint32 size, _Out_ uint32 *needed)');
+function elevation(pid){try{const h=OpenProcess(0x1000,0,pid);if(!h)return null;try{const token=[null];if(!OpenProcessToken(h,8,token))return null;try{const b=Buffer.alloc(4),n=[0];return GetTokenInformation(token[0],20,b,4,n)?!!b.readUInt32LE(0):null;}finally{CloseHandle(token[0]);}}finally{CloseHandle(h);}}catch{return null;}}
 const MapVirtualKeyW = user32.func('uint32 __stdcall MapVirtualKeyW(uint32 uCode, uint32 uMapType)');
 const SetTimer = user32.func('uintptr_t __stdcall SetTimer(void *hWnd, uintptr_t nIDEvent, uint32 uElapse, void *lpTimerFunc)');
 const KillTimer = user32.func('bool __stdcall KillTimer(void *hWnd, uintptr_t uIDEvent)');
@@ -126,17 +140,42 @@ const leftClick = () =>
 
 const threadId = GetCurrentThreadId();
 const titleBuf = Buffer.alloc(512);
+const appElevated=elevation(process.pid);
+let lastRights='';
+let cachedPid=0,cachedAt=0,cachedMatch=false,cachedVerified=false,cachedElevation=null,lastFocus='',lastRect='',gameLayout=0;
 function isGameActive() {
-  if (!config.windowTitle) return true;
-  const hwnd = GetForegroundWindow();
-  if (!hwnd) return false;
-  const n = GetWindowTextW(hwnd, titleBuf, 256);
-  return titleBuf.toString('utf16le', 0, n * 2) === config.windowTitle;
+  const hwnd=GetForegroundWindow();if(!hwnd)return false;
+  const owner=[0],thread=GetWindowThreadProcessId(hwnd,owner),pid=owner[0];
+  const n=GetWindowTextW(hwnd,titleBuf,256),titleMatch=titleBuf.toString('utf16le',0,n*2)===config.windowTitle;
+  if(pid!==cachedPid||Date.now()-cachedAt>1000){
+    cachedPid=pid;cachedAt=Date.now();
+    const folder=storedFolder(__dirname),expected=folder?path.join(folder,'game','bin','win64','dota2.exe'):workerData.expectedDota;
+    const actual=pid?processPath(pid):null;
+    cachedVerified=!!expected;
+    cachedMatch=!!expected&&!!actual&&sameExecutable(actual,expected);
+    cachedElevation=cachedMatch?elevation(pid):null;
+  }
+  const active=!!pid&&(cachedVerified?cachedMatch:titleMatch);
+  gameLayout=active?GetKeyboardLayout(thread):0;
+  if(active&&cachedMatch){const rights=JSON.stringify({appElevated,dotaElevated:cachedElevation});if(rights!==lastRights){lastRights=rights;parentPort.postMessage({type:'input-rights',appElevated,dotaElevated:cachedElevation});}}
+  if(config.debugSteps){
+    const focus=JSON.stringify({active,pid,titleMatch,verified:cachedVerified,processMatch:cachedMatch,layout:String(gameLayout),elevated:cachedElevation});
+    if(focus!==lastFocus){lastFocus=focus;parentPort.postMessage({type:'log',text:'Focus: '+focus});}
+  }
+  if(active&&cachedMatch){
+    const b=Buffer.alloc(16);
+    if(GetWindowRect(hwnd,b)){
+      const rect={x:b.readInt32LE(0),y:b.readInt32LE(4),width:b.readInt32LE(8)-b.readInt32LE(0),height:b.readInt32LE(12)-b.readInt32LE(4)};
+      const value=JSON.stringify(rect);
+      if(rect.width>0&&rect.height>0&&value!==lastRect){lastRect=value;parentPort.postMessage({type:'game-window',rect});}
+    }
+  }else lastRect='';
+  return active;
 }
 
 const voice = createVoiceCast(config, {
   isGameActive,
-  emit: (msg) => parentPort.postMessage({ type: 'state', ...msg }),
+  emit: (msg) => {if(msg.event==='profile'||msg.event==='toggle')isGameActive();parentPort.postMessage({ type: 'state', ...msg });},
   quit: () => parentPort.postMessage({ type: 'quit-request' }),
   openSettings: () => parentPort.postMessage({ type: 'settings' }),
 });
@@ -147,11 +186,13 @@ let seqIdx = 0;
 let seqTimer = 0;
 let request = null;
 let altHeld = false;
+const heldTaps=new Set();
 const clickGuard=createClickGuard();
 let clicked=false;
 
 function finishSequence(ok, reason = '') {
   if (seqTimer) { KillTimer(null, seqTimer); seqTimer = 0; }
+  for(const vk of heldTaps){const released=keyEdge(vk,true);if(config.debugSteps)parentPort.postMessage({type:'log',text:'Cleanup key-up: '+vk+' '+released+'/1'});}heldTaps.clear();
   if (altHeld) { keyEdge(0xa4, true); altHeld = false; }
   const done = request;
   seq = null;
@@ -177,11 +218,17 @@ function runSequence() {
       if(clickGuard.interrupted)return finishSequence(false,'Targeting superseded by manual mouse input');
       count = leftClick();clicked=count>0;
     }
+    else if(step.type==='tap-down'||step.type==='tap-up'){
+      const up=step.type==='tap-up';count=keyEdge(step.vk,up);
+      if(count===1){if(up)heldTaps.delete(step.vk);else heldTaps.add(step.vk);}
+    }
     else if (step.type === 'down' || step.type === 'up') {
       count = keyEdge(step.vk, step.type === 'up');
       if (count === 1 && step.vk === 0xa4) altHeld = step.type === 'down';
     } else count = pressKey(step.vk);
-    if (count !== (step.type === 'down' || step.type === 'up' ? 1 : 2)) {
+    const expected=step.type==='key'||step.type==='click'?2:1;
+    if(config.debugSteps)parentPort.postMessage({type:'log',text:'SendInput '+step.type+' vk='+String(step.vk??'click')+' scan='+String(step.vk&&!isMouseVk(step.vk)?MapVirtualKeyW(step.vk,0):0)+' foregroundScan='+String(step.vk&&!isMouseVk(step.vk)&&gameLayout?MapVirtualKeyExW(step.vk,0,gameLayout):0)+' accepted='+count+'/'+expected});
+    if (count !== expected) {
       // A partial down/up pair must not leave a key held.
       if (count === 1 && step.type === 'key') keyEdge(step.vk, true);
       if (count === 1 && step.type === 'click') SendMouseInput(1, [mouseInput(MOUSEEVENTF_LEFTUP)], koffi.sizeof(MOUSE_INPUT));
@@ -200,7 +247,8 @@ function startCast(spell, encoded) {
     return;
   }
   request = { ...command, started: process.hrtime.bigint() };
-  seq = voice.buildSequence(spell, command.action, command.profile);
+  seq = expandTaps(voice.buildSequence(spell, command.action, command.profile),config.inputHoldMs);
+  if(config.debugSteps)parentPort.postMessage({type:'log',text:'Input plan: '+spell.name+' action='+command.action+' profile='+command.profile+' click='+seq.some(step=>step.type==='click')+' steps='+seq.length});
   seqIdx = 0;
   clicked=false;clickGuard.reset();
   runSequence();
@@ -258,6 +306,7 @@ try {
   mouseCallback = koffi.register(mouseProc, koffi.pointer(HookProc));
   mouseHook = SetWindowsHookExW(WH_MOUSE_LL, mouseCallback, GetModuleHandleW(null), 0);
   if (!mouseHook) parentPort.postMessage({ type: 'log', text: 'Не удалось установить хук мыши — кнопки мыши работать не будут' });
+  if(config.debugSteps)parentPort.postMessage({type:'log',text:'Input: hold='+String(config.inputHoldMs||0)+' ms; app elevated='+String(elevation(process.pid))+'; INPUT sizes='+koffi.sizeof(KEY_INPUT)+'/'+koffi.sizeof(MOUSE_INPUT)});
   parentPort.postMessage({ type: 'ready', threadId });
   voice.send('ready');
   const msg = Buffer.alloc(64);

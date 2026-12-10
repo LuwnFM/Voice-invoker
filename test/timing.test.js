@@ -72,3 +72,36 @@ test('custom normal delays and profile request protocol', () => {
 });
 
 test('manual Invoke is never blocked until recognition is ready',()=>{const v=build();const key=vkOf('R');assert.equal(v.handleKey(key,true),false);v.handleKey(key,false);v.setVoiceReady(true);assert.equal(v.handleKey(key,true),true);assert.equal(v.handleKey(key,false),true);v.setVoiceReady(false);assert.equal(v.handleKey(key,true),false);});
+
+const {validateHotkeys,DEFAULT_HOTKEYS,effectiveHotkeys}=require('../hotkeys');
+test('custom shortcuts replace defaults and reject duplicate/invalid function keys',()=>{
+ const hotkeys=validateHotkeys({normal:'F1',settings:'F2',quit:'F3',toggle:'F4',fast:'F5',turbo:'F6'});
+ assert.throws(()=>validateHotkeys({normal:'F7'}),/разными/);
+ assert.throws(()=>validateHotkeys({normal:'F13'}),/F1–F12/);
+ assert.deepEqual(effectiveHotkeys({normal:'F7'}),DEFAULT_HOTKEYS);
+ let opened=0,quit=0;const v=createVoiceCast({...config,hotkeys},{isGameActive:()=>false,emit(){},quit(){quit++;},openSettings(){opened++;}});
+ v.handleKey(0x11,true);v.handleKey(0x10,true);
+ assert.equal(v.handleKey(vkOf('F10'),true),false);v.handleKey(vkOf('F10'),false);
+ for(const [key,expected] of [['F4',false],['F1',true]]){assert.equal(v.handleKey(vkOf(key),true),true);v.handleKey(vkOf(key),false);assert.equal(v.state.enabled,expected);}
+ v.handleKey(vkOf('F2'),true);v.handleKey(vkOf('F2'),false);assert.equal(opened,1);
+ v.handleKey(vkOf('F5'),true);v.handleKey(vkOf('F5'),false);assert.equal(v.state.timingProfile,'fast');
+ v.handleKey(vkOf('F6'),true);v.handleKey(vkOf('F6'),false);assert.equal(v.state.timingProfile,'turbo');
+ v.handleKey(vkOf('F3'),true);v.handleKey(vkOf('F3'),false);assert.equal(quit,1);
+});
+
+test('talk key rejected outside Dota is diagnosed without blocking keys',()=>{
+ let active=false;const events=[];const v=createVoiceCast(config,{isGameActive:()=>active,emit:m=>events.push(m.event),quit(){}});
+ assert.equal(v.handleKey(vkOf('G'),true),false);assert.equal(v.state.listening,false);assert.equal(events.at(-1),'listen-rejected-focus');
+ v.handleKey(vkOf('G'),false);active=true;
+ assert.equal(v.handleKey(vkOf('G'),true),false);assert.equal(v.state.listening,true);assert.equal(events.at(-1),'listen');v.handleKey(vkOf('G'),false);
+ assert.equal(v.state.listening,false);
+});
+
+test('effective spell slot modes reflect actual input, including unknown imported mode',()=>{
+ const {effectiveSlotMode}=require('../logic');
+ const config={castMode:'click',autoSyncBindings:true,syncQuickcast:true,slotCastModes:{slot1:'click'}};
+ assert.equal(effectiveSlotMode(config,'slot1'),'click');
+ assert.equal(effectiveSlotMode(config,'slot2'),'quickcast');
+ assert.equal(effectiveSlotMode({...config,syncQuickcast:false},'slot2'),'click');
+ assert.equal(effectiveSlotMode({...config,autoSyncBindings:false},'slot2'),'click');
+});

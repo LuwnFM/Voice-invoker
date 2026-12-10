@@ -4,8 +4,7 @@
 const { getTiming, normalizeProfile } = require('./timing-profiles');
 const VK_ESC = 0x1b;
 const VK_RETURN = 0x0d;
-const VK_F7 = 0x76;
-const VK_F8 = 0x77;
+const {effectiveHotkeys}=require('./hotkeys');
 const VK_CTRL = [0x11, 0xa2, 0xa3];
 const VK_SHIFT = [0x10, 0xa0, 0xa1];
 const VK_ALT = [0x12, 0xa4, 0xa5];
@@ -16,11 +15,6 @@ const VK_ALT = [0x12, 0xa4, 0xa5];
 const ACTION = { SLOT1: 1, SLOT2: 2, INVOKE: 3, PREPARE: 4 };
 // Separate request: select our hero, without casting or moving the cursor.
 const SELECT_HERO_ACTION = 5;
-
-const VK_F9 = 0x78;
-const VK_F10 = 0x79;
-const VK_F11 = 0x7a;
-const VK_F12 = 0x7b;
 
 const NAMED_KEYS = {
   TAB: 0x09, SPACE: 0x20, CAPSLOCK: 0x14, BACKSPACE: 0x08,
@@ -48,6 +42,7 @@ function vkOf(key) {
 function effectiveSlotMode(config,key){return config.slotCastModes?.[key]||(config.autoSyncBindings!==false&&config.syncQuickcast===true?'quickcast':config.castMode);}
 
 function createVoiceCast(config, { isGameActive, emit, quit, openSettings = () => {} }) {
+  const shortcuts=new Map(Object.entries(effectiveHotkeys(config.hotkeys)).map(([name,key])=>[vkOf(key),name]));
   const orbKey = { Q: config.keys.quas, W: config.keys.wex, E: config.keys.exort };
   let talkVk = vkOf(config.voiceChatKey);
   let always = config.listen === 'always' || !talkVk;
@@ -97,18 +92,19 @@ function createVoiceCast(config, { isGameActive, emit, quit, openSettings = () =
     const repeat = down.has(vk);
     down.add(vk);
 
-    if (held(VK_CTRL) && held(VK_SHIFT) && ([VK_F7, VK_F8, VK_F9, VK_F10, VK_F11, VK_F12].includes(vk))) {
+    const shortcut=shortcuts.get(vk);
+    if (held(VK_CTRL) && held(VK_SHIFT) && !held(VK_ALT) && shortcut) {
       if (repeat) return swallow(vk);
-      if (vk === VK_F8) {
+      if (shortcut === 'quit') {
         quit();
         return swallow(vk);
       }
-      if (vk === VK_F9) {
+      if (shortcut === 'settings') {
         openSettings();
         return swallow(vk);
       }
-      if (vk === VK_F10 || vk === VK_F11 || vk === VK_F12) {
-        s.timingProfile = vk === VK_F12 ? 'turbo' : vk === VK_F11 ? 'fast' : 'normal';
+      if (shortcut === 'normal' || shortcut === 'fast' || shortcut === 'turbo') {
+        s.timingProfile = shortcut;
         s.enabled = true;
         send('profile');
         return swallow(vk);
@@ -118,13 +114,15 @@ function createVoiceCast(config, { isGameActive, emit, quit, openSettings = () =
     }
     // Автоповтор уже заблокированной клавиши тоже не пропускаем
     if (repeat && swallowed.has(vk)) return true;
-    if (!s.enabled || repeat || !isGameActive()) return false;
+    if(repeat)return false;
+    if(!s.enabled){if(vk===talkVk)send('listen-rejected-disabled');return false;}
+    if(!isGameActive()){if(vk===talkVk)send('listen-rejected-focus');return false;}
 
     // Чат: пока он открыт, буквы — это текст, а не голосовой чат
     if (vk === VK_RETURN) s.chat = !s.chat;
     else if (vk === VK_ESC) s.chat = false;
     // Ctrl+клавиша в Dota — прокачка способности, её не трогаем
-    if (s.chat || held(VK_CTRL) || held(VK_ALT)) return false;
+    if (s.chat || held(VK_CTRL) || held(VK_ALT)) {if(vk===talkVk)send(s.chat?'listen-rejected-chat':'listen-rejected-modifier');return false;}
 
     if (vk === talkVk) setListening(true);
     // Клавиши, которые игроку нажимать нельзя: способности применяются только голосом.
@@ -201,4 +199,4 @@ function createClickGuard(){
     get interrupted(){return interrupted;},
   };
 }
-module.exports = { createVoiceCast, vkOf, ACTION, SELECT_HERO_ACTION, createClickGuard };
+module.exports = { createVoiceCast, vkOf, ACTION, SELECT_HERO_ACTION, createClickGuard, effectiveSlotMode };

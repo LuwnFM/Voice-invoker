@@ -41,3 +41,13 @@ test('renderer recovery uses one bounded retry budget for overlapping failures',
 });
 
 test('native Windows process lookup returns the real executable without admin rights',{skip:process.platform!=='win32'},()=>{assert.ok(listProcesses(path.basename(process.execPath)).includes(process.pid));assert.ok(sameExecutable(processPath(process.pid),process.execPath));});
+
+test('all managed Steam launches require GSI and borderless arguments',()=>{
+ const {DOTA_LAUNCH_ARGS}=require('../gsi-setup');
+ assert.deepEqual([...DOTA_LAUNCH_ARGS],['-applaunch','570','-gamestateintegration','-windowed','-noborder']);
+});
+
+test('managed Steam launch arguments include GSI and borderless flags',()=>{
+ const {DOTA_LAUNCH_ARGS}=require('../gsi-setup');
+ assert.deepEqual([...DOTA_LAUNCH_ARGS],['-applaunch','570','-gamestateintegration','-windowed','-noborder']);
+});
