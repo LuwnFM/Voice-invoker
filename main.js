@@ -614,7 +614,7 @@ function sendFile(res, file, type) {
       return res.end();
     }
     res.writeHead(200, { 'Content-Type': type, 'Content-Length': st.size });
-    const stream=fs.createReadStream(file);stream.on('error',e=>{log('Локальный файл недоступен:',path.basename(file),e.code);res.destroy(e);});res.on('close',()=>stream.destroy());stream.pipe(res);
+    const stream=fs.createReadStream(file);stream.on('error',e=>{log('Локальный файл недоступен:',path.basename(file),e.message);res.destroy(e);});res.on('close',()=>stream.destroy());stream.pipe(res);
   });
 }
 
@@ -1170,9 +1170,9 @@ function createWindow() {
   // Модель сообщает о словах, которых нет в её словаре, — показываем это в консоли
   const unknown = new Set();
   win.webContents.on('console-message', (...args) => {
-    const details=args[1];
-    const text=typeof args[2]==='string'?args[2]:details?.message||'';
-    if(details?.level==='error'||args[1]===3)log('Оверлей JS:',String(text).slice(0,1000));
+    const details=/** @type {number|{message?:string,level?:string}} */(args[1]);
+    const text=typeof args[2]==='string'?args[2]:(typeof details==='object'?details?.message:'')||'';
+    if((typeof details==='object'&&details?.level==='error')||details===3)log('Оверлей JS:',String(text).slice(0,1000));
     const m = /Ignoring word missing in vocabulary: '(.+?)'/.exec(text);
     if (m && !unknown.has(m[1])) {
       unknown.add(m[1]);

@@ -6,6 +6,7 @@ function listProcesses(name){
  const output=execFileSync('tasklist.exe',['/FI','IMAGENAME eq '+name,'/FO','CSV','/NH'],{encoding:'utf8',windowsHide:true,timeout:5000});
  return output.split(/\r?\n/).map(line=>/^"([^"]+)","(\d+)"/.exec(line)).filter(m=>m&&m[1].toLowerCase()===name.toLowerCase()).map(m=>Number(m[2]));
 }
+/** @returns {Record<string, (...args:any[])=>any>} */
 function native(){
  const koffi=require('koffi'),k=koffi.load('kernel32.dll'),u=koffi.load('user32.dll');
  return {

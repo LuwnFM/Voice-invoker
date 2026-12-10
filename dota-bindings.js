@@ -13,7 +13,12 @@ function parseDialect(text,escapes){
    if(ch==='{'||ch==='}')return {kind:ch,value:ch};
    if(ch==='"'){
      let value='';
-     while(i<source.length){const c=source[i++];if(c==='"')return {kind:'word',value};if(c==='\r'||c==='\n')fail('Unclosed VDF string');if(c==='\\'&&escapes&&['"','\\'].includes(source[i]))value+=source[i++];else value+=c;}
+     while(i<source.length){const c=source[i++];if(c==='"')return {kind:'word',value};if(c==='\r'||c==='\n')fail('Unclosed VDF string');if(c==='\\'&&escapes&&['"','\\'].includes(source[i])){
+       // Dota sometimes serializes a one-character backslash key literally,
+       // while other strings in that same file still use escaped KeyValues.
+       if(value===''&&source[i]==='"'&&(!source[i+1]||/[\s}]/.test(source[i+1])))value+=c;
+       else value+=source[i++];
+     }else value+=c;}
      fail('Unclosed VDF string');
    }
    let value=ch;while(i<source.length&&!/[\s{}"]/.test(source[i]))value+=source[i++];

@@ -56,8 +56,10 @@ function processStatus(force=false){
      try{
        if(err)throw err;
        const data=JSON.parse(String(out||'').trim());
-       const steam=data.steamPath&&fs.existsSync(path.join(data.steamPath,'steam.exe'))?data.steamPath:null;
-       state={running:data.running,launchFlag:data.running&&data.commandLine?hasFlag(data.commandLine):null,steamRunning:data.steamRunning,steamPath:steam,dotaPath:discoverDota(steam,data.exe),...inspectSteam(steam,data.active)};
+       const steam=steamRoot()||(data.steamPath&&fs.existsSync(path.join(data.steamPath,'steam.exe'))?data.steamPath:null);
+       const ids=data.running&&!data.exe?listProcesses('dota2.exe'):[];
+       const exe=data.exe||(ids.length===1?processPath(ids[0]):null);
+       state={running:data.running,launchFlag:data.running&&data.commandLine?hasFlag(data.commandLine):null,steamRunning:data.steamRunning,steamPath:steam,dotaPath:discoverDota(steam,exe),...inspectSteam(steam,data.active)};
      }catch{try{const steam=steamRoot(),ids=listProcesses('dota2.exe');state={running:ids.length>0,launchFlag:null,steamRunning:listProcesses('steam.exe').length>0,steamPath:steam,dotaPath:discoverDota(steam,ids.length===1?processPath(ids[0]):null),...inspectSteam(steam,registry('HKCU\\Software\\Valve\\Steam\\ActiveProcess','ActiveUser'))};}catch{state={running:null,launchFlag:null,steamRunning:null,steamPath:null,dotaPath:null,savedLaunchFlag:null,bindings:null,bindingsIssue:'process-unavailable'};}}
      at=Date.now();pending=null;resolve(state);
    });

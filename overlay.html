@@ -238,8 +238,8 @@
       const timeout=setTimeout(()=>fail(Error('Vosk: тайм-аут загрузки WASM или модели')),60000);
       let finished=false;
       function fail(error){if(finished)return;finished=true;clearTimeout(timeout);try{instance.terminate();}catch{}reject(error);}
-      instance.on('error',message=>fail(Error('Vosk: '+(message.error||'ошибка worker'))));
-      instance.on('load',message=>{if(finished)return;if(!message.result)return fail(Error('Vosk не загрузил модель'));finished=true;clearTimeout(timeout);resolve(instance);});
+      instance.on('error',message=>fail(Error('Vosk: '+(('error' in message&&message.error)||'ошибка worker'))));
+      instance.on('load',message=>{if(finished)return;if(!('result' in message)||!message.result)return fail(Error('Vosk не загрузил модель'));finished=true;clearTimeout(timeout);resolve(instance);});
     });
   }
   let audioWatch=null,lastAudioAt=0;
