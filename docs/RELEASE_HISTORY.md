@@ -58,4 +58,8 @@
 
 ## 1.1.2
 
+Исправления стабильности Electron, Vosk и GSI, локальный экспорт журналов и отдельная страница поддержки. [Описание выпуска](https://github.com/LuwnFM/Voice-invoker/releases/tag/v1.1.2).
+
+## 1.1.3
+
 [Актуальные примечания к выпуску](../RELEASE_NOTES.md). Полная история публикаций доступна на [GitHub Releases](https://github.com/LuwnFM/Voice-invoker/releases).
