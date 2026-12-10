@@ -86,8 +86,8 @@ try {
   New-Item -ItemType File -Path (Join-Path $dota 'game\bin\win64\dota2.exe') | Out-Null
   [IO.File]::WriteAllText($cfg,'original GSI fixture')
   $before=(Get-FileHash -LiteralPath $cfg).Hash
-  $setup=Join-Path $app 'setup-dota.ps1'
-  Run-Checked 'powershell.exe' @('-NoProfile','-NonInteractive','-File',('"' + $setup + '"'),'-NoPrompt','-DotaPath',('"' + $dota + '"'))
+  $env:ELECTRON_RUN_AS_NODE='1'
+  try { Run-Checked (Join-Path $dest 'VoiceInvoker.exe') @(('"'+(Join-Path $app 'gsi-setup.js')+'"'),'--dota-path',('"'+$dota+'"')) } finally { Remove-Item Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue }
   $state=Join-Path $app '.dota-install.json'
   if(-not (Test-Path -LiteralPath $state)){throw 'Backup missing'}
   $backup=[IO.File]::ReadAllText($state)
@@ -96,7 +96,8 @@ try {
   (Get-Item -LiteralPath $cfg).LastWriteTimeUtc=$oldTime
   $cfgTime=(Get-Item -LiteralPath $cfg).LastWriteTimeUtc
   $stateTime=(Get-Item -LiteralPath $state).LastWriteTimeUtc
-  Run-Checked 'powershell.exe' @('-NoProfile','-NonInteractive','-File',('"' + $setup + '"'),'-NoPrompt','-DotaPath',('"' + $dota + '"'))
+  $env:ELECTRON_RUN_AS_NODE='1'
+  try { Run-Checked (Join-Path $dest 'VoiceInvoker.exe') @(('"'+(Join-Path $app 'gsi-setup.js')+'"'),'--dota-path',('"'+$dota+'"')) } finally { Remove-Item Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue }
   if((Get-Item -LiteralPath $cfg).LastWriteTimeUtc -ne $cfgTime -or (Get-Item -LiteralPath $state).LastWriteTimeUtc -ne $stateTime){throw 'Unchanged GSI rewritten'}
   # Simulate the obsolete launcher and an old local log from 1.1.1a.
   $legacyBat=Join-Path $dest 'Start Voice Invoker.bat'

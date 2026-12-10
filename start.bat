@@ -10,7 +10,7 @@ where node >nul 2>&1 || goto missing_node
 where npm >nul 2>&1 || goto missing_node
 node scripts\ensure-runtime.js
 if errorlevel 1 goto error
-call setup-run.bat -Launch -NoPrompt
+node gsi-setup.js --launch
 if errorlevel 1 (
   echo Dota/GSI setup failed. Opening diagnostics instead of closing.
   set "VI_SETUP_FAILED=1"
@@ -24,7 +24,7 @@ set "VI_PACKAGED=1"
 set "ELECTRON_RUN_AS_NODE=1"
 "%~dp0..\..\VoiceInvoker.exe" scripts\check-packaged-runtime.js
 if errorlevel 1 goto packaged_error
-call setup-run.bat -Launch -NoPrompt
+"%~dp0..\..\VoiceInvoker.exe" gsi-setup.js --launch
 if errorlevel 1 (
   echo Dota/GSI setup failed. Opening diagnostics instead of closing.
   set "VI_SETUP_FAILED=1"

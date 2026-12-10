@@ -2,7 +2,8 @@
 // separately. Never edit Steam, close the game or apply input.
 const {execFile}=require('node:child_process');
 const fs=require('node:fs'),path=require('node:path');
-const {parseVdf,readBindings,readVdfFile,chooseSteamAccount,BINDING_SUFFIX}=require('./dota-bindings');
+const {parseVdf,readBindings,readVdfFile,chooseSteamAccount,BINDING_SUFFIX,steamRoot,registry}=require('./dota-bindings');
+const {listProcesses,processPath}=require('./windows-process');
 const flag=/ (?:-gamestateintegration)(?=\s|$)/i;
 const hasFlag=value=>flag.test(' '+String(value||'').trim());
 const chooseAccount=chooseSteamAccount;
@@ -55,9 +56,11 @@ function processStatus(force=false){
      try{
        if(err)throw err;
        const data=JSON.parse(String(out||'').trim());
-       const steam=data.steamPath&&fs.existsSync(path.join(data.steamPath,'steam.exe'))?data.steamPath:null;
-       state={running:data.running,launchFlag:data.running&&data.commandLine?hasFlag(data.commandLine):null,steamRunning:data.steamRunning,steamPath:steam,dotaPath:discoverDota(steam,data.exe),...inspectSteam(steam,data.active)};
-     }catch{state={running:null,launchFlag:null,steamRunning:null,steamPath:null,dotaPath:null,savedLaunchFlag:null,bindings:null,bindingsIssue:'process-unavailable'};}
+       const steam=steamRoot()||(data.steamPath&&fs.existsSync(path.join(data.steamPath,'steam.exe'))?data.steamPath:null);
+       const ids=data.running&&!data.exe?listProcesses('dota2.exe'):[];
+       const exe=data.exe||(ids.length===1?processPath(ids[0]):null);
+       state={running:data.running,launchFlag:data.running&&data.commandLine?hasFlag(data.commandLine):null,steamRunning:data.steamRunning,steamPath:steam,dotaPath:discoverDota(steam,exe),...inspectSteam(steam,data.active)};
+     }catch{try{const steam=steamRoot(),ids=listProcesses('dota2.exe');state={running:ids.length>0,launchFlag:null,steamRunning:listProcesses('steam.exe').length>0,steamPath:steam,dotaPath:discoverDota(steam,ids.length===1?processPath(ids[0]):null),...inspectSteam(steam,registry('HKCU\\Software\\Valve\\Steam\\ActiveProcess','ActiveUser'))};}catch{state={running:null,launchFlag:null,steamRunning:null,steamPath:null,dotaPath:null,savedLaunchFlag:null,bindings:null,bindingsIssue:'process-unavailable'};}}
      at=Date.now();pending=null;resolve(state);
    });
  });return pending;
@@ -70,7 +73,7 @@ function bindingSignature(bindings){
 function supportReport(d){
  // Explicit allowlist. Never copy raw log lines, local paths, microphone labels,
  // Steam account IDs, authentication tokens or user-defined phrases/transcripts.
- const {version,electron,os,running,steamRunning,savedLaunchFlag,launchFlag,dotaFound,gsiInstalled,gsiConfigMatches,itemsConfigured,gsiAgeMs,gsiRejected,hero,alive,selected,slots,abilities,items,bindingMatches,bindingsChanged,bindingWatching,bindingsIssue,bindingWarningsCount,voiceReady,voiceFailed,hookReady,hookFailed,enabled,modelVerified,modelAvailable,modelDictionaryReady,configInvalid,configBackup,experimentalActive,profile,port,serverReady,testOnly,activePhrases,repairFailed,setupFailedAtStartup,lastCastStatus,effectiveSettings}=d;
- return ['Voice Invoke — отчёт для поддержки',new Date().toISOString(),'== Диагностика ==',JSON.stringify({version,electron,os,running,steamRunning,savedLaunchFlag,launchFlag,dotaFound,gsiInstalled,gsiConfigMatches,itemsConfigured,gsiAgeMs,gsiRejected,hero,alive,selected,slots,abilities,items,bindingMatches,bindingsChanged,bindingWatching,bindingsIssue,bindingWarningsCount,voiceReady,voiceFailed,hookReady,hookFailed,enabled,modelVerified,modelAvailable,modelDictionaryReady,configInvalid,configBackup,experimentalActive,profile,port,serverReady,testOnly,activePhrases,repairFailed,setupFailedAtStartup,lastCastStatus,effectiveSettings},null,2)].join('\n');
+ const {version,electron,os,running,steamRunning,savedLaunchFlag,launchFlag,dotaFound,gsiInstalled,gsiConfigMatches,itemsConfigured,gsiAgeMs,gsiRejected,hero,alive,selected,slots,abilities,items,bindingMatches,bindingsChanged,bindingWatching,bindingsIssue,bindingWarningsCount,voiceReady,voicePhase,voiceFailed,hookReady,hookFailed,enabled,modelVerified,modelAvailable,modelDictionaryReady,configInvalid,configBackup,experimentalActive,profile,port,serverReady,testOnly,activePhrases,repairFailed,setupFailedAtStartup,lastCastStatus,lastCastReason,chatOpen,inputReady,safeGraphics,effectiveSettings}=d;
+ return ['Voice Invoke — отчёт для поддержки',new Date().toISOString(),'== Диагностика ==',JSON.stringify({version,electron,os,running,steamRunning,savedLaunchFlag,launchFlag,dotaFound,gsiInstalled,gsiConfigMatches,itemsConfigured,gsiAgeMs,gsiRejected,hero,alive,selected,slots,abilities,items,bindingMatches,bindingsChanged,bindingWatching,bindingsIssue,bindingWarningsCount,voiceReady,voicePhase,voiceFailed,hookReady,hookFailed,enabled,modelVerified,modelAvailable,modelDictionaryReady,configInvalid,configBackup,experimentalActive,profile,port,serverReady,testOnly,activePhrases,repairFailed,setupFailedAtStartup,lastCastStatus,lastCastReason,chatOpen,inputReady,safeGraphics,effectiveSettings},null,2)].join('\n');
 }
 module.exports={processStatus,hasFlag,savedLaunchOptions,discoverDota,chooseAccount,inspectSteam,supportReport,bindingSignature};

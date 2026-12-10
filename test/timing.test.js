@@ -70,3 +70,5 @@ test('custom normal delays and profile request protocol', () => {
   assert.equal(getTiming(config,'fast').altDelayMs,20);
   assert.equal(getTiming({...config,keyDelayMs:8},'turbo').keyDelayMs,8);
 });
+
+test('manual Invoke is never blocked until recognition is ready',()=>{const v=build();const key=vkOf('R');assert.equal(v.handleKey(key,true),false);v.handleKey(key,false);v.setVoiceReady(true);assert.equal(v.handleKey(key,true),true);assert.equal(v.handleKey(key,false),true);v.setVoiceReady(false);assert.equal(v.handleKey(key,true),false);});

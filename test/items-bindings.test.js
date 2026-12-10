@@ -122,3 +122,12 @@ test('real Dota LOL and ARROW layout shapes survive account switches',()=>{
  assert.equal(planItem(ITEM_SLOTS[6],gsi,third,false,101).action,ACTION.SLOT2);
  assert.equal(bindingUpdate(c,{...original,...second},false).slotCastModes.neutral,'quickcast');
 });
+
+test('mixed literal backslash key and escaped string in the same VDF',()=>{
+ const {parseVdf}=require('../dota-bindings');
+ const raw=String.raw`"KeyBindings" { "Keys" { "Console" { "Key" "\" } "Other" { "Key" "Q" } } "label" "say \"hello\"" }`;
+ const result=parseVdf(raw).keybindings;
+ assert.equal(result.keys.console.key,'\\');
+ assert.equal(result.keys.other.key,'Q');
+ assert.equal(result.label,'say "hello"');
+});

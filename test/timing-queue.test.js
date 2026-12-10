@@ -94,10 +94,10 @@ test('prepare prefix sends only PREPARE, waits for GSI and never presses slot',(
   h.api.checkSlot();assert.equal(h.requests.length,1);assert.equal(h.events.at(-1).event,'prepared');
   h.api.castByPhrase('a');h.advance(40);h.api.pump();assert.equal(h.requests.length,1);assert.equal(h.events.at(-1).event,'refuse');
 });
-test('existing slot is not reinvoked and no-GSI prepare is unconfirmed',()=>{
+test('existing slot is not reinvoked and no-GSI preparation is refused',()=>{
   const h=harness(true,true);h.ctx.gsi.slots=[SPELLS[0].id];h.ctx.gsi.abilities[SPELLS[0].id]={cooldown:8,can_cast:false};h.api.castByPhrase('подготовь a');
   assert.equal(h.requests.length,0);assert.equal(h.events.at(-1).event,'prepared');
-  const g=harness(false,true);g.api.castByPhrase('запиши в фолиант b');assert.equal(g.requests[0].action,ACTION.PREPARE);g.ack(g.requests[0]);assert.equal(g.requests.length,1);assert.equal(g.events.at(-1).event,'prepare-unconfirmed');
+  const g=harness(false,true);g.api.castByPhrase('запиши в фолиант b');assert.equal(g.requests.length,0);assert.equal(g.events.at(-1).event,'refuse');
 });
 
 test('voice preparation is integrated into every existing timing profile',()=>{

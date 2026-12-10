@@ -23,7 +23,9 @@ function launch(entry = root, reopen = process.env.VI_REOPEN_SETTINGS==='1') {
 // output survives closing the original terminal. It exits when Electron exits.
 function launchBackground(entry = root) {
   const dir=initializeUserData(root);
-  const fd = fs.openSync(path.join(dir, 'launcher.log'), 'a');
+  const logFile=path.join(dir,'launcher.log');
+  require('../log-rotation').rotateLargeLog(logFile);
+  const fd = fs.openSync(logFile, 'a');
   let child;
   try {
     child = spawn(process.execPath, ['-e', 'require("./scripts/launch").launch(process.argv[1])', entry], {

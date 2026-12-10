@@ -14,7 +14,18 @@ if (app.hasSingleInstanceLock()) {
       const marker=path.join(dir,'diagnostics-ui-'+process.pid);
       if(!checking&&!fs.existsSync(marker)){
         checking=true;
-        settings.webContents.executeJavaScript("document.querySelectorAll('#diagnostics .diag-row').length >= 7 && !!document.querySelector('#diagSummary') && !!document.querySelector('#copyReport') && !!document.querySelector('#pickDota') && !!document.querySelector('#restartDota') && !!document.querySelector('#previewSun') && document.querySelector('.brand-header img')?.naturalWidth > 0").then(ok=>{if(ok)fs.writeFileSync(marker,'ready');}).catch(()=>{}).finally(()=>{checking=false;});
+        settings.webContents.executeJavaScript(`(()=>{
+          const q=s=>document.querySelector(s),main=q('#settingsPage'),support=q('#supportPage'),nav=q('#supportNav');
+          if(!main||!support||!nav||main.hidden||!support.hidden||document.querySelectorAll('#diagnostics .diag-row').length<7||!q('#diagSummary')||!q('#pickDota')||!q('#restartDota')||!q('#restartVoice')||!q('#previewSun')||!q('.brand-header img')?.naturalWidth)return false;
+          const ids=['copyReport','exportLogs','openLogs','supportTelegram','supportIssues','resetVoiceCache','safeGraphics'];
+          if(!ids.every(id=>document.querySelectorAll('#'+id).length===1&&support.contains(q('#'+id))))return false;
+          if(!(q('#supportTelegram').compareDocumentPosition(q('#supportIssues'))&Node.DOCUMENT_POSITION_FOLLOWING))return false;
+          const previous=q('#mic').value;
+          nav.click();
+          const opened=main.hidden&&!support.hidden&&q('#save').hidden&&q('#restart').hidden&&nav.getAttribute('aria-expanded')==='true';
+          nav.click();
+          return opened&&!main.hidden&&support.hidden&&!q('#save').hidden&&!q('#restart').hidden&&q('#mic').value===previous&&nav.getAttribute('aria-expanded')==='false';
+        })()`).then(ok=>{if(ok)fs.writeFileSync(marker,'ready');}).catch(()=>{}).finally(()=>{checking=false;});
       }
       const dictionaryMarker=path.join(dir,'dictionary-ui-'+process.pid);
       if(!checkingDictionary&&!fs.existsSync(dictionaryMarker)){

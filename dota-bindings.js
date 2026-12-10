@@ -13,7 +13,12 @@ function parseDialect(text,escapes){
    if(ch==='{'||ch==='}')return {kind:ch,value:ch};
    if(ch==='"'){
      let value='';
-     while(i<source.length){const c=source[i++];if(c==='"')return {kind:'word',value};if(c==='\r'||c==='\n')fail('Unclosed VDF string');if(c==='\\'&&escapes&&['"','\\'].includes(source[i]))value+=source[i++];else value+=c;}
+     while(i<source.length){const c=source[i++];if(c==='"')return {kind:'word',value};if(c==='\r'||c==='\n')fail('Unclosed VDF string');if(c==='\\'&&escapes&&['"','\\'].includes(source[i])){
+       // Dota sometimes serializes a one-character backslash key literally,
+       // while other strings in that same file still use escaped KeyValues.
+       if(value===''&&source[i]==='"'&&(!source[i+1]||/[\s}]/.test(source[i+1])))value+=c;
+       else value+=source[i++];
+     }else value+=c;}
      fail('Unclosed VDF string');
    }
    let value=ch;while(i<source.length&&!/[\s{}"]/.test(source[i]))value+=source[i++];
@@ -102,7 +107,7 @@ function registry(key,name){
  try{const out=execFileSync('reg.exe',['query',key,'/v',name],{encoding:'utf8',windowsHide:true,timeout:3000});return out.split(/\r?\n/).find(l=>l.trim().toLowerCase().startsWith(name.toLowerCase()+' '))?.trim().split(/\s+REG_\w+\s+/i)[1];}catch{return undefined;}
 }
 function steamRoot(){
- const candidates=[registry('HKCU\\Software\\Valve\\Steam','SteamPath'),registry('HKLM\\SOFTWARE\\WOW6432Node\\Valve\\Steam','InstallPath'),path.join(process.env['ProgramFiles(x86)']||'C:\\Program Files (x86)','Steam')];
+ const candidates=[registry('HKCU\\Software\\Valve\\Steam','SteamPath'),registry('HKLM\\SOFTWARE\\WOW6432Node\\Valve\\Steam','InstallPath'),registry('HKLM\\SOFTWARE\\Valve\\Steam','InstallPath'),path.join(process.env['ProgramFiles(x86)']||'C:\\Program Files (x86)','Steam')];
  return candidates.find(p=>p&&fs.existsSync(path.join(p,'steam.exe')));
 }
 function importBindings(){
@@ -111,4 +116,4 @@ function importBindings(){
  if(!active)throw Error('Не удалось однозначно определить аккаунт Steam; войди в нужный аккаунт и повтори импорт');
  return readBindings(readVdfFile(path.join(steam,'userdata',active,BINDING_SUFFIX)));
 }
-module.exports={parseVdf,readVdfFile,readBindings,importBindings,chooseSteamAccount,BINDING_SUFFIX};
+module.exports={parseVdf,readVdfFile,readBindings,importBindings,chooseSteamAccount,BINDING_SUFFIX,steamRoot,registry};

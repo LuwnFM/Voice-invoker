@@ -196,7 +196,7 @@ function runSequence() {
 function startCast(spell, encoded) {
   const command = decodeCast(encoded);
   if (!spell || !voice.state.enabled || !voice.state.voiceReady || !isGameActive() || voice.state.chat || seq) {
-    parentPort.postMessage({ type: 'cast-complete', id: command.id, ok: false, reason: 'Cast not accepted', profile: command.profile, elapsedMs: 0 });
+    parentPort.postMessage({ type: 'cast-complete', id: command.id, ok: false, reason: !spell?'Unknown cast':!voice.state.enabled?'Voice casting disabled':!voice.state.voiceReady?'Microphone or model unavailable':voice.state.chat?'Dota chat is open':seq?'Previous cast still active':'Dota lost focus', profile: command.profile, elapsedMs: 0 });
     return;
   }
   request = { ...command, started: process.hrtime.bigint() };
@@ -230,7 +230,7 @@ function mouseProc(nCode, wParam, lParam) {
     const w = Number(wParam);
     if(nCode===0&&(w===WM_LBUTTONDOWN||w===WM_RBUTTONDOWN)){
       const m=koffi.decode(lParam,MSLLHOOKSTRUCT);
-      if(Number(m.dwExtraInfo)!==OWN_INPUT_TAG)clickGuard.manualClick();
+      if(Number(m.dwExtraInfo)!==OWN_INPUT_TAG){clickGuard.manualClick();if(w===WM_LBUTTONDOWN&&!(m.flags&LLMHF_INJECTED)&&voice.state.enabled&&voice.state.voiceReady&&!voice.state.chat&&isGameActive())parentPort.postMessage({type:'manual-selection-risk'});}
     }
     if (nCode === 0 && (w === WM_MBUTTONDOWN || w === WM_MBUTTONUP || w === WM_XBUTTONDOWN || w === WM_XBUTTONUP)) {
       const m = koffi.decode(lParam, MSLLHOOKSTRUCT);
@@ -281,7 +281,7 @@ try {
         catch(e){parentPort.postMessage({type:'bindings-applied',id:wParam,ok:false,reason:e.message});}
       } else if (type === WM_APP_VOICE_READY) {
         voice.setVoiceReady(wParam === 1);
-        if(wParam!==1&&seq)finishSequence(false,'Microphone unavailable');
+        if(wParam!==1&&seq)finishSequence(false,'Voice or GSI unavailable');
       }
     } catch (e) {
       finishSequence(false, e.message);

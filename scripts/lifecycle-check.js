@@ -62,6 +62,8 @@ async function ready(previous=0) {
   const supervisor=start();
   console.log('Initial launcher exited, detached supervisor PID',supervisor);
   const first=await ready();
+  await waitFor('offline V2 and fake audio stream ready',async()=>{const d=await (await fetch(base+'/diagnostics')).json();return d.voiceReady&&d.modelVerified&&d.voicePhase==='ready';},120000);
+  console.log('PASS: offline real V2 in renderer and simulated audio input');
   const legacy=fs.readFileSync(config,'utf8');
   assert.equal(fs.readFileSync(migratedConfig,'utf8'),legacy,'Legacy RC6/RC7 config migration failed');
   console.log('Initial Electron PID',first,'processes',pids());
