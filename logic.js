@@ -199,4 +199,4 @@ function createClickGuard(){
     get interrupted(){return interrupted;},
   };
 }
-module.exports = { createVoiceCast, vkOf, ACTION, SELECT_HERO_ACTION, createClickGuard };
+module.exports = { createVoiceCast, vkOf, ACTION, SELECT_HERO_ACTION, createClickGuard, effectiveSlotMode };

@@ -96,3 +96,12 @@ test('talk key rejected outside Dota is diagnosed without blocking keys',()=>{
  assert.equal(v.handleKey(vkOf('G'),true),false);assert.equal(v.state.listening,true);assert.equal(events.at(-1),'listen');v.handleKey(vkOf('G'),false);
  assert.equal(v.state.listening,false);
 });
+
+test('effective spell slot modes reflect actual input, including unknown imported mode',()=>{
+ const {effectiveSlotMode}=require('../logic');
+ const config={castMode:'click',autoSyncBindings:true,syncQuickcast:true,slotCastModes:{slot1:'click'}};
+ assert.equal(effectiveSlotMode(config,'slot1'),'click');
+ assert.equal(effectiveSlotMode(config,'slot2'),'quickcast');
+ assert.equal(effectiveSlotMode({...config,syncQuickcast:false},'slot2'),'click');
+ assert.equal(effectiveSlotMode({...config,autoSyncBindings:false},'slot2'),'click');
+});
