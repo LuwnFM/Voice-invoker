@@ -180,7 +180,7 @@
 <datalist id="knownItems"></datalist><div id="itemCastModes" class="panel"></div><div class="actions"><button id="addItemMode">Добавить предмет</button></div>
 <h2>Совместимость ввода</h2>
 <div class="opts"><label>Удержание клавиши (0 = прежний ввод) <select id="inputHoldMs"><option value="0">0 мс</option><option value="20">20 мс</option><option value="30">30 мс</option><option value="40">40 мс</option><option value="50">50 мс</option><option value="75">75 мс</option><option value="100">100 мс</option></select></label><label><input id="debugSteps" type="checkbox"> Подробный журнал ввода</label></div>
-<p class="hint">Для диагностики выбери 40 мс и включи журнал. Сохрани и перезапусти.</p>
+<p class="hint">Для диагностики выбери 40 мс и включи журнал. Сохрани и перезапусти. При запуске через диагностический BAT удержание 40 мс, журнал и безопасная графика включены до отключения диагностического режима через BAT.</p>
 <h2>Дополнительно</h2>
 <div class="opts"><label><input id="experimentalFrames" type="checkbox"> Экспериментально: frames-per-chunk=3 (выключено по умолчанию)</label>
 <label><input id="testOnly" type="checkbox"> Тест распознавания без нажатий (после перезапуска)</label></div>
@@ -520,7 +520,8 @@
       if(d.setupFailedAtStartup&&!fresh)rows.push({title:'Настройка GSI или запуск Dota завершились ошибкой',detail:'Приложение запущено для диагностики. Проверь конфиг, разрешения Windows и папку игры. Можно восстановить GSI вручную.',status:'bad',action:'Проверить GSI',target:'#repairGsi'});
       if(d.configInvalid)rows.push({title:'config.json не прочитан',detail:'Используются настройки по умолчанию. '+(d.configBackup?'Резервная копия: config.json.broken. ':'Резервная копия недоступна. ')+'Проверь настройки перед сохранением.',status:'bad'});
       rows.push({title:!d.dotaFound?'Dota 2 не найдена':!d.gsiInstalled?'Файл GSI не установлен':!d.gsiConfigMatches?'Файл GSI не соответствует настройкам':!d.itemsConfigured?'В GSI отсутствует инвентарь':'Dota 2 найдена, файл установлен',detail:(local.gsiPath||'Укажи папку Dota 2.')+(d.repairFailed?' Последнее восстановление не удалось; открой журнал.':''),status:d.dotaFound&&d.gsiInstalled&&d.gsiConfigMatches&&d.itemsConfigured?'good':'bad',action:d.dotaFound?'Проверить GSI':'Указать папку',target:d.dotaFound?'#repairGsi':'#pickDota'});
-      $('#safeGraphics').textContent=d.safeGraphics?'Вернуть аппаратное ускорение':'Безопасный режим графики';
+      $('#safeGraphics').textContent=d.diagnosticInput?'Графика: диагностический режим':d.safeGraphics?'Вернуть аппаратное ускорение':'Безопасный режим графики';
+      $('#safeGraphics').disabled=d.diagnosticInput===true;
       rows.push({title:'Параметр запуска -gamestateintegration',detail:(fresh?'GSI уже передаёт свежие данные; перезапуск не требуется.':d.launchFlag===true?'Параметр присутствует в запущенной Dota.':d.running===false?'Запусти Dota кнопкой справа.':d.launchFlag===false?'Перезапусти Dota для применения параметра.':'Не удалось проверить параметры процесса.')+' В сохранённых параметрах Steam: '+(d.savedLaunchFlag===true?'есть':d.savedLaunchFlag===false?'нет':'не проверено')+'.',status:fresh||d.launchFlag===true?'good':d.launchFlag===false?'bad':'wait',...(!fresh&&d.launchFlag!==true?{action:d.running===false?'Запустить Dota':'Перезапустить Dota',target:'#restartDota'}:{})});
       if(d.launchOptionsConflict===true)rows.push({title:'Конфликт сохранённых параметров Steam',detail:'Закрой игры и полностью выйди из Steam через меню «Выход», затем нажми «Перезапустить Dota». Программа исправит конфликтующие параметры с резервной копией, остальные сохранит.',status:'bad',action:'Исправить и запустить',target:'#restartDota'});
       if(d.launchOptionsIssue==='unreadable')rows.push({title:'Не удалось проверить сохранённые параметры Steam',detail:'Открой свойства Dota в Steam и проверь параметры запуска. Неизвестные или повреждённые настройки не перезаписываются.',status:'wait'});
@@ -702,6 +703,7 @@
     for (const n of c.blockKeys) pick('block', n);
     buildPhrases(c);
     $('#inputHoldMs').value=String(c.inputHoldMs||0);$('#debugSteps').checked=c.debugSteps===true;
+    $('#inputHoldMs').disabled=$('#debugSteps').disabled=c.diagnosticInput===true;
     $('#experimentalFrames').checked=c.experimentalFrames;
     $('#testOnly').checked=c.testOnly;
     $('#slot1Mode').value=c.slotCastModes?.slot1||'';
