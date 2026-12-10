@@ -29,6 +29,7 @@ function restore(record){
   atomic(record.target,Buffer.from(record.original,'base64'));
  }else fs.rmSync(record.target,{force:true});
 }
+/** @param {string} root @param {string} folder @param {{port?:number,authToken?:string}} settings @param {string} dataDir */
 function installIntegration(root,folder,settings={},dataDir=dataDirectory()){
  if(!validDota(folder))throw Error('DOTA_NOT_FOUND');
  const target=targetFor(folder),statePath=path.join(root,'.dota-install.json');
@@ -94,7 +95,12 @@ async function setupDota(root,{folder=null,launch=false,restart=false,settings=n
  return result;
 }
 if(require.main===module){
- try{if(process.argv.includes('--uninstall'))uninstallIntegration(__dirname);else throw Error('Unsupported setup argument');}
- catch(e){console.error(e.message);process.exitCode=1;}
+ (async()=>{
+  if(process.argv.includes('--uninstall'))return uninstallIntegration(__dirname);
+  const arg=process.argv.indexOf('--dota-path');
+  const folder=arg>=0?process.argv[arg+1]:null;
+  const result=await setupDota(__dirname,{folder,launch:process.argv.includes('--launch')});
+  console.log('GSI '+(result.changed?'installed: ':'already current: ')+result.target);
+ })().catch(e=>{console.error(e.message);process.exitCode=1;});
 }
 module.exports={installIntegration,uninstallIntegration,setupDota,targetFor,storedFolder};

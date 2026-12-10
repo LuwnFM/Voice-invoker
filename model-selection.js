@@ -23,7 +23,7 @@ function selectExpandedModel(modelDir, enabled, expected = manifest) {
 }
 // Download only once, and never replace a local archive with unverified bytes.
 /** @param {string} modelDir @param {boolean|undefined} enabled @param {{expected?:{filename:string,size:number,sha256:string,downloadUrl:string},fetchImpl?:typeof fetch,log?:(...messages:string[])=>void}} [options] */
-async function prepareExpandedModel(modelDir, enabled, { expected = manifest, fetchImpl = globalThis.fetch, log = (...messages) => {} } = {}) {
+async function downloadExpandedModel(modelDir, enabled, { expected = manifest, fetchImpl = globalThis.fetch, log = (...messages) => {} } = {}) {
   const current = selectExpandedModel(modelDir, enabled, expected);
   if (current.active || enabled === false) return current;
   let tmp;
@@ -57,5 +57,12 @@ async function prepareExpandedModel(modelDir, enabled, { expected = manifest, fe
   } finally {
     if (tmp) fs.rmSync(tmp, { force: true });
   }
+}
+/** @type {typeof downloadExpandedModel} */
+async function prepareExpandedModel(modelDir,enabled,options={}){
+ const first=await downloadExpandedModel(modelDir,enabled,options);
+ if(first.active||enabled===false||options.expected||options.fetchImpl)return first;
+ options.log?.('Основной источник V2 недоступен; проверяю резервный архив GitHub.');
+ return downloadExpandedModel(modelDir,enabled,{...options,expected:{...manifest,downloadUrl:'https://github.com/LuwnFM/Voice-invoker/releases/download/v1.1.0-rc.6/vosk-model-small-ru-invoker.tar.gz'}});
 }
 module.exports = { selectExpandedModel, prepareExpandedModel };

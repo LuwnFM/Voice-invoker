@@ -134,7 +134,7 @@
   const soundOn = params.get('sound') === '1';
   // Распознавание работает только в окне поверх игры (?voice=1), не в OBS
   const VOICE = params.get('voice') === '1';
-  const ICON = (id) => VOICE?'/icon.png':`https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/abilities/${id}.png`;
+  const ICON = (id) => `https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/abilities/${id}.png`;
   const $ = (id) => document.getElementById(id);
 
   // ---------- Звук ----------
@@ -487,6 +487,7 @@
 
     if ((event === 'cast' || event === 'preview') && spell) {
       /** @type {HTMLImageElement} */ ($('castIcon')).src = ICON(spell.base || spell.id);
+      /** @type {HTMLImageElement} */ ($('castIcon')).onerror=()=>{const image=/** @type {HTMLImageElement} */($('castIcon'));image.onerror=null;image.src='/icon.png';};
       $('castName').textContent = spell.name;
       const el = $('cast');
       // Над прицелом; у краёв экрана плашка не уезжает за него

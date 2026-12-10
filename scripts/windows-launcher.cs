@@ -91,6 +91,7 @@ internal static class VoiceInvokerLauncher {
         string temp=manifest+".new";NoReparse(temp);File.Copy(Path.Combine(work,"package-manifest.json"),temp,true);
         if(File.Exists(manifest))File.Replace(temp,manifest,null);else File.Move(temp,manifest);
     }
+    static void Rotate(string file){try{if(File.Exists(file)&&new FileInfo(file).Length>5*1024*1024){File.Copy(file,file+".previous",true);File.WriteAllText(file,"");}}catch(IOException){}catch(UnauthorizedAccessException){}}
     static int Launch(string[] args){
         string root=AppDomain.CurrentDomain.BaseDirectory,app=Path.Combine(root,"resources","app"),exe=Path.Combine(root,"VoiceInvoker.exe");
         if(!File.Exists(exe)||!File.Exists(Path.Combine(app,"scripts","packaged-launch.js")))throw new IOException("Installation incomplete. Run the Installer to repair it.");
@@ -99,6 +100,7 @@ internal static class VoiceInvokerLauncher {
         psi.WorkingDirectory=app;psi.UseShellExecute=false;psi.CreateNoWindow=true;
         psi.EnvironmentVariables["ELECTRON_RUN_AS_NODE"]="1";psi.EnvironmentVariables["VI_PACKAGED"]="1";psi.EnvironmentVariables.Remove("ELECTRON_OVERRIDE_DIST_PATH");
         psi.RedirectStandardOutput=true;psi.RedirectStandardError=true;
+        Rotate(Path.Combine(DataDir(),"launcher-startup.log"));
         using(var log=new StreamWriter(new FileStream(Path.Combine(DataDir(),"launcher-startup.log"),FileMode.Append,FileAccess.Write,FileShare.ReadWrite)))using(var p=new Process()){
             log.AutoFlush=true;p.StartInfo=psi;object gate=new object();
             p.OutputDataReceived+=(s,e)=>{if(e.Data!=null)lock(gate)log.WriteLine(e.Data);};
@@ -109,7 +111,7 @@ internal static class VoiceInvokerLauncher {
     [STAThread] static int Main(string[] args){
         bool maintenance=args.Length==3&&(args[0]=="--prepare"||args[0]=="--finalize");
         try{
-            if(maintenance){if(args[0]=="--prepare")Prepare(args[1],args[2]);else FinalizeInstall(args[1],args[2]);return 0;}
+            if(maintenance){if(args[0]=="--prepare")Prepare(args[1],args[2]);else FinalizeInstall(args[1],args[2]);try{Directory.CreateDirectory(DataDir());string log=Path.Combine(DataDir(),"installer.log");Rotate(log);File.AppendAllText(log,DateTime.Now.ToString("s")+" "+args[0]+" OK"+Environment.NewLine);}catch{}return 0;}
             int code=Launch(args);if(code!=0)throw new IOException("Startup failed. See launcher-startup.log in AppData.");return 0;
         }catch(Exception e){
             try{Directory.CreateDirectory(DataDir());File.AppendAllText(Path.Combine(DataDir(),maintenance?"installer.log":"launcher-startup.log"),DateTime.Now.ToString("s")+" "+e.Message+Environment.NewLine);}catch{}

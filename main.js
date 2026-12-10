@@ -11,7 +11,7 @@ if (!app.requestSingleInstanceLock()) {
 let settingsRequested = process.env.VI_REOPEN_SETTINGS === '1' || process.argv.includes('--vi-reopen-settings');
 let serverReady = false;
 let tray = null;
-let trayStateKey='', diagnosticsAutoOpened=false, voiceEverReady=false, fatalShown=false;
+let trayStateKey='', diagnosticsAutoOpened=false, fatalShown=false;
 let setupFailedAtStartup=process.env.VI_SETUP_FAILED==='1', startupDiagnosticTimer=null;
 app.on('second-instance', () => {
   if (serverReady && !shutdown) openSettings();
@@ -119,6 +119,7 @@ catch(e){
 }
 const safeGraphicsFile=path.join(DATA_DIR,'safe-graphics');
 if(fs.existsSync(safeGraphicsFile))app.disableHardwareAcceleration();
+if(process.env.VI_LIFECYCLE_DIR)app.commandLine.appendSwitch('use-fake-device-for-media-stream');
 const CONFIG_FILE = path.join(DATA_DIR, 'config.json');
 /** User configuration is extensible JSON; accepted settings are validated before saving. @type {Record<string, any>} */
 let userConfig = {};
@@ -155,7 +156,7 @@ let voiceInfo = {ready:false, message:''}, lastTest = null;
 let voicePhase='starting', voiceError=false, voiceRecovery=null, overlayWindow=null, voiceRetries=0, voiceWatchdog=null;
 function markVoiceUnavailable(message,phase='error'){
  voiceReady=false;voicePhase=phase;voiceError=phase==='error';voiceInfo={ready:false,message};
- toHook(WM_APP_VOICE_READY,0);discardWaiting();
+ toHook(WM_APP_VOICE_READY,0);lastHookReadiness=null;discardWaiting();
  if(last){last={state:{...last.state,voiceReady:false}};broadcast({...last,event:'voice'});}
 }
 const testOnly = config.testOnly === true;
@@ -192,7 +193,7 @@ function log(...a) {
 
 // ---------- Модель распознавания (скачивается один раз, ~45 МБ) ----------
 async function download(url, file) {
-  const res = await fetch(url);
+  const res = await fetch(url,{signal:AbortSignal.timeout(120000)});
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   fs.writeFileSync(file + '.part', Buffer.from(await res.arrayBuffer()));
   fs.renameSync(file + '.part', file);
@@ -720,7 +721,7 @@ async function repairGsi(pick=false,restart=false){
     repairFailed=false;setupFailedAtStartup=false;
     if(restart){void processStatus(true);log('GSI проверен, запуск Dota через Steam запрошен.');}
     return {ok:true,message:restart?'GSI проверен. Запуск Dota через Steam запрошен; дождись игры и проверь поступление новых пакетов GSI.':'GSI проверен. Если игра была открыта, нажми «Восстановить GSI и перезапустить Dota».'};
-  }catch(e){repairFailed=true;log('Ошибка восстановления GSI:',e.message);return {ok:false,error:e.message.includes('RESTART_CLOSE_TIMEOUT')||e.message.includes('RESTART_CLOSE_REFUSED')||e.message.includes('RESTART_GAME_STILL_RUNNING')?'Dota не закрылась. Закрой её вручную и повтори; принудительного завершения нет.':e.message.includes('RESTART_PROCESS_ACCESS_DENIED')?'Windows не предоставила доступ к процессу Dota. Закрой игру вручную; проверь, что Dota и Voice Invoker запущены с одинаковыми правами.':e.message.includes('RESTART_WRONG_PROCESS')||e.message.includes('RESTART_AMBIGUOUS_PROCESS')?'Не удалось однозначно определить процесс Dota. Закрой игру вручную и проверь её папку.':e.message.includes('RESTART_STEAM_MISSING')?'Steam не найден; игра не закрыта.':e.message.includes('INVALID_DOTA_FOLDER')?'В выбранной папке не найдена Dota 2.':e.message.includes('Dota moved')?'Привязка GSI осталась к другой папке. Сначала восстанови предыдущую интеграцию через setup-dota.ps1 -Uninstall.':e.message.includes('changed externally')?'GSI изменён вне приложения. Исходный файл сохранён; проверь журнал.':'Не удалось восстановить GSI. Проверь журнал и разрешения Windows; при блокировке скрипта проверь разрешения Windows.'};}
+  }catch(e){repairFailed=true;log('Ошибка восстановления GSI:',e.message);return {ok:false,error:e.message.includes('RESTART_CLOSE_TIMEOUT')||e.message.includes('RESTART_CLOSE_REFUSED')||e.message.includes('RESTART_GAME_STILL_RUNNING')?'Dota не закрылась. Закрой её вручную и повтори; принудительного завершения нет.':e.message.includes('RESTART_PROCESS_ACCESS_DENIED')?'Windows не предоставила доступ к процессу Dota. Закрой игру вручную; проверь, что Dota и Voice Invoker запущены с одинаковыми правами.':e.message.includes('RESTART_WRONG_PROCESS')||e.message.includes('RESTART_AMBIGUOUS_PROCESS')?'Не удалось однозначно определить процесс Dota. Закрой игру вручную и проверь её папку.':e.message.includes('RESTART_STEAM_MISSING')?'Steam не найден; игра не закрыта.':e.message.includes('INVALID_DOTA_FOLDER')?'В выбранной папке не найдена Dota 2.':e.message.includes('GSI_RECORD_INVALID')?'Повреждена запись установки GSI. Сохрани .dota-install.json для поддержки; исходные файлы не удалены.':e.message.includes('changed externally')?'GSI изменён вне приложения. Исходный файл сохранён; проверь журнал.':['EACCES','EPERM'].includes(e.code)?'Windows отказала в записи файла GSI. Проверь права папки игры; не отключай защиту Windows.':'Не удалось восстановить GSI. Код: '+(e.code||e.message.split('\n')[0]).slice(0,200)+'. Открой журнал.'};}
   finally{repairingGsi=false;restartingDota=false;updateHookReadiness();}
 }
 function bindingAlert(message){
@@ -796,7 +797,7 @@ async function diagnostics(force=false) {
       if(fs.existsSync(path.join(game,'bin','win64','dota2.exe'))){gsiPath=record.target;dotaFound=true;tracked=true;}
     }
   } catch {}
-  if(!dotaFound&&proc.dotaPath){dotaFound=true;gsiPath=path.join(proc.dotaPath,'game','dota','cfg','gamestate_integration','gamestate_integration_voice_invoke.cfg');}
+  if(proc.dotaPath){dotaFound=true;gsiPath=path.join(proc.dotaPath,'game','dota','cfg','gamestate_integration','gamestate_integration_voice_invoke.cfg');}
   try {
     installed=!!gsiPath&&fs.existsSync(gsiPath);
     if(installed){const raw=fs.readFileSync(gsiPath,'utf8');cfgMatches=raw.includes('http://127.0.0.1:'+config.port+'/gsi')&&raw.includes('"'+config.authToken+'"');itemsConfigured=/"items"\s*"1"/.test(raw);}
@@ -807,7 +808,7 @@ async function diagnostics(force=false) {
   const effectiveSettings={castMode:config.castMode,listen:config.listen,keys:Object.fromEntries([...KEY_NAMES,...ITEM_KEYS,'selectHero'].filter(k=>okKey(config.keys[k])).map(k=>[k,config.keys[k]])),voiceChatKey:okKey(config.voiceChatKey)?config.voiceChatKey:null,slotCastModes:Object.fromEntries(Object.entries(config.slotCastModes||{}).filter(([k,v])=>['slot1','slot2',...ITEM_KEYS].includes(k)&&['click','quickcast'].includes(v))),microphone:config.microphone?'selected':'default',itemCastModes:Object.fromEntries(Object.entries(config.itemCastModes||{}).filter(([k,v])=>/^item_[a-z0-9_]{1,100}$/.test(k)&&['click','quickcast'].includes(v)))};
   const gameName=value=>typeof value==='string'&&/^[a-z0-9_]{1,100}$/i.test(value)?value:null;
   const abilities=gsi?Object.fromEntries(Object.values(gsi.abilities).filter(a=>gameName(a.name)).map(a=>[a.name,{level:Number.isFinite(a.level)?a.level:null,cooldown:Number.isFinite(a.cooldown)?a.cooldown:null,canCast:a.can_cast===true}])):null;
-  return {version:require('./package.json').releaseVersion,electron:process.versions.electron,os:require('node:os').release(),dotaFound,running:proc.running,steamRunning:proc.steamRunning,launchFlag:proc.launchFlag,savedLaunchFlag:proc.savedLaunchFlag,bindingMatches,bindingGeneration,bindingNotice,bindingsChanged,bindingWatching:!!bindingWatcher&&!bindingWatcher.closed,bindingsIssue:binds?null:proc.bindingsIssue,bindingWarningsCount:binds?.warnings.length||0,gsiRejected:gsiRejectedAt!==null&&Date.now()-gsiRejectedAt<15000,local:{gsiPath,tracked,dataDir:DATA_DIR,steamFound:!!proc.steamPath,voiceMessage:voiceInfo.message,hookError,keys:config.keys,voiceChatKey:config.voiceChatKey,slotCastModes:config.slotCastModes||{},bindingWarnings:binds?.warnings||[]},itemsConfigured,gsiInstalled:installed,gsiConfigMatches:cfgMatches,gsiAgeMs:gsi?Date.now()-gsi.at:null,hero:gameName(gsi?.hero),alive:gsi?.alive??null,selected:gsi?.selected??null,slots:gsi?.slots.map(gameName)||null,abilities,items:gsi?.items?.map(x=>gameName(x?.name))||null,modelVerified:modelInfo.active,modelAvailable:fs.existsSync(RU_PATH),modelDictionaryReady:!!modelWords,configInvalid,configBackup,experimentalActive:!!experimental,voiceReady:voiceInfo.ready,voicePhase,voiceFailed:voiceError||(!voiceInfo.ready&&voicePhase==='starting'&&!!voiceInfo.message),hookReady:!!hookThreadId,hookFailed,enabled:!!last?.state.enabled,profile:last?.state.timingProfile||config.timingProfile,port:config.port,serverReady,testOnly,lastTest,activePhrases:Object.keys(phraseToSpell).length,repairFailed,restartingDota,setupFailedAtStartup,lastCastStatus,effectiveSettings};
+  return {version:require('./package.json').releaseVersion,electron:process.versions.electron,os:require('node:os').release(),dotaFound,running:proc.running,steamRunning:proc.steamRunning,launchFlag:proc.launchFlag,savedLaunchFlag:proc.savedLaunchFlag,bindingMatches,bindingGeneration,bindingNotice,bindingsChanged,bindingWatching:!!bindingWatcher&&!bindingWatcher.closed,bindingsIssue:binds?null:proc.bindingsIssue,bindingWarningsCount:binds?.warnings.length||0,gsiRejected:gsiRejectedAt!==null&&Date.now()-gsiRejectedAt<15000,local:{gsiPath,tracked,dataDir:DATA_DIR,steamFound:!!proc.steamPath,voiceMessage:voiceInfo.message,hookError,keys:config.keys,voiceChatKey:config.voiceChatKey,slotCastModes:config.slotCastModes||{},bindingWarnings:binds?.warnings||[]},itemsConfigured,gsiInstalled:installed,gsiConfigMatches:cfgMatches,gsiAgeMs:gsi?Date.now()-gsi.at:null,hero:gameName(gsi?.hero),alive:gsi?.alive??null,selected:gsi?.selected??null,slots:gsi?.slots.map(gameName)||null,abilities,items:gsi?.items?.map(x=>gameName(x?.name))||null,modelVerified:modelInfo.active,modelAvailable:fs.existsSync(RU_PATH),modelDictionaryReady:!!modelWords,configInvalid,configBackup,experimentalActive:!!experimental,voiceReady:voiceInfo.ready,voicePhase,voiceFailed:voiceError,safeGraphics:fs.existsSync(safeGraphicsFile),hookReady:!!hookThreadId,hookFailed,enabled:!!last?.state.enabled,profile:last?.state.timingProfile||config.timingProfile,port:config.port,serverReady,testOnly,lastTest,activePhrases:Object.keys(phraseToSpell).length,repairFailed,restartingDota,setupFailedAtStartup,lastCastStatus,effectiveSettings};
 }
 let settingsWin = null;
 function openStartupDiagnostics(){
@@ -873,6 +874,22 @@ async function handleRequest(req,res){
   if (p === '/settings') return sendFile(res, path.join(__dirname, 'settings.html'), 'text/html; charset=utf-8');
   if ((p === '/repair-gsi'||p === '/pick-dota'||p === '/restart-dota') && req.method === 'POST') {
     res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify(await repairGsi(p==='/pick-dota',p==='/restart-dota')));
+  }
+  if(p==='/support-issues'&&req.method==='POST'){await shell.openExternal('https://github.com/LuwnFM/Voice-invoker/issues');return done();}
+  if(p==='/export-logs'&&req.method==='POST'){
+    const confirmation=await dialog.showMessageBox({type:'warning',buttons:['Сохранить архив','Отмена'],defaultId:1,cancelId:1,message:'Экспортировать журналы для поддержки?',detail:'Сырые журналы могут содержать личные пути, слова и названия устройств. Проверь их перед отправкой. Настройки и токены отдельными файлами не включаются. Ничего не отправляется автоматически.'});
+    if(confirmation.response!==0){res.writeHead(409);return res.end();}
+    const save=await dialog.showSaveDialog({defaultPath:'VoiceInvoker-support.zip',filters:[{name:'ZIP',extensions:['zip']}]});
+    if(save.canceled||!save.filePath){res.writeHead(409);return res.end();}
+    const temp=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'vi-support-'));
+    try{
+      const names=['log.txt','log.previous.txt','log.previous2.txt','launcher.log','launcher.log.previous','launcher-startup.log','launcher-startup.log.previous','installer.log','installer.log.previous'];
+      for(const name of names){const file=path.join(DATA_DIR,name);if(fs.existsSync(file)&&fs.lstatSync(file).isFile())fs.copyFileSync(file,path.join(temp,name));}
+      fs.writeFileSync(path.join(temp,'report.txt'),supportReport(await diagnostics()),'utf8');
+      const tar=path.join(process.env.SystemRoot||'C:\\Windows','System32','tar.exe');
+      execFileSync(tar,['-a','-cf',save.filePath,'-C',temp,'.'],{windowsHide:true,timeout:30000});
+    }finally{fs.rmSync(temp,{recursive:true,force:true});}
+    return done();
   }
   if (p === '/open-logs' && req.method === 'POST') {
     const error=await shell.openPath(DATA_DIR);if(error){res.writeHead(500);return res.end();}return done();
@@ -955,7 +972,7 @@ async function handleRequest(req,res){
   if (req.method === 'POST' && p === '/restart-voice') {
     const body=await readJson(req);
     if(!overlayWindow||overlayWindow.isDestroyed()){res.writeHead(503);return res.end();}
-    if(body.safeGraphics===true){fs.writeFileSync(safeGraphicsFile,'1');done();return requestShutdown(true);}
+    if(typeof body.safeGraphics==='boolean'){if(body.safeGraphics)fs.writeFileSync(safeGraphicsFile,'1');else fs.rmSync(safeGraphicsFile,{force:true});done();return requestShutdown(true);}
     if(body.resetCache===true){const answer=await dialog.showMessageBox({type:'question',buttons:['Очистить кеш модели','Отмена'],defaultId:1,cancelId:1,message:'Очистить только локальный кеш Vosk и перезапустить распознавание?',detail:'Настройки, архив модели и журналы останутся.'});if(answer.response!==0){res.writeHead(409);return res.end();}}
     voiceRetries=0;markVoiceUnavailable('Перезапуск распознавания','starting');clearTimeout(voiceWatchdog);
     await overlayWindow.loadURL('about:blank').catch(()=>{});
@@ -975,7 +992,7 @@ async function handleRequest(req,res){
       if(last){last={state:{...last.state,voiceReady:false}};broadcast({...last,event:'voice'});}
     }
     voiceInfo = {ready:voiceReady,message:String(message||'')};
-    if(voiceReady){voiceEverReady=true;voiceRetries=0;}
+    if(voiceReady){voiceRetries=0;}
     else if(voiceError){openStartupDiagnostics();if(voiceRetries++<1)voiceRecovery?.fail();}
     lastHookReadiness=null;updateHookReadiness();
     return done();
@@ -1169,6 +1186,7 @@ function createWindow() {
 
 app.whenReady().then(async () => {
   try {await session.defaultSession.setProxy({mode:'direct'});}catch(e){log('Локальный сетевой режим:',e.message);}
+  if(process.env.VI_LIFECYCLE_DIR)session.defaultSession.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*']},(details,cb)=>{const host=new URL(details.url).hostname;cb({cancel:!['localhost','127.0.0.1'].includes(host)});});
   try {
     const modelSelection = modelInfo = await prepareExpandedModel(MODEL_DIR, userConfig.expandedVocabulary, { log });
     if (modelSelection.active) RU_PATH = modelSelection.file;
@@ -1182,7 +1200,7 @@ app.whenReady().then(async () => {
     }
   } catch (e) {
     log('Не удалось подготовить модель распознавания, голос работать не будет:', e.message);
-    voiceInfo={ready:false,message:'Не удалось подготовить модель: '+e.message};
+    voiceInfo={ready:false,message:'Не удалось подготовить модель: '+e.message};voiceError=true;voicePhase='error';
   }
   if (shutdown) return;
   if (skipped.length) log(`Фразы не по-русски пропущены (слушает только русская модель): ${skipped.join(', ')}`);
