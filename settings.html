@@ -194,7 +194,7 @@
   <div class="actions"><button id="copyReport">Скопировать отчёт</button><button id="exportLogs">Экспорт журналов ZIP</button><button id="openLogs">Открыть папку журналов</button></div>
   <p><strong>Если отправляешь файлы отдельно:</strong></p>
   <ul>
-    <li>Каст, модель, микрофон: <code>log.txt</code> (при повторном сбое — <code>log.previous.txt</code>).</li>
+    <li>Каст, модель, микрофон: <code>log.txt</code>, <code>log.previous.txt</code> и <code>log.previous2.txt</code> (если есть).</li>
     <li>Запуск Dota или GSI: <code>log.txt</code>, <code>launcher-startup.log</code>.</li>
     <li>Вылет или зависание: <code>log.txt</code>, <code>launcher.log</code>.</li>
     <li>Установка или обновление: <code>installer.log</code>, если есть.</li>
@@ -203,6 +203,8 @@
   <p>Папка: <code>%APPDATA%\VoiceInvoker</code> (Win+R). ZIP содержит отчёт и доступные журналы, включая предыдущие запуски, но не config.json. Проверь личные пути, Steam ID, токены и приватные фразы перед отправкой. Ничего не отправляется автоматически.</p>
   <p>Альтернатива: <button id="supportIssues" class="support-link" type="button">GitHub Issues</button> (только обезличенные данные).</p>
 </div>
+<h2>Диагностика игрового ввода</h2>
+<div class="panel support-info"><p>Если голос распознаётся, но способность не создаётся, полностью закрой Steam и Dota и запусти их без прав администратора. Не отключай UAC или антивирус.</p><p>Диагностический режим временно включает удержание клавиш 40 мс, подробный журнал SendInput и безопасную графику. Проверяй в тренировочном режиме. После теста экспортируй три журнала и выключи диагностику. Личные настройки сохраняются.</p><div class="actions"><button id="diagnosticMode">Включить диагностический режим</button></div><p>Если интерфейс не открывается, закрой Voice Invoker и запусти VoiceInvoker-Diagnostics.bat из папки resources\app установленной программы: E — включить и запустить, D — отключить. Steam и Dota не закрываются.</p><p>Если нужно нажимать ЛКМ вручную: проверь Quickcast в самой Dota. Для обычного каста отключи синхронизацию Quickcast и выбери «Обычный» для обоих слотов; для Quickcast включи его в игре и выбери «Быстрый». Сохрани и перезапусти. Файлы биндов игры не изменяются.</p></div>
 <h2>Дополнительное восстановление</h2>
 <div class="panel support-info">
   <p>Если обычный перезапуск распознавания не помог, очисти кеш Vosk. Архив модели и настройки сохраняются.</p>
@@ -522,6 +524,12 @@
       rows.push({title:!d.dotaFound?'Dota 2 не найдена':!d.gsiInstalled?'Файл GSI не установлен':!d.gsiConfigMatches?'Файл GSI не соответствует настройкам':!d.itemsConfigured?'В GSI отсутствует инвентарь':'Dota 2 найдена, файл установлен',detail:(local.gsiPath||'Укажи папку Dota 2.')+(d.repairFailed?' Последнее восстановление не удалось; открой журнал.':''),status:d.dotaFound&&d.gsiInstalled&&d.gsiConfigMatches&&d.itemsConfigured?'good':'bad',action:d.dotaFound?'Проверить GSI':'Указать папку',target:d.dotaFound?'#repairGsi':'#pickDota'});
       $('#safeGraphics').textContent=d.diagnosticInput?'Графика: диагностический режим':d.safeGraphics?'Вернуть аппаратное ускорение':'Безопасный режим графики';
       $('#safeGraphics').disabled=d.diagnosticInput===true;
+      $('#diagnosticMode').textContent=d.diagnosticInput?'Выключить диагностический режим':'Включить диагностический режим';
+      if(d.inputRights?.dotaElevated===true&&d.inputRights?.appElevated===false)rows.unshift({title:'Несовпадение прав запуска',detail:'Dota с повышенными правами, Voice Invoker без них. Полностью закрой Steam и Dota и запусти обычным способом. Не отключай защиту Windows.',status:'bad'});
+      else if(d.inputRights?.dotaElevated===false&&d.inputRights?.appElevated===false)rows.push({title:'Права запуска',detail:'Оба процесса без повышения прав (последняя проверка активной Dota).',status:'good'});
+      const modes=d.effectiveSettings?.slotCastModes||{},imported=local.importedCastModes||{};
+      const modeLabel=v=>v==='click'?'обычный':v==='quickcast'?'быстрый':'неизвестно';
+      rows.push({title:'Режимы каста слотов',detail:['slot1','slot2'].map((k,i)=>'Слот '+(i+1)+': приложение '+modeLabel(modes[k]||d.effectiveSettings?.castMode)+', Dota (файл) '+modeLabel(imported[k])).join('; ')+'. Проверь фактический режим в игре. Если требуется ручной ЛКМ, режимы должны совпадать.',status:'wait'});
       rows.push({title:'Параметр запуска -gamestateintegration',detail:(fresh?'GSI уже передаёт свежие данные; перезапуск не требуется.':d.launchFlag===true?'Параметр присутствует в запущенной Dota.':d.running===false?'Запусти Dota кнопкой справа.':d.launchFlag===false?'Перезапусти Dota для применения параметра.':'Не удалось проверить параметры процесса.')+' В сохранённых параметрах Steam: '+(d.savedLaunchFlag===true?'есть':d.savedLaunchFlag===false?'нет':'не проверено')+'.',status:fresh||d.launchFlag===true?'good':d.launchFlag===false?'bad':'wait',...(!fresh&&d.launchFlag!==true?{action:d.running===false?'Запустить Dota':'Перезапустить Dota',target:'#restartDota'}:{})});
       if(d.launchOptionsConflict===true)rows.push({title:'Конфликт сохранённых параметров Steam',detail:'Закрой игры и полностью выйди из Steam через меню «Выход», затем нажми «Перезапустить Dota». Программа исправит конфликтующие параметры с резервной копией, остальные сохранит.',status:'bad',action:'Исправить и запустить',target:'#restartDota'});
       if(d.launchOptionsIssue==='unreadable')rows.push({title:'Не удалось проверить сохранённые параметры Steam',detail:'Открой свойства Dota в Steam и проверь параметры запуска. Неизвестные или повреждённые настройки не перезаписываются.',status:'wait'});
@@ -569,6 +577,7 @@
   $('#restartVoice').onclick=()=>restartVoiceAction();
   $('#resetVoiceCache').onclick=()=>restartVoiceAction({resetCache:true});
   $('#safeGraphics').onclick=()=>restartVoiceAction({safeGraphics:!report?.safeGraphics});
+  $('#diagnosticMode').onclick=async()=>{if(!report)return;const b=$('#diagnosticMode');b.disabled=true;try{const r=await fetch('/restart-voice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({diagnosticInput:!report.diagnosticInput})});if(!r.ok)throw Error('HTTP '+r.status);status('Перезапуск приложения…','ok');}catch(e){status(e.message,'bad');b.disabled=false;}};
   $('#exportLogs').onclick=async()=>{try{const r=await fetch('/export-logs',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(r.status===409)return;if(!r.ok)throw Error('HTTP '+r.status);status('Архив сохранён. Проверь личные данные перед отправкой.','ok');}catch(e){status(e.message,'bad');}};
   $('#supportTelegram').onclick=async()=>{try{const r=await fetch('/support-telegram',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(!r.ok)throw Error('HTTP '+r.status);}catch(e){status(e.message,'bad');}};
   $('#supportIssues').onclick=async()=>{try{const r=await fetch('/support-issues',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(!r.ok)throw Error('HTTP '+r.status);}catch(e){status(e.message,'bad');}};

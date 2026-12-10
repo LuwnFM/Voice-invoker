@@ -164,6 +164,7 @@ let modelWords=null;
 let modelInfo = { active: false, reason: 'initializing' }, experimental = null;
 let voiceInfo = {ready:false, message:''}, lastTest = null;
 let lastListenIssue=null;
+let inputRights={appElevated:null,dotaElevated:null},rightsWarningShown=false,rendererCrashSeen=false,safeGraphicsOffered=false;
 let voicePhase='starting', voiceError=false, voiceRecovery=null, overlayWindow=null, voiceRetries=0, voiceWatchdog=null, restartingVoice=false;
 function markVoiceUnavailable(message,phase='error'){
  voiceReady=false;voicePhase=phase;voiceError=phase==='error';voiceInfo={ready:false,message};
@@ -834,7 +835,7 @@ async function diagnostics(force=false) {
   const effectiveSettings={hotkeys:effectiveHotkeys(config.hotkeys),castMode:config.castMode,listen:config.listen,keys:Object.fromEntries([...KEY_NAMES,...ITEM_KEYS,'selectHero'].filter(k=>okKey(config.keys[k])).map(k=>[k,config.keys[k]])),voiceChatKey:okKey(config.voiceChatKey)?config.voiceChatKey:null,slotCastModes:Object.fromEntries(Object.entries(config.slotCastModes||{}).filter(([k,v])=>['slot1','slot2',...ITEM_KEYS].includes(k)&&['click','quickcast'].includes(v))),microphone:config.microphone?'selected':'default',itemCastModes:Object.fromEntries(Object.entries(config.itemCastModes||{}).filter(([k,v])=>/^item_[a-z0-9_]{1,100}$/.test(k)&&['click','quickcast'].includes(v)))};
   const gameName=value=>typeof value==='string'&&/^[a-z0-9_]{1,100}$/i.test(value)?value:null;
   const abilities=gsi?Object.fromEntries(Object.values(gsi.abilities).filter(a=>gameName(a.name)).map(a=>[a.name,{level:Number.isFinite(a.level)?a.level:null,cooldown:Number.isFinite(a.cooldown)?a.cooldown:null,canCast:a.can_cast===true}])):null;
-  return {version:require('./package.json').releaseVersion,electron:process.versions.electron,os:require('node:os').release(),dotaFound,running:proc.running,steamRunning:proc.steamRunning,windowedLaunch:proc.windowedLaunch,launchOptionsConflict:proc.launchOptionsConflict??null,savedWindowedLaunch:proc.savedWindowedLaunch??null,launchOptionsIssue:proc.launchOptionsIssue??null,launchFlag:proc.launchFlag,savedLaunchFlag:proc.savedLaunchFlag,bindingMatches,bindingGeneration,bindingNotice,bindingsChanged,bindingWatching:!!bindingWatcher&&!bindingWatcher.closed,bindingsIssue:binds?null:proc.bindingsIssue,bindingWarningsCount:binds?.warnings.length||0,gsiRejected:gsiRejectedAt!==null&&Date.now()-gsiRejectedAt<15000,local:{gsiPath,tracked,dataDir:DATA_DIR,steamFound:!!proc.steamPath,voiceMessage:voiceInfo.message,hookError,keys:config.keys,voiceChatKey:config.voiceChatKey,slotCastModes:config.slotCastModes||{},bindingWarnings:binds?.warnings||[]},itemsConfigured,gsiInstalled:installed,gsiConfigMatches:cfgMatches,gsiAgeMs:gsi?Date.now()-gsi.at:null,hero:gameName(gsi?.hero),alive:gsi?.alive??null,selected:gsi?.selected??null,slots:gsi?.slots.map(gameName)||null,abilities,items:gsi?.items?.map(x=>gameName(x?.name))||null,modelVerified:modelInfo.active,modelAvailable:fs.existsSync(RU_PATH),modelDictionaryReady:!!modelWords,configInvalid,configBackup,experimentalActive:!!experimental,voiceReady:voiceInfo.ready,voicePhase,voiceFailed:voiceError,safeGraphics:fs.existsSync(safeGraphicsFile)||diagnosticInput,diagnosticInput,hookReady:!!hookThreadId,hookFailed,enabled:!!last?.state.enabled,profile:last?.state.timingProfile||config.timingProfile,port:config.port,serverReady,testOnly,lastTest,activePhrases:Object.keys(phraseToSpell).length,repairFailed,restartingDota,setupFailedAtStartup,lastCastStatus,lastCastReason,chatOpen:!!last?.state.chat,lastListenIssue,listening:!!last?.state.listening,inputReady:!!last?.state.voiceReady,effectiveSettings};
+  return {version:require('./package.json').releaseVersion,electron:process.versions.electron,os:require('node:os').release(),dotaFound,running:proc.running,steamRunning:proc.steamRunning,windowedLaunch:proc.windowedLaunch,launchOptionsConflict:proc.launchOptionsConflict??null,savedWindowedLaunch:proc.savedWindowedLaunch??null,launchOptionsIssue:proc.launchOptionsIssue??null,launchFlag:proc.launchFlag,savedLaunchFlag:proc.savedLaunchFlag,bindingMatches,bindingGeneration,bindingNotice,bindingsChanged,bindingWatching:!!bindingWatcher&&!bindingWatcher.closed,bindingsIssue:binds?null:proc.bindingsIssue,bindingWarningsCount:binds?.warnings.length||0,gsiRejected:gsiRejectedAt!==null&&Date.now()-gsiRejectedAt<15000,local:{gsiPath,tracked,dataDir:DATA_DIR,steamFound:!!proc.steamPath,voiceMessage:voiceInfo.message,hookError,keys:config.keys,voiceChatKey:config.voiceChatKey,slotCastModes:config.slotCastModes||{},importedCastModes:binds?.slotCastModes||{},bindingWarnings:binds?.warnings||[]},itemsConfigured,gsiInstalled:installed,gsiConfigMatches:cfgMatches,gsiAgeMs:gsi?Date.now()-gsi.at:null,hero:gameName(gsi?.hero),alive:gsi?.alive??null,selected:gsi?.selected??null,slots:gsi?.slots.map(gameName)||null,abilities,items:gsi?.items?.map(x=>gameName(x?.name))||null,modelVerified:modelInfo.active,modelAvailable:fs.existsSync(RU_PATH),modelDictionaryReady:!!modelWords,configInvalid,configBackup,experimentalActive:!!experimental,voiceReady:voiceInfo.ready,voicePhase,voiceFailed:voiceError,safeGraphics:fs.existsSync(safeGraphicsFile)||diagnosticInput,diagnosticInput,inputRights:proc.running===false?{appElevated:inputRights.appElevated,dotaElevated:null}:inputRights,hookReady:!!hookThreadId,hookFailed,enabled:!!last?.state.enabled,profile:last?.state.timingProfile||config.timingProfile,port:config.port,serverReady,testOnly,lastTest,activePhrases:Object.keys(phraseToSpell).length,repairFailed,restartingDota,setupFailedAtStartup,lastCastStatus,lastCastReason,chatOpen:!!last?.state.chat,lastListenIssue,listening:!!last?.state.listening,inputReady:!!last?.state.voiceReady,effectiveSettings};
 }
 let settingsWin = null;
 function openStartupDiagnostics(){
@@ -1002,6 +1003,7 @@ async function handleRequest(req,res){
     if(restartingVoice){res.writeHead(409);return res.end();}
     restartingVoice=true;
     try{
+    if(typeof body.diagnosticInput==='boolean'){if(body.diagnosticInput)fs.writeFileSync(diagnosticInputFile,'1');else fs.rmSync(diagnosticInputFile,{force:true});done();return requestShutdown(true);}
     if(typeof body.safeGraphics==='boolean'){if(body.safeGraphics)fs.writeFileSync(safeGraphicsFile,'1');else fs.rmSync(safeGraphicsFile,{force:true});done();return requestShutdown(true);}
     if(body.resetCache===true){const answer=await dialog.showMessageBox({type:'question',buttons:['Очистить кеш модели','Отмена'],defaultId:1,cancelId:1,message:'Очистить только локальный кеш Vosk и перезапустить распознавание?',detail:'Настройки, архив модели и журналы останутся.'});if(answer.response!==0){res.writeHead(409);return res.end();}}
     voiceRetries=0;voiceRecovery?.close();markVoiceUnavailable('Перезапуск распознавания','starting');clearTimeout(voiceWatchdog);
@@ -1047,6 +1049,12 @@ function startWorker() {
       return;
     }
     if (m.type === 'log') return log(m.text);
+    if(m.type==='input-rights'){
+      inputRights={appElevated:m.appElevated,dotaElevated:m.dotaElevated};
+      log('Права запуска: Voice Invoker='+m.appElevated+' Dota='+m.dotaElevated);
+      if(m.appElevated===false&&m.dotaElevated===true){if(!rightsWarningShown){rightsWarningShown=true;log('Несовпадение прав: закрой Steam и Dota, запусти без администратора.');if(tray&&!tray.isDestroyed())try{tray.displayBalloon({title:'Voice Invoker — права запуска',content:'Dota запущена с повышенными правами. Закрой Steam и Dota, запусти обычным способом.'});}catch{}}}else rightsWarningShown=false;
+      return;
+    }
     if(m.type==='game-window'&&overlayWindow&&!overlayWindow.isDestroyed()){
       const r=m.rect,pt=screen.screenToDipPoint({x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)}),display=screen.getDisplayNearestPoint(pt);
       const bounds=display.bounds,old=overlayWindow.getBounds();
@@ -1202,10 +1210,12 @@ function createWindow() {
   win.webContents.on('will-navigate',e=>e.preventDefault());
   const url = 'http://localhost:'+config.port+'/overlay.html?voice=1&sound=1';
   const load=()=>{if(shutdown||win.isDestroyed())return;markVoiceUnavailable('Загрузка голосового движка','starting');clearTimeout(voiceWatchdog);voiceWatchdog=setTimeout(()=>{log('Голос: оверлей не сообщил о готовности');markVoiceUnavailable('Оверлей не ответил');voiceRecovery?.fail();},90000);win.loadURL(url).catch(e=>{log('Ошибка загрузки оверлея:',e.message);voiceRecovery?.fail();});};
-  voiceRecovery=createRecovery(load,()=>{clearTimeout(voiceWatchdog);markVoiceUnavailable('Оверлей неоднократно завершился; перезапусти распознавание или безопасный режим');log('Оверлей: бюджет восстановления исчерпан');openStartupDiagnostics();});
+  voiceRecovery=createRecovery(load,()=>{clearTimeout(voiceWatchdog);markVoiceUnavailable('Оверлей неоднократно завершился; перезапусти распознавание или безопасный режим');log('Оверлей: бюджет восстановления исчерпан');openStartupDiagnostics();
+    if(rendererCrashSeen&&!safeGraphicsOffered&&!diagnosticInput&&!fs.existsSync(safeGraphicsFile)&&!process.env.VI_LIFECYCLE_DIR&&!shutdown){safeGraphicsOffered=true;void dialog.showMessageBox({type:'warning',title:'Voice Invoker — Electron',message:'Оверлей неоднократно завершился. Включить безопасную графику?',detail:'Программа перезапустится без аппаратного ускорения. Steam и Dota не будут закрыты; защитные настройки Windows не меняются.',buttons:['Включить и перезапустить','Позже'],defaultId:1,cancelId:1}).then(answer=>{if(answer.response===0&&!shutdown){fs.writeFileSync(safeGraphicsFile,'1');requestShutdown(true);}}).catch(e=>log('Безопасная графика:',e.message));}
+  });
   win.webContents.on('render-process-gone', (_event,details) => {
     if(shutdown||win.isDestroyed()||voiceRecovery.isStopped())return;
-    clearTimeout(voiceWatchdog);markVoiceUnavailable('Оверлей завершился');
+    rendererCrashSeen=true;clearTimeout(voiceWatchdog);markVoiceUnavailable('Оверлей завершился');
     log('Electron renderer:',details.reason,'exitCode:',details.exitCode);
     voiceRecovery.fail();
   });

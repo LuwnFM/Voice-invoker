@@ -140,6 +140,8 @@ const leftClick = () =>
 
 const threadId = GetCurrentThreadId();
 const titleBuf = Buffer.alloc(512);
+const appElevated=elevation(process.pid);
+let lastRights='';
 let cachedPid=0,cachedAt=0,cachedMatch=false,cachedVerified=false,cachedElevation=null,lastFocus='',lastRect='',gameLayout=0;
 function isGameActive() {
   const hwnd=GetForegroundWindow();if(!hwnd)return false;
@@ -151,10 +153,11 @@ function isGameActive() {
     const actual=pid?processPath(pid):null;
     cachedVerified=!!expected;
     cachedMatch=!!expected&&!!actual&&sameExecutable(actual,expected);
-    cachedElevation=config.debugSteps&&cachedMatch?elevation(pid):null;
+    cachedElevation=cachedMatch?elevation(pid):null;
   }
   const active=!!pid&&(cachedVerified?cachedMatch:titleMatch);
   gameLayout=active?GetKeyboardLayout(thread):0;
+  if(active&&cachedMatch){const rights=JSON.stringify({appElevated,dotaElevated:cachedElevation});if(rights!==lastRights){lastRights=rights;parentPort.postMessage({type:'input-rights',appElevated,dotaElevated:cachedElevation});}}
   if(config.debugSteps){
     const focus=JSON.stringify({active,pid,titleMatch,verified:cachedVerified,processMatch:cachedMatch,layout:String(gameLayout),elevated:cachedElevation});
     if(focus!==lastFocus){lastFocus=focus;parentPort.postMessage({type:'log',text:'Focus: '+focus});}
@@ -245,6 +248,7 @@ function startCast(spell, encoded) {
   }
   request = { ...command, started: process.hrtime.bigint() };
   seq = expandTaps(voice.buildSequence(spell, command.action, command.profile),config.inputHoldMs);
+  if(config.debugSteps)parentPort.postMessage({type:'log',text:'Input plan: '+spell.name+' action='+command.action+' profile='+command.profile+' click='+seq.some(step=>step.type==='click')+' steps='+seq.length});
   seqIdx = 0;
   clicked=false;clickGuard.reset();
   runSequence();
