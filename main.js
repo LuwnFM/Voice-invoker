@@ -10,11 +10,13 @@ if (!app.requestSingleInstanceLock()) {
 } else {
 let settingsRequested = process.env.VI_REOPEN_SETTINGS === '1' || process.argv.includes('--vi-reopen-settings');
 let serverReady = false;
+let offerDotaRestart=process.argv.includes('--vi-offer-dota-restart');
 let tray = null;
 let trayStateKey='', diagnosticsAutoOpened=false, fatalShown=false;
 let setupFailedAtStartup=process.env.VI_SETUP_FAILED==='1', startupDiagnosticTimer=null;
-app.on('second-instance', () => {
-  if (serverReady && !shutdown) openSettings();
+app.on('second-instance', (_event,argv) => {
+  if(argv.includes('--vi-offer-dota-restart'))offerDotaRestart=true;
+  if (serverReady && !shutdown) {openSettings();void offerRestartIfRequested();}
   else settingsRequested = true;
 });
 const http = require('http');
@@ -697,6 +699,12 @@ let repairingGsi=false, repairFailed=false, hookFailed=false, hookError='', last
 let bindingWatcher=null, watchedBindingFile=null, lastBindingSignature=null, bindingsChanged=false, checkingBindings=false;
 let bindingPending=null,bindingInFlight=null,bindingRetry=null,bindingAckTimer=null,bindingGeneration=0,bindingNotice='',latestBindings=null;
 const bindingBuffer=new SharedArrayBuffer(BUFFER_SIZE);
+async function offerRestartIfRequested(){
+  if(!offerDotaRestart||shutdown||!serverReady||process.env.VI_LIFECYCLE_DIR)return;
+  offerDotaRestart=false;
+  const result=await repairGsi(false,true);
+  if(!result.ok&&result.error!=='Отменено'){openSettings();await dialog.showMessageBox({type:'warning',message:result.error,title:'Voice Invoker — запуск Dota'});}
+}
 async function repairGsi(pick=false,restart=false){
   if(restart&&process.env.VI_LIFECYCLE_DIR)return {ok:false,error:'Перезапуск Dota отключён в тестах'};
   if(shutdown)return {ok:false,error:'Приложение завершает работу'};
@@ -704,7 +712,7 @@ async function repairGsi(pick=false,restart=false){
   repairingGsi=true;
   const run=async folder=>setupDota(__dirname,{folder,restart,settings:config,dataDir:DATA_DIR});
   try {
-    const confirm=await dialog.showMessageBox({type:'question',buttons:[restart?'Перезапустить Dota':'Восстановить','Отмена'],defaultId:1,cancelId:1,title:'Voice Invoker',message:restart?'Восстановить GSI и перезапустить Dota 2?':'Проверить и восстановить только файл GSI Voice Invoker?',detail:restart?'Если игра запущена, она будет закрыта обычным способом, затем запущена через Steam с -gamestateintegration. Текущий матч может прерваться. Steam и Voice Invoker останутся открыты. Если Dota не закроется, принудительного завершения не будет.':'Steam и Dota не будут закрыты, личные бинды и параметры Steam не изменяются.'});
+    const confirm=await dialog.showMessageBox({type:'question',buttons:[restart?'Перезапустить Dota':'Восстановить','Отмена'],defaultId:1,cancelId:1,title:'Voice Invoker',message:restart?'Восстановить GSI и перезапустить Dota 2?':'Проверить и восстановить только файл GSI Voice Invoker?',detail:restart?'Если игра запущена, она будет закрыта обычным способом, затем запущена через Steam с -gamestateintegration -windowed -noborder. Текущий матч может прерваться. Steam и Voice Invoker останутся открыты. Если Dota не закроется, принудительного завершения не будет.':'Steam и Dota не будут закрыты, личные бинды и параметры Steam не изменяются.'});
     if(confirm.response!==0)return {ok:false,error:'Отменено'};
     if(shutdown)return {ok:false,error:'Приложение завершает работу'};
     if(restart){
@@ -816,7 +824,7 @@ async function diagnostics(force=false) {
   const effectiveSettings={hotkeys:effectiveHotkeys(config.hotkeys),castMode:config.castMode,listen:config.listen,keys:Object.fromEntries([...KEY_NAMES,...ITEM_KEYS,'selectHero'].filter(k=>okKey(config.keys[k])).map(k=>[k,config.keys[k]])),voiceChatKey:okKey(config.voiceChatKey)?config.voiceChatKey:null,slotCastModes:Object.fromEntries(Object.entries(config.slotCastModes||{}).filter(([k,v])=>['slot1','slot2',...ITEM_KEYS].includes(k)&&['click','quickcast'].includes(v))),microphone:config.microphone?'selected':'default',itemCastModes:Object.fromEntries(Object.entries(config.itemCastModes||{}).filter(([k,v])=>/^item_[a-z0-9_]{1,100}$/.test(k)&&['click','quickcast'].includes(v)))};
   const gameName=value=>typeof value==='string'&&/^[a-z0-9_]{1,100}$/i.test(value)?value:null;
   const abilities=gsi?Object.fromEntries(Object.values(gsi.abilities).filter(a=>gameName(a.name)).map(a=>[a.name,{level:Number.isFinite(a.level)?a.level:null,cooldown:Number.isFinite(a.cooldown)?a.cooldown:null,canCast:a.can_cast===true}])):null;
-  return {version:require('./package.json').releaseVersion,electron:process.versions.electron,os:require('node:os').release(),dotaFound,running:proc.running,steamRunning:proc.steamRunning,launchFlag:proc.launchFlag,savedLaunchFlag:proc.savedLaunchFlag,bindingMatches,bindingGeneration,bindingNotice,bindingsChanged,bindingWatching:!!bindingWatcher&&!bindingWatcher.closed,bindingsIssue:binds?null:proc.bindingsIssue,bindingWarningsCount:binds?.warnings.length||0,gsiRejected:gsiRejectedAt!==null&&Date.now()-gsiRejectedAt<15000,local:{gsiPath,tracked,dataDir:DATA_DIR,steamFound:!!proc.steamPath,voiceMessage:voiceInfo.message,hookError,keys:config.keys,voiceChatKey:config.voiceChatKey,slotCastModes:config.slotCastModes||{},bindingWarnings:binds?.warnings||[]},itemsConfigured,gsiInstalled:installed,gsiConfigMatches:cfgMatches,gsiAgeMs:gsi?Date.now()-gsi.at:null,hero:gameName(gsi?.hero),alive:gsi?.alive??null,selected:gsi?.selected??null,slots:gsi?.slots.map(gameName)||null,abilities,items:gsi?.items?.map(x=>gameName(x?.name))||null,modelVerified:modelInfo.active,modelAvailable:fs.existsSync(RU_PATH),modelDictionaryReady:!!modelWords,configInvalid,configBackup,experimentalActive:!!experimental,voiceReady:voiceInfo.ready,voicePhase,voiceFailed:voiceError,safeGraphics:fs.existsSync(safeGraphicsFile),hookReady:!!hookThreadId,hookFailed,enabled:!!last?.state.enabled,profile:last?.state.timingProfile||config.timingProfile,port:config.port,serverReady,testOnly,lastTest,activePhrases:Object.keys(phraseToSpell).length,repairFailed,restartingDota,setupFailedAtStartup,lastCastStatus,lastCastReason,chatOpen:!!last?.state.chat,listening:!!last?.state.listening,inputReady:!!last?.state.voiceReady,effectiveSettings};
+  return {version:require('./package.json').releaseVersion,electron:process.versions.electron,os:require('node:os').release(),dotaFound,running:proc.running,steamRunning:proc.steamRunning,windowedLaunch:proc.windowedLaunch,launchFlag:proc.launchFlag,savedLaunchFlag:proc.savedLaunchFlag,bindingMatches,bindingGeneration,bindingNotice,bindingsChanged,bindingWatching:!!bindingWatcher&&!bindingWatcher.closed,bindingsIssue:binds?null:proc.bindingsIssue,bindingWarningsCount:binds?.warnings.length||0,gsiRejected:gsiRejectedAt!==null&&Date.now()-gsiRejectedAt<15000,local:{gsiPath,tracked,dataDir:DATA_DIR,steamFound:!!proc.steamPath,voiceMessage:voiceInfo.message,hookError,keys:config.keys,voiceChatKey:config.voiceChatKey,slotCastModes:config.slotCastModes||{},bindingWarnings:binds?.warnings||[]},itemsConfigured,gsiInstalled:installed,gsiConfigMatches:cfgMatches,gsiAgeMs:gsi?Date.now()-gsi.at:null,hero:gameName(gsi?.hero),alive:gsi?.alive??null,selected:gsi?.selected??null,slots:gsi?.slots.map(gameName)||null,abilities,items:gsi?.items?.map(x=>gameName(x?.name))||null,modelVerified:modelInfo.active,modelAvailable:fs.existsSync(RU_PATH),modelDictionaryReady:!!modelWords,configInvalid,configBackup,experimentalActive:!!experimental,voiceReady:voiceInfo.ready,voicePhase,voiceFailed:voiceError,safeGraphics:fs.existsSync(safeGraphicsFile),hookReady:!!hookThreadId,hookFailed,enabled:!!last?.state.enabled,profile:last?.state.timingProfile||config.timingProfile,port:config.port,serverReady,testOnly,lastTest,activePhrases:Object.keys(phraseToSpell).length,repairFailed,restartingDota,setupFailedAtStartup,lastCastStatus,lastCastReason,chatOpen:!!last?.state.chat,listening:!!last?.state.listening,inputReady:!!last?.state.voiceReady,effectiveSettings};
 }
 let settingsWin = null;
 function openStartupDiagnostics(){
@@ -1240,6 +1248,7 @@ app.whenReady().then(async () => {
     void watchBindings();
     createWindow();
     createTray();
+    void offerRestartIfRequested();
     if (firstRun || settingsRequested) { settingsRequested = false; openSettings(); }
     if(configInvalid||!modelWords||!modelInfo.active||voiceInfo.message||setupFailedAtStartup)openStartupDiagnostics();
     startupDiagnosticTimer=setTimeout(()=>{diagnostics().then(d=>{

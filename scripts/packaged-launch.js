@@ -11,6 +11,7 @@ async function main(){
   try{
     const result=await setupDota(root,{launch:!process.argv.includes('--no-dota')});
     console.log('GSI '+(result.changed?'installed: ':'already current: ')+result.target);
+    if(result.alreadyRunning){process.env.VI_OFFER_DOTA_RESTART='1';console.log('Dota already running; asking before restarting with GSI and borderless flags.');}
   }catch(e){
     console.error('Dota/GSI setup failed:',e.message);
     process.env.VI_SETUP_FAILED='1';

@@ -5,17 +5,18 @@ const fs = require('node:fs');
 const root = path.resolve(__dirname, '..');
 const RESTART = 75;
 const {initializeUserData}=require('../user-data');
-function launch(entry = root, reopen = process.env.VI_REOPEN_SETTINGS==='1') {
+function launch(entry = root, reopen = process.env.VI_REOPEN_SETTINGS==='1', offer = process.env.VI_OFFER_DOTA_RESTART==='1') {
   /** @type {NodeJS.ProcessEnv} */
   const env = { ...process.env, VI_SUPERVISED: '1', VI_REOPEN_SETTINGS: reopen ? '1' : '0' };
+  delete env.VI_OFFER_DOTA_RESTART;
   delete env.ELECTRON_RUN_AS_NODE;
   delete env.ELECTRON_OVERRIDE_DIST_PATH;
   const executable = process.env.VI_PACKAGED==='1' ? process.execPath : require('electron');
   if(typeof executable!=='string')throw Error('Electron executable path unavailable');
-  const child = spawn(executable, [entry], { cwd: root, env, stdio: 'inherit' });
+  const child = spawn(executable, [entry,...(offer?['--vi-offer-dota-restart']:[])], { cwd: root, env, stdio: 'inherit' });
   child.once('error', e => { console.error('Electron launch failed:', e.message); process.exitCode = 1; });
   child.once('exit', (code, signal) => {
-    if (code === RESTART) { console.log('Voice Invoker: перезапуск завершён, запускаю новый экземпляр...'); launch(entry, true); }
+    if (code === RESTART) { console.log('Voice Invoker: перезапуск завершён, запускаю новый экземпляр...'); launch(entry, true, false); }
     else process.exitCode = code === 0 && !signal ? 0 : (code || 1);
   });
 }
