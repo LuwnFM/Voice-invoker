@@ -1,6 +1,6 @@
 // Read process identities without PowerShell or elevation. Never terminate a process.
 const {execFileSync}=require('node:child_process');
-const fs=require('node:fs'),path=require('node:path');
+const fs=require('node:fs');
 function listProcesses(name){
  if(process.platform!=='win32')return [];
  const output=execFileSync('tasklist.exe',['/FI','IMAGENAME eq '+name,'/FO','CSV','/NH'],{encoding:'utf8',windowsHide:true,timeout:5000});

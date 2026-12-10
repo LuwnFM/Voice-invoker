@@ -49,7 +49,7 @@ function installIntegration(root,folder,settings={},dataDir=dataDirectory()){
  }
  const current=fs.existsSync(target)?fs.readFileSync(target):null;
  if(state&&current&&hash(current)!==state.installedHash.toUpperCase())throw Error('GSI changed externally; not overwriting it');
- if(state&&current&&hash(current)===newHash&&state.installedHash.toUpperCase()===newHash)return {target,changed:false,migrated:false};
+ if(state&&current&&hash(current)===newHash&&state.installedHash.toUpperCase()===newHash)return {target,changed:false,migrated:false,launchRequested:false};
  const next={target,hadOriginal:state?state.hadOriginal:!!current,original:state?state.original:current?.toString('base64')||'',installedHash:newHash};
  fs.mkdirSync(path.dirname(target),{recursive:true});
  // Write the recovery record before replacing the config. Restore the previous
@@ -59,7 +59,7 @@ function installIntegration(root,folder,settings={},dataDir=dataDirectory()){
   if(previous)atomic(statePath,JSON.stringify(previous,null,2));else fs.rmSync(statePath,{force:true});
   throw e;
  }
- return {target,changed:true,migrated:!!previous&&!state};
+ return {target,changed:true,migrated:!!previous&&!state,launchRequested:false};
 }
 function uninstallIntegration(root){
  const file=path.join(root,'.dota-install.json');
