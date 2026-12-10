@@ -23,7 +23,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const {setupDota}=require('./gsi-setup');
+const {setupDota,storedFolder}=require('./gsi-setup');
 const {holdDuration}=require('./input-compat');
 const {effectiveHotkeys,validateHotkeys,describeHotkeys}=require('./hotkeys');
 const {createRecovery}=require('./recovery');
@@ -32,8 +32,8 @@ const SPELLS = require('./spells');
 const { ITEM_KEYS, ITEM_SLOTS, readInventory, planItem, validateItemCastModes, namedItemTargets } = require('./items');
 const { readModelWords, checkDictionary } = require('./model-words');
 const { resolveCommands } = require('./custom-commands');
-const { importBindings } = require('./dota-bindings');
-const { processStatus, supportReport, bindingSignature } = require('./diagnostics');
+const { importBindings,steamRoot } = require('./dota-bindings');
+const { processStatus, supportReport, bindingSignature,discoverDota } = require('./diagnostics');
 const {bindingUpdate,watchBindingFile,BUFFER_SIZE,writeBindingUpdate}=require('./binding-sync');
 const { allowedHost, allowedOrigin, jsonContentType, readJson } = require('./local-http');
 const { validateKeys } = require('./key-validation');
@@ -381,7 +381,7 @@ function dispatchCast(spell, action, profile) {
   activeCast = { id, spell, action, profile, timedOut: false, watchdog: null };
   const timing = getTiming(config, profile);
   // Fail closed if the worker stops responding; do not send another series until it replies.
-  const limit = 5000 + 3 * timing.keyDelayMs + timing.castDelayMs + timing.clickDelayMs + 2 * timing.altDelayMs;
+  const limit = 5000 + 5 * (config.inputHoldMs||0) + 3 * timing.keyDelayMs + timing.castDelayMs + timing.clickDelayMs + 2 * timing.altDelayMs;
   activeCast.watchdog = setTimeout(() => {
     if (activeCast?.id !== id) return;
     activeCast.timedOut = true;
@@ -605,7 +605,7 @@ function press(spell, phrase, action, how, profile) {
     predicted = pr;
   }
   // Положение курсора для плашки способности (подходит и для OBS)
-  const { bounds } = screen.getPrimaryDisplay();
+  const bounds=overlayWindow&&!overlayWindow.isDestroyed()?overlayWindow.getBounds():screen.getPrimaryDisplay().bounds;
   const pt = screen.getCursorScreenPoint();
   const aim = { x: (pt.x - bounds.x) / bounds.width, y: (pt.y - bounds.y) / bounds.height };
   broadcast({ ...last, event: 'cast', spell, aim });
@@ -1034,7 +1034,9 @@ setInterval(()=>{if(serverReady&&!shutdown)updateHookReadiness();},500);
 // ---------- Хук клавиатуры ----------
 function startWorker() {
   if (shutdown) return;
-  const worker = hookWorker = new Worker(path.join(__dirname, 'hook-worker.js'), { workerData: { config: testOnly ? {...config,blockKeys:[]} : config, bindingBuffer } });
+  let folder=storedFolder(__dirname);try{folder=folder||discoverDota(steamRoot(),null);}catch{}
+  const expectedDota=folder?path.join(folder,'game','bin','win64','dota2.exe'):null;
+  const worker = hookWorker = new Worker(path.join(__dirname, 'hook-worker.js'), { workerData: { config: testOnly ? {...config,blockKeys:[]} : config, bindingBuffer,expectedDota } });
   worker.on('message', (m) => {
     if (m.type === 'quit-request') return requestShutdown(false);
     if (m.type === 'stopped') {
@@ -1042,6 +1044,13 @@ function startWorker() {
       return;
     }
     if (m.type === 'log') return log(m.text);
+    if(m.type==='game-window'&&overlayWindow&&!overlayWindow.isDestroyed()){
+      const r=m.rect,pt=screen.screenToDipPoint({x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)}),display=screen.getDisplayNearestPoint(pt);
+      const bounds=display.bounds,old=overlayWindow.getBounds();
+      if(JSON.stringify(old)!==JSON.stringify(bounds))overlayWindow.setBounds(bounds);
+      if(config.debugSteps)log('Overlay monitor:',display.id,JSON.stringify(bounds));
+      return;
+    }
     if (m.type === 'bindings-applied') return applyBindingResult(m);
     if (m.type === 'cast-complete') return handleCastComplete(m);
     if(m.type==='manual-selection-risk'){if(gsi?.hero==='npc_dota_hero_invoker'&&gsi.selected!==true)lastClickAt=Date.now();return;}
@@ -1205,6 +1214,7 @@ function createWindow() {
   win.webContents.on('console-message', (...args) => {
     const details=/** @type {number|{message?:string,level?:string}} */(args[1]);
     const text=typeof args[2]==='string'?args[2]:(typeof details==='object'?details?.message:'')||'';
+    if(config.debugSteps&&text.startsWith('VI_TOAST '))log('Overlay:',text);
     if((typeof details==='object'&&details?.level==='error')||details===3)log('Оверлей JS:',String(text).slice(0,1000));
     const m = /Ignoring word missing in vocabulary: '(.+?)'/.exec(text);
     if (m && !unknown.has(m[1])) {
