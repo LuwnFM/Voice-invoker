@@ -10,6 +10,7 @@ const { decodeCast } = require('./timing-profiles');
 const { WM_APP_VOICE_READY, WM_APP_QUIT, WM_APP_CAST, WM_APP_TOGGLE, WM_APP_BINDINGS } = require('./messages');
 
 const config = workerData.config;
+const {expandTaps}=require('./input-compat');
 const {readBindingUpdate}=require('./binding-sync');
 const user32 = koffi.load('user32.dll');
 const kernel32 = koffi.load('kernel32.dll');
@@ -147,11 +148,13 @@ let seqIdx = 0;
 let seqTimer = 0;
 let request = null;
 let altHeld = false;
+const heldTaps=new Set();
 const clickGuard=createClickGuard();
 let clicked=false;
 
 function finishSequence(ok, reason = '') {
   if (seqTimer) { KillTimer(null, seqTimer); seqTimer = 0; }
+  for(const vk of heldTaps){const released=keyEdge(vk,true);if(config.debugSteps)parentPort.postMessage({type:'log',text:'Cleanup key-up: '+vk+' '+released+'/1'});}heldTaps.clear();
   if (altHeld) { keyEdge(0xa4, true); altHeld = false; }
   const done = request;
   seq = null;
@@ -177,11 +180,17 @@ function runSequence() {
       if(clickGuard.interrupted)return finishSequence(false,'Targeting superseded by manual mouse input');
       count = leftClick();clicked=count>0;
     }
+    else if(step.type==='tap-down'||step.type==='tap-up'){
+      const up=step.type==='tap-up';count=keyEdge(step.vk,up);
+      if(count===1){if(up)heldTaps.delete(step.vk);else heldTaps.add(step.vk);}
+    }
     else if (step.type === 'down' || step.type === 'up') {
       count = keyEdge(step.vk, step.type === 'up');
       if (count === 1 && step.vk === 0xa4) altHeld = step.type === 'down';
     } else count = pressKey(step.vk);
-    if (count !== (step.type === 'down' || step.type === 'up' ? 1 : 2)) {
+    const expected=step.type==='key'||step.type==='click'?2:1;
+    if(config.debugSteps)parentPort.postMessage({type:'log',text:'SendInput '+step.type+' vk='+String(step.vk??'click')+' scan='+String(step.vk&&!isMouseVk(step.vk)?MapVirtualKeyW(step.vk,0):0)+' accepted='+count+'/'+expected});
+    if (count !== expected) {
       // A partial down/up pair must not leave a key held.
       if (count === 1 && step.type === 'key') keyEdge(step.vk, true);
       if (count === 1 && step.type === 'click') SendMouseInput(1, [mouseInput(MOUSEEVENTF_LEFTUP)], koffi.sizeof(MOUSE_INPUT));
@@ -200,7 +209,7 @@ function startCast(spell, encoded) {
     return;
   }
   request = { ...command, started: process.hrtime.bigint() };
-  seq = voice.buildSequence(spell, command.action, command.profile);
+  seq = expandTaps(voice.buildSequence(spell, command.action, command.profile),config.inputHoldMs);
   seqIdx = 0;
   clicked=false;clickGuard.reset();
   runSequence();

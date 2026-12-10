@@ -24,6 +24,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const {setupDota}=require('./gsi-setup');
+const {holdDuration}=require('./input-compat');
 const {effectiveHotkeys,validateHotkeys,describeHotkeys}=require('./hotkeys');
 const {createRecovery}=require('./recovery');
 const koffi = require('koffi');
@@ -42,7 +43,7 @@ const { decodeVoiceCommand } = require('./phrase-parser');
 const { normalizeProfile, getTiming, encodeCast, MAX_CAST_ID, profileLabel } = require('./timing-profiles');
 const { WM_APP_VOICE_READY, WM_APP_CAST, WM_APP_QUIT, WM_APP_TOGGLE, WM_APP_BINDINGS } = require('./messages');
 
-/** @type {{port:number,authToken:string,keys:Record<string,string>,voiceChatKey:string,blockKeys:string[],listen:string,castMode:string,timingProfile:string,keyDelayMs:number,castDelayMs:number,slotWaitMs:number,clickDelayMs:number,altDelayMs:number,chainGapMs:number,microphone:string,windowTitle:string,phrases:Record<string,string[]>,acceptInjected:boolean,debugSteps:boolean,hotkeys?:Record<string,string>,experimentalFrames?:boolean,testOnly?:boolean,disabledPhrases?:Record<string,string[]>,customSpellPhrases?:Record<string,string[]>,itemPhrases?:Record<string,string[]>,expandedVocabulary?:boolean,slotCastModes?:Record<string,string>,itemCastModes?:Record<string,string>,namedItemPhrases?:Record<string,string[]>,syncedItemCastModes?:Record<string,string>,autoSyncBindings?:boolean,syncQuickcast?:boolean}} */
+/** @type {{port:number,authToken:string,keys:Record<string,string>,voiceChatKey:string,blockKeys:string[],listen:string,castMode:string,timingProfile:string,keyDelayMs:number,castDelayMs:number,slotWaitMs:number,clickDelayMs:number,altDelayMs:number,chainGapMs:number,microphone:string,windowTitle:string,phrases:Record<string,string[]>,acceptInjected:boolean,debugSteps:boolean,inputHoldMs?:number,hotkeys?:Record<string,string>,experimentalFrames?:boolean,testOnly?:boolean,disabledPhrases?:Record<string,string[]>,customSpellPhrases?:Record<string,string[]>,itemPhrases?:Record<string,string[]>,expandedVocabulary?:boolean,slotCastModes?:Record<string,string>,itemCastModes?:Record<string,string>,namedItemPhrases?:Record<string,string[]>,syncedItemCastModes?:Record<string,string>,autoSyncBindings?:boolean,syncQuickcast?:boolean}} */
 const config = {
   port: 3055,
   // Должен совпадать с "token" в gamestate_integration_voice_invoke.cfg
@@ -143,6 +144,8 @@ try {
   }
 }
 config.hotkeys=effectiveHotkeys(userConfig.hotkeys);
+config.inputHoldMs=holdDuration(userConfig.inputHoldMs);
+config.debugSteps=userConfig.debugSteps===true;
 // Клавиши ещё ни разу не настраивались — при запуске откроем окно настроек
 const firstRun = !userConfig.keys;
 
@@ -397,7 +400,7 @@ function handleCastComplete(m) {
   clearTimeout(finished.watchdog);
   activeCast = null;
   if (finished.timedOut) m = { ...m, ok: false, reason: 'Тайм-аут подтверждения ввода' };
-  if (config.debugSteps || !m.ok) log('Каст:', finished.spell.name, m.profile, Math.round(m.elapsedMs) + ' мс', m.ok ? 'OK' : m.reason);
+  if (config.debugSteps || !m.ok) log('Каст:', finished.spell.name, m.profile, Math.round(m.elapsedMs) + ' мс', m.ok ? 'SendInput accepted (game confirmation separate)' : m.reason);
   if (!m.ok) {
     discardWaiting();
     predicted = null;
@@ -635,6 +638,7 @@ function settingsData() {
   return {
     keys: {...config.keys,...userConfig.keys},
     hotkeys:effectiveHotkeys(userConfig.hotkeys),
+    inputHoldMs:holdDuration(userConfig.inputHoldMs),debugSteps:userConfig.debugSteps===true,
     voiceChatKey: userConfig.voiceChatKey??config.voiceChatKey,
     castMode: userConfig.castMode??config.castMode,
     listen: userConfig.listen??config.listen,
@@ -662,6 +666,8 @@ function saveSettings(body) {
   if(body.bindingGeneration!==undefined&&body.bindingGeneration!==bindingGeneration)throw Error('Клавиши изменились. Считай их заново перед сохранением.');
   const out = { ...userConfig };
   if(body.hotkeys!==undefined)out.hotkeys=validateHotkeys(body.hotkeys);
+  if(body.inputHoldMs!==undefined)out.inputHoldMs=holdDuration(body.inputHoldMs);
+  if(typeof body.debugSteps==='boolean')out.debugSteps=body.debugSteps;
   for(const k of ['autoSyncBindings','syncQuickcast','bindingNotifications'])if(typeof body[k]==='boolean')out[k]=body[k];
   const keys = {};
   for (const n of KEY_NAMES) if (okKey(body.keys?.[n])) keys[n] = body.keys[n].toUpperCase();
@@ -1248,6 +1254,7 @@ app.whenReady().then(async () => {
       ? 'Слушаю микрофон постоянно'
       : `Слушаю, пока зажата клавиша голосового чата ${String(config.voiceChatKey).toUpperCase()}`);
     log(describeHotkeys(config.hotkeys));
+    if(config.debugSteps)log('Input diagnostics: hold='+config.inputHoldMs+' ms; safeGraphics='+fs.existsSync(safeGraphicsFile));
     startWorker();
     void watchBindings();
     createWindow();

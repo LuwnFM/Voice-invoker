@@ -178,6 +178,9 @@
 <h2>Индивидуальный режим каста предметов</h2>
 <p class="hint">Режим конкретного предмета имеет приоритет над режимом его текущего слота. Это не меняет бинды Dota. Выбирай только режим, соответствующий настройкам игры. Добавь предмет из GSI или введи его внутреннее имя (item_…). Голосовые команды назначаются выше: либо слоту, либо конкретному предмету. Здесь указывается только режим нажатия. Например: назначь слоту 2 фразу «корни» (если она есть в словаре), помести туда Rod of Atos и добавь здесь item_rod_of_atos с нужным режимом. При перестановке предмета его режим сохраняется, но фраза остаётся у прежнего слота. Без фразы слота или конкретного предмета голосовой команды нет. При успешной синхронизации режимы конкретных предметов из Dota учитываются автоматически.</p>
 <datalist id="knownItems"></datalist><div id="itemCastModes" class="panel"></div><div class="actions"><button id="addItemMode">Добавить предмет</button></div>
+<h2>Совместимость ввода</h2>
+<div class="opts"><label>Удержание клавиши (0 = прежний ввод) <select id="inputHoldMs"><option value="0">0 мс</option><option value="20">20 мс</option><option value="30">30 мс</option><option value="40">40 мс</option><option value="50">50 мс</option><option value="75">75 мс</option><option value="100">100 мс</option></select></label><label><input id="debugSteps" type="checkbox"> Подробный журнал ввода</label></div>
+<p class="hint">Для диагностики выбери 40 мс и включи журнал. Сохрани и перезапусти.</p>
 <h2>Дополнительно</h2>
 <div class="opts"><label><input id="experimentalFrames" type="checkbox"> Экспериментально: frames-per-chunk=3 (выключено по умолчанию)</label>
 <label><input id="testOnly" type="checkbox"> Тест распознавания без нажатий (после перезапуска)</label></div>
@@ -643,6 +646,7 @@
   function collect() {
     return {
       hotkeys:collectHotkeys(),
+      inputHoldMs:Number($('#inputHoldMs').value),debugSteps:$('#debugSteps').checked,
       keys: state.keys,
       bindingGeneration:loadedBindingGeneration,autoSyncBindings:$('#autoSyncBindings').checked,syncQuickcast:$('#syncQuickcast').checked,bindingNotifications:$('#bindingNotifications').checked,
       disabledPhrases: selectedExclusions(),
@@ -697,6 +701,7 @@
     pick('listen', c.listen);
     for (const n of c.blockKeys) pick('block', n);
     buildPhrases(c);
+    $('#inputHoldMs').value=String(c.inputHoldMs||0);$('#debugSteps').checked=c.debugSteps===true;
     $('#experimentalFrames').checked=c.experimentalFrames;
     $('#testOnly').checked=c.testOnly;
     $('#slot1Mode').value=c.slotCastModes?.slot1||'';
