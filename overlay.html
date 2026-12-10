@@ -238,7 +238,7 @@
       const timeout=setTimeout(()=>fail(Error('Vosk: тайм-аут загрузки WASM или модели')),60000);
       let finished=false;
       function fail(error){if(finished)return;finished=true;clearTimeout(timeout);try{instance.terminate();}catch{}reject(error);}
-      instance.on('error',message=>fail(Error('Vosk: '+(('error' in message&&message.error)||'ошибка worker'))));
+      instance.on('error',message=>{const error=Error('Vosk: '+(('error' in message&&message.error)||'ошибка worker'));if(finished){stopCapture(error.message);return;}fail(error);});
       instance.on('load',message=>{if(finished)return;if(!('result' in message)||!message.result)return fail(Error('Vosk не загрузил модель'));finished=true;clearTimeout(timeout);resolve(instance);});
     });
   }
@@ -443,8 +443,7 @@
     // Быстрое повторное нажатие: предыдущее высказывание закрываем сразу
     if (flushTimer) endUtterance();
     resetUtterance();
-    rec = new model.KaldiRecognizer(audioCtx.sampleRate, JSON.stringify([...recognitionGrammar(grammar), '[unk]']));
-    attach(rec);
+    try{rec = new model.KaldiRecognizer(audioCtx.sampleRate, JSON.stringify([...recognitionGrammar(grammar), '[unk]']));attach(rec);rec.addEventListener('error',()=>stopCapture('Vosk: ошибка создания или работы распознавателя'));}catch(e){stopCapture('Vosk: '+e.message);return;}
     for (const buf of preroll) feed(buf);
     preroll.length = 0;
     prerollSamples = 0;

@@ -2,7 +2,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {installIntegration,uninstallIntegration,targetFor}=require('../gsi-setup');
-const {closeDota}=require('../windows-process');
+const {closeDota,listProcesses,processPath,sameExecutable}=require('../windows-process');
 const {createRecovery}=require('../recovery');
 test('native GSI install preserves original, skips unchanged files and restores on uninstall',()=>{
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'vi-gsi-'));
@@ -39,3 +39,5 @@ test('renderer recovery uses one bounded retry budget for overlapping failures',
  assert.equal(loads,3);assert.equal(exhausted,1);
  recovery.fail();assert.equal(exhausted,1);recovery.close();
 });
+
+test('native Windows process lookup returns the real executable without admin rights',{skip:process.platform!=='win32'},()=>{assert.ok(listProcesses(path.basename(process.execPath)).includes(process.pid));assert.ok(sameExecutable(processPath(process.pid),process.execPath));});

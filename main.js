@@ -153,7 +153,7 @@ const allPhrases = catalog(Object.fromEntries(Object.entries(config.phrases).fil
 let modelWords=null;
 let modelInfo = { active: false, reason: 'initializing' }, experimental = null;
 let voiceInfo = {ready:false, message:''}, lastTest = null;
-let voicePhase='starting', voiceError=false, voiceRecovery=null, overlayWindow=null, voiceRetries=0, voiceWatchdog=null;
+let voicePhase='starting', voiceError=false, voiceRecovery=null, overlayWindow=null, voiceRetries=0, voiceWatchdog=null, restartingVoice=false;
 function markVoiceUnavailable(message,phase='error'){
  voiceReady=false;voicePhase=phase;voiceError=phase==='error';voiceInfo={ready:false,message};
  toHook(WM_APP_VOICE_READY,0);lastHookReadiness=null;discardWaiting();
@@ -386,6 +386,7 @@ function dispatchCast(spell, action, profile) {
 function handleCastComplete(m) {
   if (!activeCast || m.id !== activeCast.id) return;
   lastCastStatus=m.ok?'sent':'failed';
+  lastCastReason=m.ok?null:({'Dota lost focus':'focus','Dota chat is open':'chat','Previous cast still active':'busy','Voice casting disabled':'disabled','Microphone or model unavailable':'voice-not-ready','Microphone unavailable':'input-not-ready','Voice casting disabled or microphone unavailable':'input-not-ready'}[m.reason]||'input-error');
   if(m.clicked===true||m.selectionRisk===true)lastClickAt=Date.now();
   const finished = activeCast;
   clearTimeout(finished.watchdog);
@@ -486,6 +487,7 @@ function pump() {
 
 function cast(spell, phrase, p, profile = normalizeProfile(config.timingProfile), prepareOnly = false) {
   if (p.refuse) {
+    lastCastStatus='refused';lastCastReason='game-state';
     log(`"${phrase}" -> отказ: ${p.refuse}`);
     return broadcast({ ...last, event: 'refuse', spell, reason: p.refuse });
   }
@@ -573,8 +575,10 @@ function slotTimeout() {
   const { spell, phrase } = awaitingSlot;
   awaitingSlot = null;clearTimeout(selectionTimer);selectionTimer=null;predicted=null;
   if(selectionStatus(Date.now())!==true)lastClickAt=Date.now();
+  lastCastStatus='refused';lastCastReason='invoke-unconfirmed';
   log('Invoke не подтверждён:',gsi?`GSI ${Date.now()-gsi.at} мс; выделение ${gsi.selected??'неизвестно'}; Invoke cooldown ${gsi.abilities?.invoker_invoke?.cooldown??'неизвестно'}`:'нет GSI');
   cast(spell, phrase, { refuse: `${spell.name} не появилась в слоте` });
+  lastCastReason='invoke-unconfirmed';
   pump();
 }
 
@@ -685,7 +689,7 @@ function saveSettings(body) {
 }
 
 let restartingDota=false;
-let repairingGsi=false, repairFailed=false, hookFailed=false, hookError='', lastCastStatus=null;
+let repairingGsi=false, repairFailed=false, hookFailed=false, hookError='', lastCastStatus=null, lastCastReason=null;
 let bindingWatcher=null, watchedBindingFile=null, lastBindingSignature=null, bindingsChanged=false, checkingBindings=false;
 let bindingPending=null,bindingInFlight=null,bindingRetry=null,bindingAckTimer=null,bindingGeneration=0,bindingNotice='',latestBindings=null;
 const bindingBuffer=new SharedArrayBuffer(BUFFER_SIZE);
@@ -808,7 +812,7 @@ async function diagnostics(force=false) {
   const effectiveSettings={castMode:config.castMode,listen:config.listen,keys:Object.fromEntries([...KEY_NAMES,...ITEM_KEYS,'selectHero'].filter(k=>okKey(config.keys[k])).map(k=>[k,config.keys[k]])),voiceChatKey:okKey(config.voiceChatKey)?config.voiceChatKey:null,slotCastModes:Object.fromEntries(Object.entries(config.slotCastModes||{}).filter(([k,v])=>['slot1','slot2',...ITEM_KEYS].includes(k)&&['click','quickcast'].includes(v))),microphone:config.microphone?'selected':'default',itemCastModes:Object.fromEntries(Object.entries(config.itemCastModes||{}).filter(([k,v])=>/^item_[a-z0-9_]{1,100}$/.test(k)&&['click','quickcast'].includes(v)))};
   const gameName=value=>typeof value==='string'&&/^[a-z0-9_]{1,100}$/i.test(value)?value:null;
   const abilities=gsi?Object.fromEntries(Object.values(gsi.abilities).filter(a=>gameName(a.name)).map(a=>[a.name,{level:Number.isFinite(a.level)?a.level:null,cooldown:Number.isFinite(a.cooldown)?a.cooldown:null,canCast:a.can_cast===true}])):null;
-  return {version:require('./package.json').releaseVersion,electron:process.versions.electron,os:require('node:os').release(),dotaFound,running:proc.running,steamRunning:proc.steamRunning,launchFlag:proc.launchFlag,savedLaunchFlag:proc.savedLaunchFlag,bindingMatches,bindingGeneration,bindingNotice,bindingsChanged,bindingWatching:!!bindingWatcher&&!bindingWatcher.closed,bindingsIssue:binds?null:proc.bindingsIssue,bindingWarningsCount:binds?.warnings.length||0,gsiRejected:gsiRejectedAt!==null&&Date.now()-gsiRejectedAt<15000,local:{gsiPath,tracked,dataDir:DATA_DIR,steamFound:!!proc.steamPath,voiceMessage:voiceInfo.message,hookError,keys:config.keys,voiceChatKey:config.voiceChatKey,slotCastModes:config.slotCastModes||{},bindingWarnings:binds?.warnings||[]},itemsConfigured,gsiInstalled:installed,gsiConfigMatches:cfgMatches,gsiAgeMs:gsi?Date.now()-gsi.at:null,hero:gameName(gsi?.hero),alive:gsi?.alive??null,selected:gsi?.selected??null,slots:gsi?.slots.map(gameName)||null,abilities,items:gsi?.items?.map(x=>gameName(x?.name))||null,modelVerified:modelInfo.active,modelAvailable:fs.existsSync(RU_PATH),modelDictionaryReady:!!modelWords,configInvalid,configBackup,experimentalActive:!!experimental,voiceReady:voiceInfo.ready,voicePhase,voiceFailed:voiceError,safeGraphics:fs.existsSync(safeGraphicsFile),hookReady:!!hookThreadId,hookFailed,enabled:!!last?.state.enabled,profile:last?.state.timingProfile||config.timingProfile,port:config.port,serverReady,testOnly,lastTest,activePhrases:Object.keys(phraseToSpell).length,repairFailed,restartingDota,setupFailedAtStartup,lastCastStatus,effectiveSettings};
+  return {version:require('./package.json').releaseVersion,electron:process.versions.electron,os:require('node:os').release(),dotaFound,running:proc.running,steamRunning:proc.steamRunning,launchFlag:proc.launchFlag,savedLaunchFlag:proc.savedLaunchFlag,bindingMatches,bindingGeneration,bindingNotice,bindingsChanged,bindingWatching:!!bindingWatcher&&!bindingWatcher.closed,bindingsIssue:binds?null:proc.bindingsIssue,bindingWarningsCount:binds?.warnings.length||0,gsiRejected:gsiRejectedAt!==null&&Date.now()-gsiRejectedAt<15000,local:{gsiPath,tracked,dataDir:DATA_DIR,steamFound:!!proc.steamPath,voiceMessage:voiceInfo.message,hookError,keys:config.keys,voiceChatKey:config.voiceChatKey,slotCastModes:config.slotCastModes||{},bindingWarnings:binds?.warnings||[]},itemsConfigured,gsiInstalled:installed,gsiConfigMatches:cfgMatches,gsiAgeMs:gsi?Date.now()-gsi.at:null,hero:gameName(gsi?.hero),alive:gsi?.alive??null,selected:gsi?.selected??null,slots:gsi?.slots.map(gameName)||null,abilities,items:gsi?.items?.map(x=>gameName(x?.name))||null,modelVerified:modelInfo.active,modelAvailable:fs.existsSync(RU_PATH),modelDictionaryReady:!!modelWords,configInvalid,configBackup,experimentalActive:!!experimental,voiceReady:voiceInfo.ready,voicePhase,voiceFailed:voiceError,safeGraphics:fs.existsSync(safeGraphicsFile),hookReady:!!hookThreadId,hookFailed,enabled:!!last?.state.enabled,profile:last?.state.timingProfile||config.timingProfile,port:config.port,serverReady,testOnly,lastTest,activePhrases:Object.keys(phraseToSpell).length,repairFailed,restartingDota,setupFailedAtStartup,lastCastStatus,lastCastReason,chatOpen:!!last?.state.chat,inputReady:!!last?.state.voiceReady,effectiveSettings};
 }
 let settingsWin = null;
 function openStartupDiagnostics(){
@@ -972,12 +976,16 @@ async function handleRequest(req,res){
   if (req.method === 'POST' && p === '/restart-voice') {
     const body=await readJson(req);
     if(!overlayWindow||overlayWindow.isDestroyed()){res.writeHead(503);return res.end();}
+    if(restartingVoice){res.writeHead(409);return res.end();}
+    restartingVoice=true;
+    try{
     if(typeof body.safeGraphics==='boolean'){if(body.safeGraphics)fs.writeFileSync(safeGraphicsFile,'1');else fs.rmSync(safeGraphicsFile,{force:true});done();return requestShutdown(true);}
     if(body.resetCache===true){const answer=await dialog.showMessageBox({type:'question',buttons:['Очистить кеш модели','Отмена'],defaultId:1,cancelId:1,message:'Очистить только локальный кеш Vosk и перезапустить распознавание?',detail:'Настройки, архив модели и журналы останутся.'});if(answer.response!==0){res.writeHead(409);return res.end();}}
-    voiceRetries=0;markVoiceUnavailable('Перезапуск распознавания','starting');clearTimeout(voiceWatchdog);
-    await overlayWindow.loadURL('about:blank').catch(()=>{});
+    voiceRetries=0;voiceRecovery?.close();markVoiceUnavailable('Перезапуск распознавания','starting');clearTimeout(voiceWatchdog);
+    await overlayWindow.loadURL('about:blank');
     if(body.resetCache===true)await session.defaultSession.clearStorageData({origin:'http://localhost:'+config.port,storages:['indexdb']});
     voiceRecovery?.reset();void overlayWindow.loadURL('http://localhost:'+config.port+'/overlay.html?voice=1&sound=1').catch(()=>voiceRecovery?.fail());return done();
+    }catch(e){markVoiceUnavailable('Перезапуск распознавания: '+e.message);log('Перезапуск распознавания:',e.message);res.writeHead(500);return res.end();}finally{restartingVoice=false;}
   }
   if (req.method === 'POST' && p === '/voice-status') {
     const { ready, message, phase } = await readJson(req);
@@ -1016,6 +1024,7 @@ function startWorker() {
     if (m.type === 'log') return log(m.text);
     if (m.type === 'bindings-applied') return applyBindingResult(m);
     if (m.type === 'cast-complete') return handleCastComplete(m);
+    if(m.type==='manual-selection-risk'){if(gsi?.hero==='npc_dota_hero_invoker'&&gsi.selected!==true)lastClickAt=Date.now();return;}
     if (m.type === 'step' && config.debugSteps) return log('Шаг:', m.edge, m.step, Math.round(m.elapsedMs) + ' мс');
     if (m.type === 'settings') return openSettings();
     if (m.type === 'ready') {

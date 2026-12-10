@@ -230,7 +230,7 @@ function mouseProc(nCode, wParam, lParam) {
     const w = Number(wParam);
     if(nCode===0&&(w===WM_LBUTTONDOWN||w===WM_RBUTTONDOWN)){
       const m=koffi.decode(lParam,MSLLHOOKSTRUCT);
-      if(Number(m.dwExtraInfo)!==OWN_INPUT_TAG)clickGuard.manualClick();
+      if(Number(m.dwExtraInfo)!==OWN_INPUT_TAG){clickGuard.manualClick();if(w===WM_LBUTTONDOWN&&!(m.flags&LLMHF_INJECTED)&&voice.state.enabled&&voice.state.voiceReady&&!voice.state.chat&&isGameActive())parentPort.postMessage({type:'manual-selection-risk'});}
     }
     if (nCode === 0 && (w === WM_MBUTTONDOWN || w === WM_MBUTTONUP || w === WM_XBUTTONDOWN || w === WM_XBUTTONUP)) {
       const m = koffi.decode(lParam, MSLLHOOKSTRUCT);
@@ -281,7 +281,7 @@ try {
         catch(e){parentPort.postMessage({type:'bindings-applied',id:wParam,ok:false,reason:e.message});}
       } else if (type === WM_APP_VOICE_READY) {
         voice.setVoiceReady(wParam === 1);
-        if(wParam!==1&&seq)finishSequence(false,'Microphone unavailable');
+        if(wParam!==1&&seq)finishSequence(false,'Voice or GSI unavailable');
       }
     } catch (e) {
       finishSequence(false, e.message);

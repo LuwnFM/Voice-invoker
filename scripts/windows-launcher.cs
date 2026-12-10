@@ -108,9 +108,11 @@ internal static class VoiceInvokerLauncher {
             p.Start();p.BeginOutputReadLine();p.BeginErrorReadLine();p.WaitForExit();return p.ExitCode;
         }
     }
+    static int CheckClosed(){int self=Process.GetCurrentProcess().Id;foreach(string name in new[]{"VoiceInvoker","VoiceInvoker-Launcher"})foreach(var p in Process.GetProcessesByName(name))using(p){if(p.Id!=self)return 1;}return 0;}
     [STAThread] static int Main(string[] args){
         bool maintenance=args.Length==3&&(args[0]=="--prepare"||args[0]=="--finalize");
         try{
+            if(args.Length==1&&args[0]=="--check-closed")return CheckClosed();
             if(maintenance){if(args[0]=="--prepare")Prepare(args[1],args[2]);else FinalizeInstall(args[1],args[2]);try{Directory.CreateDirectory(DataDir());string log=Path.Combine(DataDir(),"installer.log");Rotate(log);File.AppendAllText(log,DateTime.Now.ToString("s")+" "+args[0]+" OK"+Environment.NewLine);}catch{}return 0;}
             int code=Launch(args);if(code!=0)throw new IOException("Startup failed. See launcher-startup.log in AppData.");return 0;
         }catch(Exception e){

@@ -25,8 +25,8 @@ Function LaunchVoiceInvoker
   SetOutPath "$INSTDIR"
   ExecShell "open" "$INSTDIR\VoiceInvoker-Launcher.exe"
 FunctionEnd
-!macro RequireClosed
-  nsExec::ExecToStack /TIMEOUT=15000 'powershell.exe -NoProfile -NonInteractive -Command "if (Get-Process -Name VoiceInvoker,VoiceInvoker-Launcher -ErrorAction SilentlyContinue) { exit 1 }"'
+!macro RequireClosed HELPER
+  nsExec::ExecToStack /TIMEOUT=15000 '"${HELPER}" --check-closed'
   Pop $0
   Pop $1
   ${If} $0 != "0"
@@ -47,10 +47,10 @@ FunctionEnd
 !macroend
 Section "Voice Invoker (обязательно)" SecMain
   SectionIn RO
-  !insertmacro RequireClosed
   InitPluginsDir
   SetOutPath "$PLUGINSDIR"
   File "${STAGE}\VoiceInvoker-Launcher.exe"
+  !insertmacro RequireClosed "$PLUGINSDIR\VoiceInvoker-Launcher.exe"
   File "${PACKAGEMANIFEST}"
   !insertmacro Maintenance prepare
   SetOverwrite on
@@ -121,7 +121,7 @@ Function un.onInit
   SetShellVarContext current
 FunctionEnd
 Section "Uninstall"
-  !insertmacro RequireClosed
+  !insertmacro RequireClosed "$INSTDIR\VoiceInvoker-Launcher.exe"
   IfFileExists "$INSTDIR\resources\app\.dota-install.json" 0 skipGsi
   SetOutPath "$INSTDIR\resources\app"
   System::Call 'Kernel32::SetEnvironmentVariableW(w "ELECTRON_RUN_AS_NODE", w "1") i.r1'
