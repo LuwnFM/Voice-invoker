@@ -18,20 +18,21 @@ function selectExpandedModel(modelDir, enabled, expected = manifest) {
     }
     return { file, active: true, reason: 'verified V2' };
   } catch (error) {
-    return { file, active: false, reason: error.code === 'ENOENT' ? 'missing' : error.message };
+    return { file, active: false, reason: error.code === 'ENOENT' ? 'missing' : error.message, error };
   }
 }
 // Download only once, and never replace a local archive with unverified bytes.
-/** @param {string} modelDir @param {boolean|undefined} enabled @param {{expected?:{filename:string,size:number,sha256:string,downloadUrl:string},fetchImpl?:typeof fetch,log?:(...messages:string[])=>void}} [options] */
-async function downloadExpandedModel(modelDir, enabled, { expected = manifest, fetchImpl = globalThis.fetch, log = (...messages) => {} } = {}) {
+/** @param {string} modelDir @param {boolean|undefined} enabled @param {{expected?:{filename:string,size:number,sha256:string,downloadUrl:string},fetchImpl?:typeof fetch,log?:(...messages:string[])=>void,logError?:(component:string,stage:string,error:any,context?:object)=>void}} [options] */
+async function downloadExpandedModel(modelDir, enabled, { expected = manifest, fetchImpl = globalThis.fetch, log = (...messages) => {}, logError } = {}) {
   const current = selectExpandedModel(modelDir, enabled, expected);
   if (current.active || enabled === false) return current;
+  if(current.error?.code!=='ENOENT'&&current.error)logError?.('model','read-v2',current.error);
   let tmp;
   try {
     fs.mkdirSync(modelDir, { recursive: true });
     log('Скачиваю модель Invoker V2 (~46 МБ)...');
     const response = await fetchImpl(expected.downloadUrl, { redirect: 'follow', signal: AbortSignal.timeout(120000) });
-    if (!response.ok) throw new Error('HTTP ' + response.status);
+    if (!response.ok) throw Object.assign(Error('HTTP ' + response.status + ' ' + response.statusText),{code:response.status});
     if (/text\/html|application\/json/i.test(response.headers.get('content-type') || '')) {
       throw new Error('Google Drive returned a web page, not the model; check public download access');
     }
@@ -53,6 +54,7 @@ async function downloadExpandedModel(modelDir, enabled, { expected = manifest, f
     log('Invoker V2 скачана и проверена (SHA-256 OK)');
     return { file: current.file, active: true, reason: 'verified V2' };
   } catch (error) {
+    logError?.('model','download-v2',error,{source:new URL(expected.downloadUrl).hostname});
     return { file: current.file, active: false, reason: 'download failed: ' + error.message };
   } finally {
     if (tmp) fs.rmSync(tmp, { force: true });

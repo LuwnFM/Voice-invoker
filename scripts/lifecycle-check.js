@@ -64,6 +64,24 @@ async function ready(previous=0) {
   const first=await ready();
   await waitFor('offline V2 and fake audio stream ready',async()=>{const d=await (await fetch(base+'/diagnostics')).json();return d.voiceReady&&d.modelVerified&&d.voicePhase==='ready';},120000);
   console.log('PASS: offline real V2 in renderer and simulated audio input');
+  const logFile=path.join(dataDir,'log.txt');
+  const errorText='Original worker error\n'+'.'.repeat(2048)+' full tail';
+  const reportFailure=await fetch(base+'/voice-status',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({attempt:0,stage:'model',phase:'error',error:{stage:'model-create',code:23,rawValue:5848456,message:errorText}}),
+  });
+  assert.equal(reportFailure.status,204);
+  assert.equal((await (await fetch(base+'/diagnostics')).json()).voiceReady,true,'An old voice attempt cannot change the active status');
+  const beforeVoiceRestart=fs.readFileSync(logFile,'utf8');
+  assert.ok(beforeVoiceRestart.includes(JSON.stringify(errorText)));
+  assert.ok(beforeVoiceRestart.includes('"rawValue":5848456'));
+  const voiceRestart=await fetch(base+'/restart-voice',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+  assert.equal(voiceRestart.status,204);
+  await waitFor('recognition ready after in-app restart',async()=> (await (await fetch(base+'/diagnostics')).json()).voiceReady,120000);
+  assert.equal(pid(),first);
+  assert.ok(fs.readFileSync(logFile,'utf8').startsWith(beforeVoiceRestart),'Voice restart must preserve diagnostic history');
+  console.log('PASS: recognition restart preserves full errors and ignores stale attempt state');
+
   const legacy=fs.readFileSync(config,'utf8');
   assert.equal(fs.readFileSync(migratedConfig,'utf8'),legacy,'Legacy RC6/RC7 config migration failed');
   console.log('Initial Electron PID',first,'processes',pids());
@@ -107,6 +125,11 @@ async function ready(previous=0) {
   const r=await fetch(base+'/restart',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
   assert.equal(r.status,204);
   const second=await ready(first);
+  const history=fs.readFileSync(path.join(dataDir,'log.previous.txt'),'utf8');
+  assert.ok(history.includes(JSON.stringify(errorText)), 'Full restart must archive the previous error');
+  assert.ok(!fs.readFileSync(logFile,'utf8').includes(JSON.stringify(errorText)), 'Current log must belong to the new run');
+  assert.ok(!fs.existsSync(path.join(dataDir,'log.previous2.txt')), 'History uses one archive file');
+
   await waitFor('old main process gone',()=>!pids().includes(first));
   await waitFor('settings reopen after restart',()=>fs.existsSync(path.join(dir,'settings-'+second)));
   assert.ok(!fs.readFileSync(path.join(dataDir,'log.txt'),'utf8').includes('Скачиваю модель Invoker V2'));

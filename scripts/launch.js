@@ -4,6 +4,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const root = path.resolve(__dirname, '..');
 const RESTART = 75;
+const {reportError}=require('../error-details');
 const {initializeUserData}=require('../user-data');
 function launch(entry = root, reopen = process.env.VI_REOPEN_SETTINGS==='1', offer = process.env.VI_OFFER_DOTA_RESTART==='1') {
   /** @type {NodeJS.ProcessEnv} */
@@ -14,10 +15,13 @@ function launch(entry = root, reopen = process.env.VI_REOPEN_SETTINGS==='1', off
   const executable = process.env.VI_PACKAGED==='1' ? process.execPath : require('electron');
   if(typeof executable!=='string')throw Error('Electron executable path unavailable');
   const child = spawn(executable, [entry,...(offer?['--vi-offer-dota-restart']:[])], { cwd: root, env, stdio: 'inherit' });
-  child.once('error', e => { console.error('Electron launch failed:', e.message); process.exitCode = 1; });
+  child.once('error', e => { reportError('launcher','electron-spawn',e); process.exitCode = 1; });
   child.once('exit', (code, signal) => {
     if (code === RESTART) { console.log('Voice Invoker: перезапуск завершён, запускаю новый экземпляр...'); launch(entry, true, false); }
-    else process.exitCode = code === 0 && !signal ? 0 : (code || 1);
+    else {
+      if(code!==0||signal)reportError('launcher','electron-exit',{code,signal,message:'Electron завершился с ошибкой'});
+      process.exitCode = code === 0 && !signal ? 0 : (code || 1);
+    }
   });
 }
 // Detached supervisor has no inherited console or pipe handles. Its diagnostic
@@ -33,7 +37,7 @@ function launchBackground(entry = root) {
       cwd: root, detached: true, windowsHide: true, stdio: ['ignore', fd, fd],
     });
   } finally { fs.closeSync(fd); }
-  child.once('error', e => { console.error('Background launch failed:', e.message); process.exitCode = 1; });
+  child.once('error', e => { reportError('launcher','supervisor-spawn',e); process.exitCode = 1; });
   child.once('spawn', () => {
     console.log('Voice Invoker background supervisor PID ' + child.pid);
     if(process.env.VI_LIFECYCLE_DIR&&process.env.VI_TEST_START_LAUNCHER==='1')fs.writeFileSync(path.join(process.env.VI_LIFECYCLE_DIR,'supervisor-pid'),String(child.pid));
@@ -44,6 +48,6 @@ if (require.main === module) {
   try {
     if (process.argv.includes('--background')) launchBackground();
     else launch();
-  } catch (e) { console.error('Launch failed:', e.message); process.exitCode = 1; }
+  } catch (e) { reportError('launcher','start',e); process.exitCode = 1; }
 }
 module.exports = { launch, launchBackground };

@@ -97,11 +97,11 @@ function planVdf(bytes){
  return {...plan,bytes:encode(updated)};
 }
 function optionsFile(steam,account){return path.join(steam,'userdata',account,'config','localconfig.vdf');}
-function inspectLaunchOptions(steam,account){
+function inspectLaunchOptions(steam,account,onError=(_error)=>{}){
  try{
   const result=planVdf(fs.readFileSync(optionsFile(steam,account)));
   return result?{launchOptionsConflict:result.conflict,savedWindowedLaunch:result.complete&&!result.conflict,launchOptionsIssue:null}:{launchOptionsConflict:null,savedWindowedLaunch:null,launchOptionsIssue:'app-not-found'};
- }catch{return {launchOptionsConflict:null,savedWindowedLaunch:null,launchOptionsIssue:'unreadable'};}
+ }catch(error){onError(error);return {launchOptionsConflict:null,savedWindowedLaunch:null,launchOptionsIssue:'unreadable'};}
 }
 function reconcileLaunchOptions(steam,dataDir,{active=registry('HKCU\\Software\\Valve\\Steam\\ActiveProcess','ActiveUser'),running=()=>listProcesses('steam.exe').length>0,choose=chooseSteamAccount}={}){
  let account;

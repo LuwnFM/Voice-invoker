@@ -20,13 +20,13 @@ function validatePhrases(raw,words,spellCatalog,{strict=true,targets=ITEM_SLOTS,
      const unknown=tokens.filter(w=>!words?.has(w));
      const conflict=own.has(p)||(!denied.has(p)&&used.has(p));
      if(p.length>120||tokens.length>12||tokens.some(w=>cues.has(w))||unknown.length||conflict){
-       errors.push(slot.name+': «'+p.slice(0,120)+'» — '+(unknown.length?'нет в словаре: '+unknown.join(', '):conflict?'фраза уже назначена':'недопустимая фраза'));
+       errors.push(slot.name+': «'+p+'» — '+(unknown.length?'нет в словаре: '+unknown.join(', '):conflict?'фраза уже назначена':'недопустимая фраза'));
        continue;
      }
      if(!denied.has(p))used.add(p);result[slot.id].push(p);
    }
  }
- if(strict&&errors.length)throw Error(errors.join('; ').slice(0,1200));
+ if(strict&&errors.length)throw Object.assign(Error(errors.join('\n')), {code:'INVALID_COMMAND_PHRASES'});
  return {phrases:result,errors};
 }
 const validateItemPhrases=(raw,words,spellCatalog,options)=>validatePhrases(raw,words,spellCatalog,options);

@@ -27,6 +27,9 @@ const {setupDota,storedFolder}=require('./gsi-setup');
 const {holdDuration}=require('./input-compat');
 const {effectiveHotkeys,validateHotkeys,describeHotkeys}=require('./hotkeys');
 const {createRecovery}=require('./recovery');
+const {voskBrowserBundle}=require('./vosk-worker-diagnostics');
+const {errorDetails,reportError}=require('./error-details');
+const {rotateRunLog}=require('./log-rotation');
 const koffi = require('koffi');
 const SPELLS = require('./spells');
 const { ITEM_KEYS, ITEM_SLOTS, readInventory, planItem, validateItemCastModes, namedItemTargets } = require('./items');
@@ -118,6 +121,7 @@ const {initializeUserData}=require('./user-data');
 let DATA_DIR;
 try {DATA_DIR=initializeUserData(__dirname);}
 catch(e){
+ console.error('User data initialization failed:',JSON.stringify(errorDetails(e)));
  dialog.showErrorBox('Voice Invoker — ошибка данных','Не удалось открыть папку пользовательских данных: '+e.message+'\nСтарые настройки не удалены.');
  process.exit(1);
 }
@@ -129,7 +133,7 @@ if(process.env.VI_LIFECYCLE_DIR)app.commandLine.appendSwitch('use-fake-device-fo
 const CONFIG_FILE = path.join(DATA_DIR, 'config.json');
 /** User configuration is extensible JSON; accepted settings are validated before saving. @type {Record<string, any>} */
 let userConfig = {};
-let configInvalid=false, configBackup=false;
+let configInvalid=false, configBackup=false, configReadError=null;
 try {
   const loaded=JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8').replace(/^\uFEFF/,''));
   if(!loaded||typeof loaded!=='object'||Array.isArray(loaded))throw Error('Invalid settings object');
@@ -142,7 +146,7 @@ try {
   if (e.code !== 'ENOENT') {
     configInvalid=true;userConfig={};
     try {fs.copyFileSync(CONFIG_FILE,CONFIG_FILE+'.broken',fs.constants.COPYFILE_EXCL);configBackup=true;}catch {configBackup=fs.existsSync(CONFIG_FILE+'.broken');}
-    console.error('config.json не прочитан:', e.message);
+    configReadError=e;
   }
 }
 config.hotkeys=effectiveHotkeys(userConfig.hotkeys);
@@ -165,6 +169,7 @@ let modelInfo = { active: false, reason: 'initializing' }, experimental = null;
 let voiceInfo = {ready:false, message:''}, lastTest = null;
 let lastListenIssue=null;
 let inputRights={appElevated:null,dotaElevated:null},rightsWarningShown=false,rendererCrashSeen=false,safeGraphicsOffered=false;
+let voiceAttempt=0;
 let voicePhase='starting', voiceError=false, voiceRecovery=null, overlayWindow=null, voiceRetries=0, voiceWatchdog=null, restartingVoice=false;
 function markVoiceUnavailable(message,phase='error'){
  voiceReady=false;voicePhase=phase;voiceError=phase==='error';voiceInfo={ready:false,message};
@@ -187,26 +192,38 @@ function configurePhrases(useExpanded) {
   }
 }
 
-// Лог идёт в консоль и в файл log.txt (перезаписывается при каждом запуске)
+// Rotate only on process startup. Reloading the voice overlay appends to this log.
 const LOG_FILE = path.join(DATA_DIR, 'log.txt');
-try {
-  const previous=path.join(DATA_DIR,'log.previous.txt');
-  if(fs.existsSync(previous))fs.copyFileSync(previous,path.join(DATA_DIR,'log.previous2.txt'));
-  if (fs.existsSync(LOG_FILE)) fs.copyFileSync(LOG_FILE, previous);
-  fs.writeFileSync(LOG_FILE, '');
-} catch {}
+try {rotateRunLog(DATA_DIR);}
+catch(error){reportError('logs','rotate-run',error);}
 function log(...a) {
-  const line = [new Date().toLocaleTimeString(), ...a].join(' ');
+  const line = [new Date().toISOString(), ...a].join(' ');
   console.log(line);
   try {
     fs.appendFileSync(LOG_FILE, line + '\n');
-  } catch {}
+  } catch (e) { reportError('logs','append',e); }
 }
+
+function logProblem(component, stage, error, context={}) {
+  log('ERROR', JSON.stringify({...errorDetails(error),component,stage:error?.stage??stage,...context}));
+}
+// Polling can hit the same failure repeatedly. Keep its full first record and
+// log any change in the error or the underlying numeric code.
+const lastPollErrors=new Map();
+function logPollProblem(component,stage,error,context={}){
+  const key=component+':'+stage;
+  const details=JSON.stringify({...errorDetails(error),...context});
+  if(lastPollErrors.get(key)===details)return;
+  lastPollErrors.set(key,details);
+  logProblem(component,stage,error,context);
+}
+log('Запуск Voice Invoker',require('./package.json').releaseVersion);
+if(configReadError)logProblem('settings','load',configReadError,{backup:configBackup});
 
 // ---------- Модель распознавания (скачивается один раз, ~45 МБ) ----------
 async function download(url, file) {
   const res = await fetch(url,{signal:AbortSignal.timeout(120000)});
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!res.ok) throw Object.assign(Error(`HTTP ${res.status}`),{status:res.status});
   fs.writeFileSync(file + '.part', Buffer.from(await res.arrayBuffer()));
   fs.renameSync(file + '.part', file);
 }
@@ -234,7 +251,15 @@ let hookWorker = null;
 let shutdown = null;
 let exiting = false;
 let voiceReady = false;
-const toHook = (msg, wParam, lParam = 0) => (!shutdown || msg === WM_APP_QUIT) && hookThreadId && PostThreadMessageW(hookThreadId, msg, wParam, lParam);
+const hookLastError=koffi.load('kernel32.dll').func('uint32 __stdcall GetLastError(void)');
+function toHook(msg,wParam,lParam=0){
+  if((shutdown&&msg!==WM_APP_QUIT)||!hookThreadId)return false;
+  const sent=PostThreadMessageW(hookThreadId,msg,wParam,lParam);
+  if(!sent)logPollProblem('input','post-thread-message',{
+    code:hookLastError(),message:'PostThreadMessageW returned 0',
+  },{threadId:hookThreadId,windowsMessage:msg});
+  return sent;
+}
 
 // ---------- Состояние игры из Dota GSI ----------
 let gsi = null; // { at, hero, abilities: { name: {cooldown, can_cast, level} }, slots: [name, name] }
@@ -252,6 +277,7 @@ function updateHookReadiness(){
 function handleGsi(data) {
   if(restartingDota)return;
   if (config.authToken && data?.auth?.token !== config.authToken) {
+    if(gsiRejectedAt===null)logProblem('gsi','authenticate',{code:'GSI_AUTH_REJECTED',message:'Токен GSI отсутствует или не совпадает с настройками'});
     gsiRejectedAt = Date.now();
     return;
   }
@@ -406,6 +432,8 @@ function handleCastComplete(m) {
   if (finished.timedOut) m = { ...m, ok: false, reason: 'Тайм-аут подтверждения ввода' };
   if (config.debugSteps || !m.ok) log('Каст:', finished.spell.name, m.profile, Math.round(m.elapsedMs) + ' мс', m.ok ? 'SendInput accepted (game confirmation separate)' : m.reason);
   if (!m.ok) {
+    logProblem('input','cast',{code:m.errorCode??lastCastReason,message:m.reason||'Ошибка ввода'},
+      {castId:m.id,spell:finished.spell.id,profile:m.profile,elapsedMs:m.elapsedMs,...m.input});
     discardWaiting();
     predicted = null;
     busyUntil = 0;
@@ -626,11 +654,18 @@ function broadcast(msg) {
 function sendFile(res, file, type) {
   fs.stat(file, (err, st) => {
     if (err) {
-      res.writeHead(404);
+      const status = err.code==='ENOENT'?404:500;
+      logProblem('http','file-stat',err,{file:path.basename(file),httpStatus:status});
+      res.writeHead(status);
       return res.end();
     }
+    if(file===RU_PATH){
+      const attempt=voiceAttempt;
+      res.once('finish',()=>log('Vosk HTTP:',JSON.stringify({attempt,status:200,bytes:st.size})));
+      res.once('close',()=>{if(!res.writableFinished)logProblem('vosk','archive-response', {code:'RESPONSE_CLOSED',message:'Ответ закрыт до отправки архива'},{attempt,bytes:st.size});});
+    }
     res.writeHead(200, { 'Content-Type': type, 'Content-Length': st.size });
-    const stream=fs.createReadStream(file);stream.on('error',e=>{log('Локальный файл недоступен:',path.basename(file),e.message);res.destroy(e);});res.on('close',()=>stream.destroy());stream.pipe(res);
+    const stream=fs.createReadStream(file);stream.on('error',e=>{logProblem('http','file-stream',e,{file:path.basename(file)});res.destroy(e);});res.on('close',()=>stream.destroy());stream.pipe(res);
   });
 }
 
@@ -743,12 +778,13 @@ async function repairGsi(pick=false,restart=false){
     if(pick){const folder=await choose();if(!folder)return {ok:false,error:'Папка не выбрана'};await run(folder);}
     else try{await run();}catch(e){
       if(!e.message.includes('DOTA_NOT_FOUND'))throw e;
+      logProblem('gsi','auto-discovery',e);
       const folder=await choose();if(!folder)return {ok:false,error:'Папка не выбрана'};await run(folder);
     }
     repairFailed=false;setupFailedAtStartup=false;
-    if(restart){void processStatus(true);log('GSI проверен, запуск Dota через Steam запрошен.');}
+    if(restart){void processStatus(true,logPollProblem);log('GSI проверен, запуск Dota через Steam запрошен.');}
     return {ok:true,message:restart?'GSI проверен. Запуск Dota через Steam запрошен; дождись игры и проверь поступление новых пакетов GSI.':'GSI проверен. Если игра была открыта, нажми «Восстановить GSI и перезапустить Dota».'};
-  }catch(e){repairFailed=true;log('Ошибка восстановления GSI:',e.message);return {ok:false,error:e.message.includes('STEAM_OPTIONS_EXIT_REQUIRED')?'Конфликт параметров запуска. Полностью выйди из Steam через меню Steam → Выход (после закрытия игр), затем повтори запуск Dota из Voice Invoker. Параметры будут исправлены с резервной копией.':e.message.startsWith('STEAM_')?'Не удалось безопасно исправить параметры Steam ('+e.message+'). Проверь свойства Dota вручную; другие настройки не изменены.':e.message.includes('RESTART_CLOSE_TIMEOUT')||e.message.includes('RESTART_CLOSE_REFUSED')||e.message.includes('RESTART_GAME_STILL_RUNNING')?'Dota не закрылась. Закрой её вручную и повтори; принудительного завершения нет.':e.message.includes('RESTART_PROCESS_ACCESS_DENIED')?'Windows не предоставила доступ к процессу Dota. Закрой игру вручную; проверь, что Dota и Voice Invoker запущены с одинаковыми правами.':e.message.includes('RESTART_WRONG_PROCESS')||e.message.includes('RESTART_AMBIGUOUS_PROCESS')?'Не удалось однозначно определить процесс Dota. Закрой игру вручную и проверь её папку.':e.message.includes('RESTART_STEAM_MISSING')?'Steam не найден; игра не закрыта.':e.message.includes('INVALID_DOTA_FOLDER')?'В выбранной папке не найдена Dota 2.':e.message.includes('GSI_RECORD_INVALID')?'Повреждена запись установки GSI. Сохрани .dota-install.json для поддержки; исходные файлы не удалены.':e.message.includes('changed externally')?'GSI изменён вне приложения. Исходный файл сохранён; проверь журнал.':['EACCES','EPERM'].includes(e.code)?'Windows отказала в записи файла GSI. Проверь права папки игры; не отключай защиту Windows.':'Не удалось восстановить GSI. Код: '+(e.code||e.message.split('\n')[0]).slice(0,200)+'. Открой журнал.'};}
+  }catch(e){repairFailed=true;logProblem('gsi','repair',e,{restart,pick});return {ok:false,error:e.message.includes('STEAM_OPTIONS_EXIT_REQUIRED')?'Конфликт параметров запуска. Полностью выйди из Steam через меню Steam → Выход (после закрытия игр), затем повтори запуск Dota из Voice Invoker. Параметры будут исправлены с резервной копией.':e.message.startsWith('STEAM_')?'Не удалось безопасно исправить параметры Steam ('+e.message+'). Проверь свойства Dota вручную; другие настройки не изменены.':e.message.includes('RESTART_CLOSE_TIMEOUT')||e.message.includes('RESTART_CLOSE_REFUSED')||e.message.includes('RESTART_GAME_STILL_RUNNING')?'Dota не закрылась. Закрой её вручную и повтори; принудительного завершения нет.':e.message.includes('RESTART_PROCESS_ACCESS_DENIED')?'Windows не предоставила доступ к процессу Dota. Закрой игру вручную; проверь, что Dota и Voice Invoker запущены с одинаковыми правами.':e.message.includes('RESTART_WRONG_PROCESS')||e.message.includes('RESTART_AMBIGUOUS_PROCESS')?'Не удалось однозначно определить процесс Dota. Закрой игру вручную и проверь её папку.':e.message.includes('RESTART_STEAM_MISSING')?'Steam не найден; игра не закрыта.':e.message.includes('INVALID_DOTA_FOLDER')?'В выбранной папке не найдена Dota 2.':e.message.includes('GSI_RECORD_INVALID')?'Повреждена запись установки GSI. Сохрани .dota-install.json для поддержки; исходные файлы не удалены.':e.message.includes('changed externally')?'GSI изменён вне приложения. Исходный файл сохранён; проверь журнал.':['EACCES','EPERM'].includes(e.code)?'Windows отказала в записи файла GSI. Проверь права папки игры; не отключай защиту Windows.':'Не удалось восстановить GSI. Код: '+(e.code||e.message.split('\n')[0]).slice(0,200)+'. Открой журнал.'};}
   finally{repairingGsi=false;restartingDota=false;updateHookReadiness();}
 }
 function bindingAlert(message){
@@ -768,19 +804,19 @@ function maybeApplyBindings(){
     if(last)broadcast({...last,event:'bindings-reset'});
     if(!toHook(WM_APP_BINDINGS,id))throw Error('Поток ввода недоступен');
     bindingAckTimer=setTimeout(()=>fatalError('Синхронизация клавиш',Error('Хук не подтвердил новые клавиши')),4000);
-  }catch(e){bindingInFlight=null;bindingAlert('Синхронизация не выполнена: '+e.message);}
+  }catch(e){bindingInFlight=null;logProblem('bindings','synchronize',e);bindingAlert('Синхронизация не выполнена: '+e.message);}
 }
 function applyBindingResult(m){
   if(!bindingInFlight||m.id!==bindingInFlight.id)return;
   clearTimeout(bindingAckTimer);
   const {patch}=bindingInFlight;bindingInFlight=null;
-  if(!m.ok){bindingAlert('Синхронизация не выполнена: '+m.reason);maybeApplyBindings();return;}
+  if(!m.ok){logProblem('bindings','apply-native',m.error||m.reason,{bindingGeneration:m.id});bindingAlert('Синхронизация не выполнена: '+m.reason);maybeApplyBindings();return;}
   Object.assign(config,patch);bindingGeneration=m.id;
   try{
     const out={...userConfig,...patch};saveJsonAtomic(CONFIG_FILE,out);userConfig=out;
     bindingsChanged=false;bindingNotice='Клавиши Dota синхронизированы без перезапуска.';log(bindingNotice);
     if(userConfig.bindingNotifications!==false&&tray&&!tray.isDestroyed())try{tray.displayBalloon({title:'Voice Invoker — клавиши Dota',content:bindingNotice});}catch{}
-  }catch(e){bindingAlert('Клавиши применены, но не сохранены: '+e.message);}
+  }catch(e){logProblem('bindings','persist',e);bindingAlert('Клавиши применены, но не сохранены: '+e.message);}
   updateTray();maybeApplyBindings();
 }
 function onBindingRead(bindings){
@@ -797,38 +833,38 @@ function onBindingRead(bindings){
     const patch=bindingUpdate(bindings,config,userConfig.syncQuickcast!==false);
     if(!bindingInFlight&&!differs(patch.keys,config.keys)&&patch.voiceChatKey===config.voiceChatKey&&!differs(patch.slotCastModes,config.slotCastModes||{})&&!differs(patch.syncedItemCastModes??config.syncedItemCastModes,config.syncedItemCastModes||{})){bindingPending=null;bindingsChanged=false;return;}
     bindingPending=patch;queue.length=0;bindingsChanged=true;bindingNotice='Ожидается завершение текущего каста.';maybeApplyBindings();
-  }catch(e){bindingPending=null;bindingAlert('Бинды не изменены: '+e.message);}
+  }catch(e){bindingPending=null;logProblem('bindings','validate-change',e);bindingAlert('Бинды не изменены: '+e.message);}
 }
 async function watchBindings(force=false){
   if(shutdown||checkingBindings)return;
   checkingBindings=true;
   try{
-    const proc=await processStatus(force);
+    const proc=await processStatus(force,logPollProblem);
     if(shutdown)return;
     // Lifecycle CI uses a private fixture, never a Steam account.
     const file=(process.env.VI_LIFECYCLE_DIR&&process.env.VI_BINDINGS_FILE)||proc.bindingFile||null;
     if(file===watchedBindingFile&&bindingWatcher&&!bindingWatcher.closed){if(force)bindingWatcher.refresh();return;}
     bindingWatcher?.close();bindingWatcher=null;watchedBindingFile=file;lastBindingSignature=null;latestBindings=null;bindingPending=null;
     if(!file)return;
-    bindingWatcher=watchBindingFile(file,onBindingRead,e=>{latestBindings=null;lastBindingSignature=null;bindingPending=null;bindingAlert('Не удалось прочитать бинды Dota: '+e.message+'. При включённой синхронизации неизвестный режим использует только клавишу');});
-  }catch(e){bindingAlert('Наблюдение за биндами недоступно: '+e.message);}
+    bindingWatcher=watchBindingFile(file,onBindingRead,e=>{logPollProblem('bindings','watch-read',e);latestBindings=null;lastBindingSignature=null;bindingPending=null;bindingAlert('Не удалось прочитать бинды Dota: '+e.message+'. При включённой синхронизации неизвестный режим использует только клавишу');});
+  }catch(e){logProblem('bindings','watch',e);bindingAlert('Наблюдение за биндами недоступно: '+e.message);}
   finally{checkingBindings=false;}
 }
 async function diagnostics(force=false) {
   let installed = false, cfgMatches = false, itemsConfigured = false, dotaFound = false, gsiPath = '', tracked=false;
-  const proc = await processStatus(force);
+  const proc = await processStatus(force,logPollProblem);
   try {
     const record = JSON.parse(fs.readFileSync(path.join(__dirname,'.dota-install.json'),'utf8').replace(/^\uFEFF/,''));
     if(typeof record.target==='string'&&path.basename(record.target)==='gamestate_integration_voice_invoke.cfg'){
       const game=path.resolve(path.dirname(record.target),'..','..','..');
       if(fs.existsSync(path.join(game,'bin','win64','dota2.exe'))){gsiPath=record.target;dotaFound=true;tracked=true;}
     }
-  } catch {}
+  } catch (e) {if(e.code!=='ENOENT')logPollProblem('gsi','read-install-record',e);}
   if(proc.dotaPath){dotaFound=true;gsiPath=path.join(proc.dotaPath,'game','dota','cfg','gamestate_integration','gamestate_integration_voice_invoke.cfg');}
   try {
     installed=!!gsiPath&&fs.existsSync(gsiPath);
     if(installed){const raw=fs.readFileSync(gsiPath,'utf8');cfgMatches=raw.includes('http://127.0.0.1:'+config.port+'/gsi')&&raw.includes('"'+config.authToken+'"');itemsConfigured=/"items"\s*"1"/.test(raw);}
-  }catch{}
+  }catch(e){logPollProblem('gsi','read-config',e);}
   const binds=watchedBindingFile?latestBindings:proc.bindings;
   const required=['quas','wex','exort','invoke','slot1','slot2'];
   const bindingMatches=binds ? required.every(k=>!!binds.keys[k]) && Object.entries(binds.keys).every(([key,value])=>(key==='voice'?config.voiceChatKey:config.keys[key])===value) && Object.entries(binds.slotCastModes).every(([key,value])=>(config.slotCastModes?.[key]||(ITEM_KEYS.includes(key)?'quickcast':config.castMode))===value) : null;
@@ -859,16 +895,16 @@ function openSettings(focus=true) {
   settingsWin.setMenu(null);
   settingsWin.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   settingsWin.webContents.on('will-navigate',e=>e.preventDefault());
-  settingsWin.loadURL(`http://localhost:${config.port}/settings`).catch(e => log('Не удалось открыть настройки:', e.message));
+  settingsWin.loadURL(`http://localhost:${config.port}/settings`).catch(e => logProblem('settings','load-window',e));
   settingsWin.on('closed', () => (settingsWin = null));
 }
 
 const server = http.createServer((req,res)=>{
   handleRequest(req,res).catch(e=>{
+    logProblem('http','request',e,{method:req.method,route:req.url?.split('?')[0],httpStatus:e.statusCode||500});
     if(res.headersSent){res.end();return;}
     res.writeHead(e.statusCode||500,{'Content-Type':'application/json'});
     res.end(JSON.stringify({ok:false,error:e.statusCode?e.message:'Local request failed'}));
-    if(!e.statusCode)log('Ошибка HTTP:',e.message);
   });
 });
 async function handleRequest(req,res){
@@ -895,7 +931,11 @@ async function handleRequest(req,res){
   if (p === '/' || p === '/overlay.html') return sendFile(res, path.join(__dirname, 'overlay.html'), 'text/html; charset=utf-8');
   if (p === '/icon.png') return sendFile(res,path.join(__dirname,'icon.png'),'image/png');
   if (p === '/sounds/keys.wav') return sendFile(res, path.join(__dirname, 'keys.wav'), 'audio/wav');
-  if (p === '/vosk.js') return sendFile(res, require.resolve('vosk-browser/dist/vosk.js'), 'text/javascript');
+  if (p === '/vosk.js') {
+    const bundle=voskBrowserBundle();
+    res.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'no-cache'});
+    return res.end(bundle);
+  }
   if (p === '/voice-capture.js') return sendFile(res, path.join(__dirname, 'voice-capture.js'), 'text/javascript');
   if (p === '/phrase-parser.js') return sendFile(res, path.join(__dirname, 'phrase-parser.js'), 'text/javascript');
   if (p === '/settings') return sendFile(res, path.join(__dirname, 'settings.html'), 'text/html; charset=utf-8');
@@ -920,11 +960,11 @@ async function handleRequest(req,res){
     return done();
   }
   if (p === '/open-logs' && req.method === 'POST') {
-    const error=await shell.openPath(DATA_DIR);if(error){res.writeHead(500);return res.end();}return done();
+    const error=await shell.openPath(DATA_DIR);if(error){logProblem('support','open-log-folder',error);res.writeHead(500);return res.end();}return done();
   }
   if (p === '/import-bindings' && req.method === 'POST') {
     res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});
-    try {return res.end(JSON.stringify({ok:true,...importBindings(),bindingGeneration}));} catch(e){return res.end(JSON.stringify({ok:false,error:String(e.message).slice(0,180)}));}
+    try {return res.end(JSON.stringify({ok:true,...importBindings(),bindingGeneration}));} catch(e){logProblem('bindings','import',e);return res.end(JSON.stringify({ok:false,error:String(e.message).slice(0,180)}));}
   }
   // Visual-only overlay preview: never enters the voice parser, queue or native hook.
   if (p === '/preview-sun-strike' && req.method === 'POST') {
@@ -968,9 +1008,10 @@ async function handleRequest(req,res){
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end('{"ok":true}');
     } catch (e) {
-      log('Не удалось сохранить настройки:', e.message);
+      logProblem('settings','save',e);
       res.writeHead(500, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({ ok: false, error: e.message }));
+      const message = e.code==='INVALID_COMMAND_PHRASES' ? e.message.replace(/\n/g,'; ').slice(0,1200) : e.message;
+      return res.end(JSON.stringify({ ok: false, error: message }));
     }
   }
   if (p === '/mic') {
@@ -1000,25 +1041,30 @@ async function handleRequest(req,res){
   if (req.method === 'POST' && p === '/restart-voice') {
     const body=await readJson(req);
     if(!overlayWindow||overlayWindow.isDestroyed()){res.writeHead(503);return res.end();}
-    if(restartingVoice){res.writeHead(409);return res.end();}
+    const fullRestart=typeof body.diagnosticInput==='boolean'||typeof body.safeGraphics==='boolean';
+    if(restartingVoice||(!fullRestart&&voiceLoading())){res.writeHead(409);return res.end();}
     restartingVoice=true;
     try{
     if(typeof body.diagnosticInput==='boolean'){if(body.diagnosticInput)fs.writeFileSync(diagnosticInputFile,'1');else fs.rmSync(diagnosticInputFile,{force:true});done();return requestShutdown(true);}
     if(typeof body.safeGraphics==='boolean'){if(body.safeGraphics)fs.writeFileSync(safeGraphicsFile,'1');else fs.rmSync(safeGraphicsFile,{force:true});done();return requestShutdown(true);}
     if(body.resetCache===true){const answer=await dialog.showMessageBox({type:'question',buttons:['Очистить кеш модели','Отмена'],defaultId:1,cancelId:1,message:'Очистить только локальный кеш Vosk и перезапустить распознавание?',detail:'Настройки, архив модели и журналы останутся.'});if(answer.response!==0){res.writeHead(409);return res.end();}}
+    log('Голос: ручной перезапуск',JSON.stringify({previousAttempt:voiceAttempt,previousPhase:voicePhase,resetCache:body.resetCache===true}));
+    voiceAttempt++; // Invalidate reports from the page being unloaded.
     voiceRetries=0;voiceRecovery?.close();markVoiceUnavailable('Перезапуск распознавания','starting');clearTimeout(voiceWatchdog);
     await overlayWindow.loadURL('about:blank');
     if(body.resetCache===true)await session.defaultSession.clearStorageData({origin:'http://localhost:'+config.port,storages:['indexdb']});
-    voiceRecovery?.reset();void overlayWindow.loadURL('http://localhost:'+config.port+'/overlay.html?voice=1&sound=1').catch(()=>voiceRecovery?.fail());return done();
-    }catch(e){markVoiceUnavailable('Перезапуск распознавания: '+e.message);log('Перезапуск распознавания:',e.message);res.writeHead(500);return res.end();}finally{restartingVoice=false;}
+    voiceRecovery?.reset();loadVoiceOverlay(overlayWindow);return done();
+    }catch(e){markVoiceUnavailable('Перезапуск распознавания: '+e.message);logProblem('voice','restart',e,{attempt:voiceAttempt,resetCache:body.resetCache===true});res.writeHead(500);return res.end();}finally{restartingVoice=false;}
   }
   if (req.method === 'POST' && p === '/voice-status') {
-    const { ready, message, phase } = await readJson(req);
+    const { ready, message, phase, attempt, stage, error } = await readJson(req);
+    if(error&&typeof error==='object') logProblem('voice',error.stage||stage||'unknown',error,{attempt,phase:stage,stale:attempt!==voiceAttempt});
+    if(attempt!==voiceAttempt)return done();
     voicePhase=['starting','grammar','model','microphone','audio','ready','error'].includes(phase)?phase:ready?'ready':'error';
     voiceError=voicePhase==='error';
     clearTimeout(voiceWatchdog);
-    if(voicePhase!=='ready'&&!voiceError)voiceWatchdog=setTimeout(()=>{markVoiceUnavailable('Тайм-аут этапа '+voicePhase);log('Голос: тайм-аут этапа '+voicePhase);openStartupDiagnostics();voiceRecovery?.fail();},90000);
-    if (message) log('Голос:', message);
+    if(voicePhase!=='ready'&&!voiceError)voiceWatchdog=setTimeout(()=>{logProblem('voice',voicePhase,{code:'VOICE_WATCHDOG',message:'Истекло ожидание отчёта о готовности'},{attempt});markVoiceUnavailable('Тайм-аут этапа '+voicePhase);openStartupDiagnostics();voiceRecovery?.fail();},90000);
+    if (message) log('Голос:', JSON.stringify({attempt,phase:voicePhase,message}));
     voiceReady = ready === true;
     if(!voiceReady){
       discardWaiting();
@@ -1049,6 +1095,7 @@ function startWorker() {
       return;
     }
     if (m.type === 'log') return log(m.text);
+    if (m.type === 'input-error') return logProblem('input',m.stage,m);
     if(m.type==='input-rights'){
       inputRights={appElevated:m.appElevated,dotaElevated:m.dotaElevated};
       log('Права запуска: Voice Invoker='+m.appElevated+' Dota='+m.dotaElevated);
@@ -1088,13 +1135,13 @@ function startWorker() {
       if (m.event === 'toggle') log(m.state.enabled ? 'Голосовой каст ВКЛЮЧЁН' : 'Голосовой каст ВЫКЛЮЧЕН');
     }
   });
-  worker.on('error', (e) => {hookFailed=true;hookError=String(e.message||e);log('Ошибка потока хука:', e.stack || e);fatalError('Нативный хук завершился с ошибкой',e);});
+  worker.on('error', (e) => {hookFailed=true;hookError=String(e.message||e);logProblem('input','hook-worker',e);fatalError('Нативный хук завершился с ошибкой',e);});
   worker.on('exit', (code) => {
     hookWorker = null;
     hookThreadId = 0;
     if (shutdown) return finishShutdown();
     hookFailed=true;hookError='Код завершения: '+code;
-    log('Поток ввода завершён, код:', code);
+    logProblem('input','hook-exit',{code,message:'Поток ввода неожиданно завершился'});
     discardWaiting();
     if(last){last={state:{...last.state,enabled:false,listening:false}};broadcast({...last,event:'toggle'});}
     if (activeCast) handleCastComplete({ id: activeCast.id, ok: false, reason: 'Поток ввода завершён', profile: activeCast.profile, elapsedMs: 0 });
@@ -1136,7 +1183,7 @@ function finishShutdown() {
   if (tray && !tray.isDestroyed()) tray.destroy();
   // Wait for the listening socket to close before allowing another process.
   const exit = () => {
-    try { experimental?.cleanup(); } catch(e) { log('Не удалось удалить временную модель:', e.message); }
+    try { experimental?.cleanup(); } catch(e) { logProblem('model','cleanup',e); }
     if (shutdown.restart && process.env.VI_SUPERVISED !== '1') {
       app.relaunch({ args: [...process.argv.slice(1).filter(a => a !== '--vi-reopen-settings'), '--vi-reopen-settings'] });
     }
@@ -1153,7 +1200,7 @@ function fatalError(title,error){
   if(fatalShown||shutdown)return;
   fatalShown=true;
   const message=String(error?.message||error||'Неизвестная ошибка');
-  log('Критическая ошибка:',title,error?.stack||message);
+  logProblem('app','fatal',error,{title});
   requestShutdown(false,1);
   dialog.showErrorBox('Voice Invoker — '+title,message+'\n\nЖурнал: '+LOG_FILE+'\nНастройки сохранены. Приложение завершает работу.');
 }
@@ -1168,7 +1215,7 @@ function updateTray(){
     {label:testOnly?'Тестовое распознавание':'Голосовой каст',type:'checkbox',checked:enabled,click:()=>toHook(WM_APP_TOGGLE,0)},
     ...(bindingsChanged?[{label:'Клавиши Dota изменились — проверить',click:()=>openSettings()}]:[]),
     {label:'Перезапустить',click:()=>requestShutdown(true)},
-    {label:'Скопировать отчёт',click:()=>{diagnostics().then(d=>clipboard.writeText(supportReport(d))).catch(e=>log('Ошибка отчёта:',e.message));}},
+    {label:'Скопировать отчёт',click:()=>{diagnostics().then(d=>clipboard.writeText(supportReport(d))).catch(e=>logProblem('support','copy-report',e));}},
     {label:'Открыть журнал',click:()=>shell.openPath(LOG_FILE).then(error=>{if(error)log(error);})},
     {label:'Папка журналов',click:()=>shell.openPath(DATA_DIR)},
     {type:'separator'},
@@ -1182,10 +1229,34 @@ async function createTray() {
     if(shutdown)return;
     tray=new Tray(icon);trayStateKey='';updateTray();
     tray.on('double-click',()=>openSettings());
-  }catch(e){log('Не удалось создать значок в трее:',e.message);openStartupDiagnostics();}
+  }catch(e){logProblem('electron','create-tray',e);openStartupDiagnostics();}
 }
 
 // ---------- Окно поверх игры (в нём же работает распознавание) ----------
+function voiceLoading() {
+  return ['starting','grammar','model','microphone','audio'].includes(voicePhase);
+}
+
+function loadVoiceOverlay(win) {
+  if(shutdown||win.isDestroyed())return;
+  const attempt=++voiceAttempt;
+  markVoiceUnavailable('Загрузка голосового движка','starting');
+  log('Голос: начало загрузки',JSON.stringify({attempt}));
+  clearTimeout(voiceWatchdog);
+  voiceWatchdog=setTimeout(()=>{
+    logProblem('voice','starting',{code:'OVERLAY_TIMEOUT',message:'Оверлей не сообщил о готовности'},{attempt});
+    markVoiceUnavailable('Оверлей не ответил');
+    voiceRecovery?.fail();
+  },90000);
+  win.loadURL('http://localhost:'+config.port+'/overlay.html?voice=1&sound=1&attempt='+attempt).catch(e=>{
+    if(shutdown||attempt!==voiceAttempt)return;
+    clearTimeout(voiceWatchdog);
+    logProblem('overlay','load',e,{attempt});
+    markVoiceUnavailable('Ошибка загрузки оверлея');
+    voiceRecovery?.fail();
+  });
+}
+
 function createWindow() {
   // Разрешаем доступ к микрофону для нашей страницы
   const ownOrigin=url=>{try{return new URL(url).origin==='http://localhost:'+config.port;}catch{return false;}};
@@ -1208,8 +1279,7 @@ function createWindow() {
   });
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   win.webContents.on('will-navigate',e=>e.preventDefault());
-  const url = 'http://localhost:'+config.port+'/overlay.html?voice=1&sound=1';
-  const load=()=>{if(shutdown||win.isDestroyed())return;markVoiceUnavailable('Загрузка голосового движка','starting');clearTimeout(voiceWatchdog);voiceWatchdog=setTimeout(()=>{log('Голос: оверлей не сообщил о готовности');markVoiceUnavailable('Оверлей не ответил');voiceRecovery?.fail();},90000);win.loadURL(url).catch(e=>{log('Ошибка загрузки оверлея:',e.message);voiceRecovery?.fail();});};
+  const load=()=>loadVoiceOverlay(win);
   voiceRecovery=createRecovery(load,()=>{clearTimeout(voiceWatchdog);markVoiceUnavailable('Оверлей неоднократно завершился; перезапусти распознавание или безопасный режим');log('Оверлей: бюджет восстановления исчерпан');openStartupDiagnostics();
     if(rendererCrashSeen&&!safeGraphicsOffered&&!diagnosticInput&&!fs.existsSync(safeGraphicsFile)&&!process.env.VI_LIFECYCLE_DIR&&!shutdown){safeGraphicsOffered=true;void dialog.showMessageBox({type:'warning',title:'Voice Invoker — Electron',message:'Оверлей неоднократно завершился. Включить безопасную графику?',detail:'Программа перезапустится без аппаратного ускорения. Steam и Dota не будут закрыты; защитные настройки Windows не меняются.',buttons:['Включить и перезапустить','Позже'],defaultId:1,cancelId:1}).then(answer=>{if(answer.response===0&&!shutdown){fs.writeFileSync(safeGraphicsFile,'1');requestShutdown(true);}}).catch(e=>log('Безопасная графика:',e.message));}
   });
@@ -1217,18 +1287,23 @@ function createWindow() {
     if(shutdown||win.isDestroyed()||voiceRecovery.isStopped())return;
     rendererCrashSeen=true;clearTimeout(voiceWatchdog);markVoiceUnavailable('Оверлей завершился');
     log('Electron renderer:',details.reason,'exitCode:',details.exitCode);
+    logProblem('overlay','renderer-exit',{code:details.exitCode,message:details.reason},{attempt:voiceAttempt});
     voiceRecovery.fail();
   });
-  win.webContents.on('unresponsive',()=>{if(!shutdown&&!voiceRecovery.isStopped()){markVoiceUnavailable('Оверлей не отвечает');log('Electron renderer unresponsive');voiceRecovery.fail();}});
+  win.webContents.on('unresponsive',()=>{if(!shutdown&&!voiceRecovery.isStopped()){markVoiceUnavailable('Оверлей не отвечает');logProblem('overlay','renderer-response',{code:'UNRESPONSIVE',message:'Electron renderer unresponsive'},{attempt:voiceAttempt});voiceRecovery.fail();}});
   win.setAlwaysOnTop(true, 'screen-saver');
   win.setIgnoreMouseEvents(true);
   // Модель сообщает о словах, которых нет в её словаре, — показываем это в консоли
   const unknown = new Set();
   win.webContents.on('console-message', (...args) => {
-    const details=/** @type {number|{message?:string,level?:string}} */(args[1]);
+    const details=/** @type {number|{message?:string,level?:string,sourceId?:string,lineNumber?:number}} */(args[1]);
     const text=typeof args[2]==='string'?args[2]:(typeof details==='object'?details?.message:'')||'';
     if(config.debugSteps&&text.startsWith('VI_TOAST '))log('Overlay:',text);
-    if((typeof details==='object'&&details?.level==='error')||details===3)log('Оверлей JS:',String(text).slice(0,1000));
+    const level=typeof details==='object'?details?.level:details===3?'error':details===2?'warning':'';
+    if(level==='error'||(level==='warning'&&text.startsWith('Voice:'))) {
+      log('Оверлей JS:',JSON.stringify({attempt:voiceAttempt,level,message:text,
+        filename:typeof details==='object'?details.sourceId:args[4],line:typeof details==='object'?details.lineNumber:args[3]}));
+    }
     const m = /Ignoring word missing in vocabulary: '(.+?)'/.exec(text);
     if (m && !unknown.has(m[1])) {
       unknown.add(m[1]);
@@ -1241,21 +1316,21 @@ function createWindow() {
 }
 
 app.whenReady().then(async () => {
-  try {await session.defaultSession.setProxy({mode:'direct'});}catch(e){log('Локальный сетевой режим:',e.message);}
+  try {await session.defaultSession.setProxy({mode:'direct'});}catch(e){logProblem('http','configure-proxy',e);}
   if(process.env.VI_LIFECYCLE_DIR)session.defaultSession.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*']},(details,cb)=>{const host=new URL(details.url).hostname;cb({cancel:!['localhost','127.0.0.1'].includes(host)});});
   try {
-    const modelSelection = modelInfo = await prepareExpandedModel(MODEL_DIR, userConfig.expandedVocabulary, { log });
+    const modelSelection = modelInfo = await prepareExpandedModel(MODEL_DIR, userConfig.expandedVocabulary, { log, logError:logProblem });
     if (modelSelection.active) RU_PATH = modelSelection.file;
     log('Vosk:', modelSelection.active ? 'Invoker V2 (SHA-256 OK)' : 'stock ru-0.22; expanded model: ' + modelSelection.reason);
     await ensureModel();
-    try {modelWords=readModelWords(RU_PATH);log('Словарь модели:',modelWords.size,'слов');}catch(e){log('Словарь предметов недоступен:',e.message);}
+    try {modelWords=readModelWords(RU_PATH);log('Словарь модели:',modelWords.size,'слов');}catch(e){logProblem('model','read-dictionary',e);}
     configurePhrases(modelSelection.active);
     if (config.experimentalFrames === true && modelSelection.active) {
       try { experimental=experimentalModel(RU_PATH); RU_PATH=experimental.file; log('Экспериментальная модель: frames-per-chunk=3'); }
-      catch(e) { log('Экспериментальная модель недоступна, использую обычную V2:',e.message); }
+      catch(e) { logProblem('model','experimental-fallback',e); }
     }
   } catch (e) {
-    log('Не удалось подготовить модель распознавания, голос работать не будет:', e.message);
+    logProblem('model','prepare',e);
     voiceInfo={ready:false,message:'Не удалось подготовить модель: '+e.message};voiceError=true;voicePhase='error';
   }
   if (shutdown) return;
@@ -1264,6 +1339,7 @@ app.whenReady().then(async () => {
     if ('code' in e && e.code === 'EADDRINUSE') {
       log(`Порт ${config.port} уже занят (плагин уже запущен или порт занят другой программой).`);
       log('Проверь владельца порта: Get-NetTCPConnection -LocalPort ' + config.port + ' -State Listen');
+      logProblem('http','listen',e,{port:config.port});
       fatalError('Порт занят',new Error('Порт '+config.port+' уже используется. Проверь владельца порта. Порт автоматически не меняется.'));
     } else fatalError('Ошибка локального сервера',e);
   });
@@ -1287,7 +1363,7 @@ app.whenReady().then(async () => {
     if(configInvalid||!modelWords||!modelInfo.active||voiceInfo.message||setupFailedAtStartup)openStartupDiagnostics();
     startupDiagnosticTimer=setTimeout(()=>{diagnostics().then(d=>{
       if(!d.dotaFound||!d.gsiInstalled||!d.gsiConfigMatches||!d.itemsConfigured||(d.running===true&&d.launchFlag===false&&!(d.gsiAgeMs!==null&&d.gsiAgeMs<5000)))openStartupDiagnostics();
-    }).catch(e=>log('Проверка старта:',e.message));},10000);
+    }).catch(e=>logProblem('app','startup-check',e));},10000);
   });
 }).catch(e=>fatalError('Ошибка запуска',e));
 process.on('uncaughtException',e=>fatalError('Критическая ошибка',e));

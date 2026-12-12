@@ -1,5 +1,6 @@
 // The installed GUI launcher uses Electron's embedded Node, never npm or a BAT.
 const path=require('node:path');
+const {reportError}=require('../error-details');
 const {setupDota}=require('../gsi-setup');
 const {initializeUserData}=require('../user-data');
 const {verifyPackaged}=require('./check-packaged-runtime');
@@ -13,10 +14,10 @@ async function main(){
     console.log('GSI '+(result.changed?'installed: ':'already current: ')+result.target);
     if(result.alreadyRunning){process.env.VI_OFFER_DOTA_RESTART='1';console.log('Dota already running; asking before restarting with GSI and borderless flags.');}
   }catch(e){
-    console.error('Dota/GSI setup failed:',e.message);
+    reportError('gsi','setup',e);
     process.env.VI_SETUP_FAILED='1';
     process.env.VI_REOPEN_SETTINGS='1';
   }
   launchBackground(root);
 }
-if(require.main===module)main().catch(e=>{console.error('Installed launcher failed:',e.message);process.exitCode=1;});
+if(require.main===module)main().catch(e=>{reportError('launcher','packaged-start',e);process.exitCode=1;});

@@ -114,9 +114,17 @@ internal static class VoiceInvokerLauncher {
         try{
             if(args.Length==1&&args[0]=="--check-closed")return CheckClosed();
             if(maintenance){if(args[0]=="--prepare")Prepare(args[1],args[2]);else FinalizeInstall(args[1],args[2]);try{Directory.CreateDirectory(DataDir());string log=Path.Combine(DataDir(),"installer.log");Rotate(log);File.AppendAllText(log,DateTime.Now.ToString("s")+" "+args[0]+" OK"+Environment.NewLine);}catch{}return 0;}
-            int code=Launch(args);if(code!=0)throw new IOException("Startup failed. See launcher-startup.log in AppData.");return 0;
+            int code=Launch(args);if(code!=0)throw new IOException("Startup failed (exit code "+code+"). See launcher-startup.log in AppData.");return 0;
         }catch(Exception e){
-            try{Directory.CreateDirectory(DataDir());File.AppendAllText(Path.Combine(DataDir(),maintenance?"installer.log":"launcher-startup.log"),DateTime.Now.ToString("s")+" "+e.Message+Environment.NewLine);}catch{}
+            try {
+                Directory.CreateDirectory(DataDir());
+                var native = e as System.ComponentModel.Win32Exception;
+                string details = DateTimeOffset.UtcNow.ToString("o")+" stage="+(maintenance?args[0]:"launch")
+                    +" HResult="+e.HResult+" (0x"+e.HResult.ToString("X8")+")"
+                    +(native==null?"":" NativeErrorCode="+native.NativeErrorCode)
+                    +" "+e.ToString()+Environment.NewLine;
+                File.AppendAllText(Path.Combine(DataDir(),maintenance?"installer.log":"launcher-startup.log"),details);
+            } catch {}
             if(!maintenance&&String.IsNullOrEmpty(Environment.GetEnvironmentVariable("VI_LIFECYCLE_DIR")))MessageBox.Show(e.Message,"Voice Invoker",MessageBoxButtons.OK,MessageBoxIcon.Error);
             return 1;
         }

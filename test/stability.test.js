@@ -28,7 +28,8 @@ test('native process restart checks identity and access, never kills unrelated p
  const opts={list:()=>[7],api,sleep:async()=>{},same:(a,b)=>a===b};
  await assert.rejects(closeDota('C:\\Other\\dota2.exe',opts),/WRONG_PROCESS/);
  assert.equal(posts,0);
- await assert.rejects(closeDota(actual,{...opts,api:{...api,open:()=>null}}),/ACCESS_DENIED/);
+ await assert.rejects(closeDota(actual,{...opts,api:{...api,open:()=>null,lastError:()=>5}}),
+  {message:'RESTART_PROCESS_ACCESS_DENIED',api:'OpenProcess',win32Error:5,processId:7,returnValue:0});
  await assert.rejects(closeDota(actual,{...opts,list:()=>[7,8]}),/AMBIGUOUS/);
  await closeDota(actual,opts);assert.equal(posts,1);assert.equal(closed,2);
 });

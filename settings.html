@@ -194,7 +194,7 @@
   <div class="actions"><button id="copyReport">Скопировать отчёт</button><button id="exportLogs">Экспорт журналов ZIP</button><button id="openLogs">Открыть папку журналов</button></div>
   <p><strong>Если отправляешь файлы отдельно:</strong></p>
   <ul>
-    <li>Каст, модель, микрофон: <code>log.txt</code>, <code>log.previous.txt</code> и <code>log.previous2.txt</code> (если есть).</li>
+    <li>Каст, модель, микрофон: <code>log.txt</code> и <code>log.previous.txt</code> (до четырёх предыдущих запусков).</li>
     <li>Запуск Dota или GSI: <code>log.txt</code>, <code>launcher-startup.log</code>.</li>
     <li>Вылет или зависание: <code>log.txt</code>, <code>launcher.log</code>.</li>
     <li>Установка или обновление: <code>installer.log</code>, если есть.</li>
@@ -503,6 +503,13 @@
     const out={};for(const b of /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('#phrases input[data-spell]'))){out[b.dataset.spell]??=[];if(!b.checked)out[b.dataset.spell].push(b.dataset.phrase);}return out;
   }
   let report=null, diagnosticsBusy=false, lastDiagKey='';
+  let voiceRestartRequest=false;
+  const voiceLoading=()=>['starting','grammar','model','microphone','audio'].includes(report?.voicePhase);
+  function updateVoiceButtons(){
+    const busy=voiceRestartRequest||voiceLoading();
+    $('#restartVoice').disabled=$('#resetVoiceCache').disabled=busy;
+    $('#safeGraphics').disabled=voiceRestartRequest||report?.diagnosticInput===true;
+  }
   async function refreshDiagnostics(force=false){
     if(diagnosticsBusy)return;diagnosticsBusy=true;
     try{
@@ -523,7 +530,7 @@
       if(d.configInvalid)rows.push({title:'config.json не прочитан',detail:'Используются настройки по умолчанию. '+(d.configBackup?'Резервная копия: config.json.broken. ':'Резервная копия недоступна. ')+'Проверь настройки перед сохранением.',status:'bad'});
       rows.push({title:!d.dotaFound?'Dota 2 не найдена':!d.gsiInstalled?'Файл GSI не установлен':!d.gsiConfigMatches?'Файл GSI не соответствует настройкам':!d.itemsConfigured?'В GSI отсутствует инвентарь':'Dota 2 найдена, файл установлен',detail:(local.gsiPath||'Укажи папку Dota 2.')+(d.repairFailed?' Последнее восстановление не удалось; открой журнал.':''),status:d.dotaFound&&d.gsiInstalled&&d.gsiConfigMatches&&d.itemsConfigured?'good':'bad',action:d.dotaFound?'Проверить GSI':'Указать папку',target:d.dotaFound?'#repairGsi':'#pickDota'});
       $('#safeGraphics').textContent=d.diagnosticInput?'Графика: диагностический режим':d.safeGraphics?'Вернуть аппаратное ускорение':'Безопасный режим графики';
-      $('#safeGraphics').disabled=d.diagnosticInput===true;
+      updateVoiceButtons();
       $('#diagnosticMode').textContent=d.diagnosticInput?'Выключить диагностический режим':'Включить диагностический режим';
       if(d.inputRights?.dotaElevated===true&&d.inputRights?.appElevated===false)rows.unshift({title:'Несовпадение прав запуска',detail:'Dota с повышенными правами, Voice Invoker без них. Полностью закрой Steam и Dota и запусти обычным способом. Не отключай защиту Windows.',status:'bad'});
       else if(d.inputRights?.dotaElevated===false&&d.inputRights?.appElevated===false)rows.push({title:'Права запуска',detail:'Оба процесса без повышения прав (последняя проверка активной Dota).',status:'good'});
@@ -536,7 +543,7 @@
       if(d.running===true)rows.push({title:'Оконный режим Dota без рамки',detail:d.windowedLaunch===true?'Параметры -windowed и -noborder присутствуют. Фактический режим окна проверь в настройках видео Dota.':d.windowedLaunch===false?'Нет полного набора параметров или есть -fullscreen. Если оверлей не виден, выбери окно без рамки в Dota или перезапусти игру.':'Параметры процесса недоступны. Если оверлей не виден, выбери окно без рамки в настройках видео Dota.',status:d.windowedLaunch===true?'good':'wait',...(d.windowedLaunch!==true?{action:'Перезапустить Dota',target:'#restartDota'}:{})});
       rows.push({title:fresh?(d.hero==='npc_dota_hero_invoker'?'Данные Dota получены — Invoker':d.hero?'Данные идут, но герой не Invoker':'Данные идут, герой не выбран'):d.running===false?'Dota не запущена':d.gsiRejected?'GSI: неверный токен':d.gsiAgeMs===null?(d.running===null?'Статус Dota неизвестен, данных нет':'Dota запущена, но данных нет'):'GSI: данные устарели',detail:fresh?(d.hero==='npc_dota_hero_invoker'?(d.alive?'Герой жив. '+(d.selected===false?'Инвокер не выделен. ':d.selected===true?'Инвокер выделен. ':'Выделение не сообщается GSI. ')+'Слоты: '+(d.slots||[]).join(', '):'Герой мёртв, каст блокируется.'):d.hero?'Сейчас: '+d.hero.replace('npc_dota_hero_','')+'. Каст блокируется.':'Герой появится в тренировочном режиме или матче.'):d.running===false?'Проверка продолжится после запуска игры.':d.gsiRejected?'Восстанови GSI и перезапусти Dota.':d.running===null?'Статус игры неизвестен. Проверь запуск и GSI.':'Проверь GSI, перезапусти игру после установки файла и войди в тренировочный режим. Без свежего GSI голосовые нажатия остановлены; ручное управление доступно.',status:fresh?(d.hero==='npc_dota_hero_invoker'&&d.alive?'good':'wait'):d.running===false||d.running===null||d.gsiAgeMs!==null?'wait':'bad',action:fresh?'Обновить статус':d.running===false?'Запустить Dota':'Исправить GSI и перезапустить Dota',target:fresh?'#refreshReport':'#restartDota'});
       rows.push({title:d.bindingMatches===true?'Клавиши и режим каста совпадают с Dota':d.bindingMatches===false?'Клавиши Dota требуют проверки':'Клавиши и режим каста',detail:'Сферы '+[keys.quas,keys.wex,keys.exort].join(' ')+', Invoke '+(keys.invoke||'—')+', способности '+[keys.slot1,keys.slot2].join(' ')+', голос '+(local.voiceChatKey||'—')+'. '+(d.bindingsChanged?(d.bindingNotice||'Бинды изменились; проверь настройки.'):d.bindingMatches===true?'Совпадение проверено.':'Считай бинды, проверь и сохрани настройки.')+(d.bindingWatching?' Отслеживание файла активно.':' Отслеживание файла не подключено.')+(d.bindingsIssue?' Причина: '+({'steam-not-found':'Steam не найден','account-unknown':'не удалось однозначно определить аккаунт','bindings-unreadable':'файл клавиш недоступен','process-unavailable':'проверка процесса недоступна'}[d.bindingsIssue]||'проверка недоступна')+'.':'')+((local.bindingWarnings||[]).length?' '+local.bindingWarnings.join('; '):'')+' Предметы: '+['item1','item2','item3','item4','item5','item6','neutral','teleport'].map(k=>keys[k]||'—').join(' '),status:d.bindingMatches===true&&!d.bindingWarningsCount&&!d.bindingsChanged?'good':'wait',action:'Импортировать',target:'#importBinds'});
-      rows.push({title:d.voiceReady?'Распознавание речи готово':'Распознавание речи не готово',detail:local.voiceMessage||'Ожидание модели и микрофона.',status:d.voiceReady?'good':d.voiceFailed||!d.modelAvailable?'bad':'wait',...(!d.voiceReady?{action:'Перезапустить распознавание',target:'#restartVoice'}:{})});
+      rows.push({title:d.voiceReady?'Распознавание речи готово':'Распознавание речи не готово',detail:local.voiceMessage||'Ожидание модели и микрофона.',status:d.voiceReady?'good':d.voiceFailed||!d.modelAvailable?'bad':'wait',...(!d.voiceReady&&!voiceLoading()?{action:'Перезапустить распознавание',target:'#restartVoice'}:{})});
       rows.push({title:d.testOnly?'Тестовый режим без игровых нажатий':d.hookReady&&d.enabled&&d.inputReady?'Клавиши перехватываются':d.hookReady&&d.enabled?'Ручные клавиши доступны':d.hookReady?'Голосовой каст выключен':'Нативный хук не готов',detail:d.testOnly?'Игровые действия отключены.':d.hookReady?(d.enabled&&!d.inputReady?'Ожидание свежего GSI или готовности голоса; ручное управление не блокируется.':toggleKey+' — переключить активность.'):(d.hookFailed?'Поток хука завершился с ошибкой. ':'Хук ещё не готов. ')+(local.hookError?local.hookError+' ':'')+'Проверь журнал запуска и блокировку антивирусом.',status:d.hookReady?(d.enabled||d.testOnly?'good':'wait'):'bad'});
       if(d.chatOpen&&!d.testOnly)rows.push({title:'Хук считает чат открытым',detail:'Если чат уже закрыт, нажми Esc в Dota или выключи и включи голосовой каст ('+toggleKey+').',status:'wait'});
       if(d.lastCastStatus==='failed'||d.lastCastStatus==='refused')rows.push({title:'Последний голосовой каст не выполнен',detail:({'focus':'Dota потеряла фокус','chat':'Чат Dota открыт','busy':'Предыдущий ввод ещё не завершён','disabled':'Голосовой каст выключен','voice-not-ready':'Голосовой движок не готов','input-not-ready':'Голос или GSI не готовы','invoke-unconfirmed':'Invoke не подтверждён: проверь выделение героя, клавиши и перезарядку','game-state':'Отказ по состоянию игры: например, перезарядка, смерть, пустой слот','input-error':'Ошибка ввода; проверь журнал'}[d.lastCastReason]||'См. журнал')+'. Это не всегда ошибка программы.',status:'wait'});
@@ -571,8 +578,16 @@
   $('#pickDota').onclick=()=>repairDiagnostic(true);
   $('#restartDota').onclick=()=>repairDiagnostic(false,true);
   async function restartVoiceAction(options={}){
-    const buttons=[$('#restartVoice'),$('#resetVoiceCache'),...(report?.diagnosticInput?[]:[$('#safeGraphics')])];if(buttons.some(b=>b.disabled))return;buttons.forEach(b=>b.disabled=true);
-    try{const response=await fetch('/restart-voice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(options)});if(!response.ok)throw Error('HTTP '+response.status);status('Распознавание перезапускается','ok');}catch(e){status(e.message,'bad');}finally{buttons.forEach(b=>b.disabled=false);}
+    if(voiceRestartRequest||(!('safeGraphics' in options)&&voiceLoading()))return;
+    voiceRestartRequest=true;
+    updateVoiceButtons();
+    try{
+      const response=await fetch('/restart-voice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(options)});
+      if(!response.ok)throw Error('HTTP '+response.status);
+      status('Распознавание перезапускается','ok');
+      await refreshDiagnostics();
+    }catch(e){status(e.message,'bad');}
+    finally{voiceRestartRequest=false;updateVoiceButtons();}
   }
   $('#restartVoice').onclick=()=>restartVoiceAction();
   $('#resetVoiceCache').onclick=()=>restartVoiceAction({resetCache:true});
