@@ -27,7 +27,7 @@ function harness(withGsi = false, realPlan = false) {
     phraseToSpell:{a:SPELLS[0].id,b:SPELLS[1].id,c:ITEM_SLOTS[0].id},
     plan:()=>({action:ACTION.INVOKE}),
     toHook:(message,spell,encoded)=>{requests.push({spell,...decodeCast(encoded)});return true;},
-    log(){}, broadcast:m=>events.push(m),
+    log(){}, logProblem(){}, broadcast:m=>events.push(m),
     overlayWindow:null,
     screen:{getPrimaryDisplay:()=>({bounds:{width:100,height:100}}),getCursorScreenPoint:()=>({x:0,y:0})},
     Date:{now:()=>now},

@@ -215,31 +215,64 @@
   const sentAt = {};
   const preroll = [];                   // ~0.25 сек звука до начала прослушивания
 
-  async function voiceStatus(ready, message, phase=ready?'ready':'error') {
+  const voiceAttempt = Number(new URLSearchParams(location.search).get('attempt'));
+  let voiceStage = 'starting';
+  function errorDetails(error) {
+    return {
+      message: String(error?.message || error),
+      name: error?.name, code: error?.code, stack: error?.stack,
+      stage: error?.stage, rawValue: error?.rawValue,
+      filename: error?.filename, line: error?.line, column: error?.column,
+    };
+  }
+  async function voiceStatus(ready, message, phase=ready?'ready':'error', error=null) {
+    const report = { ready, message, phase, attempt: voiceAttempt, stage: voiceStage, error: error && errorDetails(error) };
     try {
-      await fetch('/voice-status', { method: 'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ ready, message, phase }) });
-    } catch (e) {}
+      const response = await fetch('/voice-status', { method: 'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(report) });
+      if (!response.ok) throw Error('HTTP '+response.status);
+    } catch (e) {
+      console.error('Voice status delivery:', JSON.stringify(report), e);
+    }
   }
 
   function deadline(promise,ms,label,onLate=(_value)=>{}){
     return new Promise((resolve,reject)=>{
       let expired=false;
-      const timer=setTimeout(()=>{expired=true;reject(Error(label+': тайм-аут'));},ms);
+      const timer=setTimeout(()=>{expired=true;reject(Object.assign(Error(label+': тайм-аут'),{code:'TIMEOUT'}));},ms);
       Promise.resolve(promise).then(value=>{if(expired){onLate(value);return;}clearTimeout(timer);resolve(value);},error=>{clearTimeout(timer);if(!expired)reject(error);});
     });
   }
   async function stage(phase,message){
+    voiceStage=phase;
     setStatus('🎤 '+message);
     await voiceStatus(false,message,phase);
   }
   function loadVosk(url){
     return new Promise((resolve,reject)=>{
       const instance=new Vosk.Model(url);
-      const timeout=setTimeout(()=>fail(Error('Vosk: тайм-аут загрузки WASM или модели')),60000);
+      // The pinned browser bundle does not forward native Worker error events.
+      const worker=/** @type {Worker} */(Reflect.get(instance,'worker'));
+      const timeout=setTimeout(()=>fail(Object.assign(Error('Vosk: тайм-аут загрузки WASM или модели'),{code:'TIMEOUT'})),60000);
       let finished=false;
-      function fail(error){if(finished)return;finished=true;clearTimeout(timeout);try{instance.terminate();}catch{}reject(error);}
-      instance.on('error',message=>{const error=Error('Vosk: '+(('error' in message&&message.error)||'ошибка worker'));if(finished){stopCapture(error.message);return;}fail(error);});
-      instance.on('load',message=>{if(finished)return;if(!('result' in message)||!message.result)return fail(Error('Vosk не загрузил модель'));finished=true;clearTimeout(timeout);resolve(instance);});
+      function fail(error){
+        if(finished){if(instance.ready)stopCapture(error.message,error,'worker');return;}
+        finished=true;
+        clearTimeout(timeout);
+        reject(error);
+        worker.terminate();
+      }
+      worker.addEventListener('error',event=>fail(Object.assign(Error(event.message || 'Ошибка Web Worker'),{
+        code:'VOSK_WORKER_ERROR', filename:event.filename, line:event.lineno, column:event.colno,
+        stack:event.error?.stack,
+      })));
+      worker.addEventListener('messageerror',()=>fail(Object.assign(Error('Не удалось прочитать сообщение Web Worker'),{code:'VOSK_MESSAGE_ERROR'})));
+      instance.on('error',message=>{
+        if(!('error' in message))return;
+        const details=Reflect.get(message,'diagnostics');
+        fail(Object.assign(Error('Vosk: '+(message.error||'ошибка worker')),details,
+          {code:details?.code??'VOSK_WORKER_ERROR'}));
+      });
+      instance.on('load',message=>{if(finished)return;if(!('result' in message)||!message.result)return fail(Object.assign(Error('Vosk не загрузил модель'),{code:'VOSK_LOAD_FAILED'}));finished=true;clearTimeout(timeout);resolve(instance);});
     });
   }
   let audioWatch=null,lastAudioAt=0;
@@ -249,7 +282,7 @@
     let wanted = '';
     try {
       wanted = (await (await fetch('/mic')).json()).microphone || '';
-    } catch (e) {}
+    } catch (e) { console.warn('Voice: microphone settings:',JSON.stringify(errorDetails(e))); }
     if (wanted) {
       const devices = await navigator.mediaDevices.enumerateDevices();
       const dev = devices.find((d) => d.kind === 'audioinput' && d.label === wanted);
@@ -257,7 +290,7 @@
         try {
           const stream = await navigator.mediaDevices.getUserMedia({ audio: { ...audio, deviceId: { exact: dev.deviceId } } });
           return { stream, micNote: `Микрофон: ${wanted}` };
-        } catch (e) {}
+        } catch (e) { console.warn('Voice: configured microphone fallback:',JSON.stringify(errorDetails(e))); }
       }
     }
     const stream = await navigator.mediaDevices.getUserMedia({ audio });
@@ -275,22 +308,28 @@
     preroll.length=0;prerollSamples=0;resetUtterance();
     try{old?.remove();}catch{}
   }
-  function stopCapture(message){
+  function stopCapture(message,error=null,failedStage=voiceStage){
+    if(message){
+      voiceStage=failedStage;
+      setStatus('🎤 '+message,true);
+      void voiceStatus(false,message,'error',error || Error(message));
+    }
     captureReady=false;clearInterval(audioWatch);audioWatch=null;abortRecognition();
     captureStream?.getTracks().forEach(t=>t.stop());
     try{captureSource?.disconnect();captureNode?.disconnect();}catch{}
     captureStream=captureSource=captureNode=null;
     if(audioCtx&&audioCtx.state!=='closed')audioCtx.close().catch(()=>{});
     $('level').style.width='0';
-    if(message){setStatus('🎤 '+message,true);void voiceStatus(false,message);}
   }
   window.addEventListener('pagehide',()=>{stopCapture('');try{model?.terminate();}catch{}});
-  window.addEventListener('error',e=>{if(VOICE)console.error('Voice renderer:',e.message);});
-  window.addEventListener('unhandledrejection',e=>{if(VOICE)console.error('Voice promise:',String(e.reason));});
+  window.addEventListener('error',e=>{if(VOICE)console.error('Voice renderer:',JSON.stringify({...errorDetails(e.error || e.message),filename:e.filename,line:e.lineno,column:e.colno}));});
+  window.addEventListener('unhandledrejection',e=>{if(VOICE)console.error('Voice promise:',JSON.stringify(errorDetails(e.reason)));});
   async function initVoice() {
     try {
       await stage('grammar','Чтение локального словаря…');
-      grammar = await (await fetch('/grammar',{signal:AbortSignal.timeout(10000)})).json();
+      const response = await fetch('/grammar',{signal:AbortSignal.timeout(10000)});
+      if(!response.ok)throw Object.assign(Error('HTTP '+response.status),{code:response.status});
+      grammar = await response.json();
       // Длинные фразы первыми, чтобы «и эм пи» не разбиралась по частям
       grammar.sort((a, b) => b.split(' ').length - a.split(' ').length);
       parse = createPhraseParser(grammar);
@@ -299,7 +338,7 @@
       await stage('microphone','Подключение микрофона…');
       const { stream, micNote } = await deadline(openMic(),15000,'Микрофон',value=>value.stream.getTracks().forEach(t=>t.stop()));
       captureStream=stream;
-      for(const track of stream.getAudioTracks())track.addEventListener('ended',()=>stopCapture('Микрофон отключён. Проверь устройство и перезапусти приложение.'),{once:true});
+      for(const track of stream.getAudioTracks())track.addEventListener('ended',()=>stopCapture('Микрофон отключён. Проверь устройство и перезапусти приложение.',{code:'MIC_TRACK_ENDED',message:'MediaStreamTrack ended'},'microphone'),{once:true});
       await stage('audio','Ожидание аудиоданных…');
       audioCtx = new AudioContext();
       const src = captureSource=audioCtx.createMediaStreamSource(stream);
@@ -334,7 +373,7 @@
         proc.port.onmessage = (e) => capture(e.data);
       } catch (err) {
         captureMode = 'ScriptProcessor / 2048 (fallback)';
-        console.warn('AudioWorklet unavailable:', err);
+        console.warn('Voice: AudioWorklet fallback:',JSON.stringify(errorDetails(err)));
         proc = audioCtx.createScriptProcessor(2048, 1, 1);
         proc.onaudioprocess = (e) => capture(new Float32Array(e.inputBuffer.getChannelData(0)));
       }
@@ -344,13 +383,13 @@
       captureReady=true;
       await deadline(audioCtx.resume(),10000,'AudioContext');
       await deadline(audioStarted,10000,'Нет аудиосэмплов');
-      audioWatch=setInterval(()=>{if(captureReady&&performance.now()-lastAudioAt>10000)stopCapture('Микрофон перестал передавать звук. Перезапусти распознавание.');},2000);
+      audioWatch=setInterval(()=>{if(captureReady&&performance.now()-lastAudioAt>10000)stopCapture('Микрофон перестал передавать звук. Перезапусти распознавание.',{code:'AUDIO_STALLED',message:'Нет аудиоданных более 10 секунд'},'audio');},2000);
       setStatus('🎤 Голосовой каст готов');
       setTimeout(() => setStatus(''), 3000);
       voiceStatus(true, 'модель и микрофон готовы. ' + micNote + '; ' + captureMode + '; ' + audioCtx.sampleRate + ' Hz');
       if (wantListening) startListening();
     } catch (e) {
-      stopCapture('Голос не работает: '+(e.message||e));
+      stopCapture('Голос не работает: '+(e.message||e),e);
     }
   }
 
@@ -443,7 +482,10 @@
     // Быстрое повторное нажатие: предыдущее высказывание закрываем сразу
     if (flushTimer) endUtterance();
     resetUtterance();
-    try{rec = new model.KaldiRecognizer(audioCtx.sampleRate, JSON.stringify([...recognitionGrammar(grammar), '[unk]']));attach(rec);rec.addEventListener('error',()=>stopCapture('Vosk: ошибка создания или работы распознавателя'));}catch(e){stopCapture('Vosk: '+e.message);return;}
+    try{rec = new model.KaldiRecognizer(audioCtx.sampleRate, JSON.stringify([...recognitionGrammar(grammar), '[unk]']));attach(rec);rec.addEventListener('error',event=>{
+      const message=Reflect.get(event,'detail')?.error || 'ошибка создания или работы распознавателя';
+      stopCapture('Vosk: '+message,{code:'VOSK_RECOGNIZER_ERROR',message},'recognizer');
+    });}catch(e){stopCapture('Vosk: '+e.message,e,'recognizer');return;}
     for (const buf of preroll) feed(buf);
     preroll.length = 0;
     prerollSamples = 0;

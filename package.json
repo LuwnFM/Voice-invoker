@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "koffi": "^2.9.0",
-    "vosk-browser": "^0.0.8"
+    "vosk-browser": "0.0.8"
   },
   "devDependencies": {
     "electron": "45.5.0"

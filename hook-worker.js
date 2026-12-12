@@ -17,6 +17,8 @@ const path=require('node:path');
 const {readBindingUpdate}=require('./binding-sync');
 const user32 = koffi.load('user32.dll');
 const kernel32 = koffi.load('kernel32.dll');
+const GetLastError = kernel32.func('uint32 __stdcall GetLastError(void)');
+const SetLastError = kernel32.func('void __stdcall SetLastError(uint32 code)');
 
 const KBDLLHOOKSTRUCT = koffi.struct('KBDLLHOOKSTRUCT', {
   vkCode: 'uint32',
@@ -126,17 +128,25 @@ function mouseButtonInput(vk, up) {
   if (vk === VK_MBUTTON) return mouseInput(up ? MOUSEEVENTF_MIDDLEUP : MOUSEEVENTF_MIDDLEDOWN);
   return mouseInput(up ? MOUSEEVENTF_XUP : MOUSEEVENTF_XDOWN, vk === VK_XBUTTON1 ? 1 : 2);
 }
+let sendInputError = null;
+function sendInput(send, inputs, size) {
+  SetLastError(0);
+  const accepted = send(inputs.length, inputs, size);
+  sendInputError = accepted === 0 ? GetLastError() : null;
+  return accepted;
+}
+
 const pressKey = (vk) =>
   isMouseVk(vk)
-    ? SendMouseInput(2, [mouseButtonInput(vk, false), mouseButtonInput(vk, true)], koffi.sizeof(MOUSE_INPUT))
-    : SendKeyInput(2, [keyInput(vk, false), keyInput(vk, true)], koffi.sizeof(KEY_INPUT));
+    ? sendInput(SendMouseInput, [mouseButtonInput(vk, false), mouseButtonInput(vk, true)], koffi.sizeof(MOUSE_INPUT))
+    : sendInput(SendKeyInput, [keyInput(vk, false), keyInput(vk, true)], koffi.sizeof(KEY_INPUT));
 // Только нажать или только отпустить (Alt для каста на себя)
 const keyEdge = (vk, up) =>
   isMouseVk(vk)
-    ? SendMouseInput(1, [mouseButtonInput(vk, up)], koffi.sizeof(MOUSE_INPUT))
-    : SendKeyInput(1, [keyInput(vk, up)], koffi.sizeof(KEY_INPUT));
+    ? sendInput(SendMouseInput, [mouseButtonInput(vk, up)], koffi.sizeof(MOUSE_INPUT))
+    : sendInput(SendKeyInput, [keyInput(vk, up)], koffi.sizeof(KEY_INPUT));
 const leftClick = () =>
-  SendMouseInput(2, [mouseInput(MOUSEEVENTF_LEFTDOWN), mouseInput(MOUSEEVENTF_LEFTUP)], koffi.sizeof(MOUSE_INPUT));
+  sendInput(SendMouseInput, [mouseInput(MOUSEEVENTF_LEFTDOWN), mouseInput(MOUSEEVENTF_LEFTUP)], koffi.sizeof(MOUSE_INPUT));
 
 const threadId = GetCurrentThreadId();
 const titleBuf = Buffer.alloc(512);
@@ -190,14 +200,14 @@ const heldTaps=new Set();
 const clickGuard=createClickGuard();
 let clicked=false;
 
-function finishSequence(ok, reason = '') {
+function finishSequence(ok, reason = '', errorCode = null, input = null) {
   if (seqTimer) { KillTimer(null, seqTimer); seqTimer = 0; }
   for(const vk of heldTaps){const released=keyEdge(vk,true);if(config.debugSteps)parentPort.postMessage({type:'log',text:'Cleanup key-up: '+vk+' '+released+'/1'});}heldTaps.clear();
   if (altHeld) { keyEdge(0xa4, true); altHeld = false; }
   const done = request;
   seq = null;
   request = null;
-  if (done) parentPort.postMessage({ type: 'cast-complete', id: done.id, ok, reason, profile: done.profile, clicked, selectionRisk:clickGuard.interrupted, elapsedMs: Number(process.hrtime.bigint() - done.started) / 1e6 });
+  if (done) parentPort.postMessage({ type: 'cast-complete', id: done.id, ok, reason, errorCode, input, profile: done.profile, clicked, selectionRisk:clickGuard.interrupted, elapsedMs: Number(process.hrtime.bigint() - done.started) / 1e6 });
 }
 
 function runSequence() {
@@ -208,8 +218,9 @@ function runSequence() {
     const step = seq[seqIdx];
     if (step.wait > 0 && !step.waited) {
       step.waited = true;
+      SetLastError(0);
       seqTimer = SetTimer(null, 0, step.wait, null);
-      if (!seqTimer) finishSequence(false, 'SetTimer failed');
+      if (!seqTimer) finishSequence(false, 'SetTimer failed', 'SET_TIMER_FAILED', { step: seqIdx, waitMs: step.wait, timerId: Number(seqTimer), win32Error: GetLastError() });
       return;
     }
     if (config.debugSteps) parentPort.postMessage({ type: 'step', step: step.type === 'click' ? 'click' : step.vk, edge: step.type, elapsedMs: Number(process.hrtime.bigint() - request.started) / 1e6 });
@@ -229,10 +240,13 @@ function runSequence() {
     const expected=step.type==='key'||step.type==='click'?2:1;
     if(config.debugSteps)parentPort.postMessage({type:'log',text:'SendInput '+step.type+' vk='+String(step.vk??'click')+' scan='+String(step.vk&&!isMouseVk(step.vk)?MapVirtualKeyW(step.vk,0):0)+' foregroundScan='+String(step.vk&&!isMouseVk(step.vk)&&gameLayout?MapVirtualKeyExW(step.vk,0,gameLayout):0)+' accepted='+count+'/'+expected});
     if (count !== expected) {
+      const win32Error=sendInputError;
       // A partial down/up pair must not leave a key held.
       if (count === 1 && step.type === 'key') keyEdge(step.vk, true);
       if (count === 1 && step.type === 'click') SendMouseInput(1, [mouseInput(MOUSEEVENTF_LEFTUP)], koffi.sizeof(MOUSE_INPUT));
-      return finishSequence(false, 'SendInput failed');
+      return finishSequence(false, 'SendInput failed', 'SEND_INPUT_FAILED', {
+        step: seqIdx, edge: step.type, virtualKey: step.vk, accepted: count, expected, win32Error,
+      });
     }
     seqIdx++;
     if(seq[seqIdx]?.type==='click')clickGuard.arm();
@@ -301,16 +315,24 @@ function mouseProc(nCode, wParam, lParam) {
 let callback, mouseCallback, hook, mouseHook;
 try {
   callback = koffi.register(proc, koffi.pointer(HookProc));
-  hook = SetWindowsHookExW(WH_KEYBOARD_LL, callback, GetModuleHandleW(null), 0);
-  if (!hook) throw new Error('Не удалось установить хук клавиатуры');
+  const moduleHandle = GetModuleHandleW(null);
+  hook = SetWindowsHookExW(WH_KEYBOARD_LL, callback, moduleHandle, 0);
+  if (!hook) {
+    const code = GetLastError();
+    const message = 'SetWindowsHookExW(WH_KEYBOARD_LL): не удалось установить хук клавиатуры';
+    parentPort.postMessage({type:'input-error',stage:'install-keyboard-hook',code,message});
+    throw Error(message+' (Win32 '+code+')');
+  }
   mouseCallback = koffi.register(mouseProc, koffi.pointer(HookProc));
-  mouseHook = SetWindowsHookExW(WH_MOUSE_LL, mouseCallback, GetModuleHandleW(null), 0);
-  if (!mouseHook) parentPort.postMessage({ type: 'log', text: 'Не удалось установить хук мыши — кнопки мыши работать не будут' });
+  mouseHook = SetWindowsHookExW(WH_MOUSE_LL, mouseCallback, moduleHandle, 0);
+  if (!mouseHook) parentPort.postMessage({type:'input-error',stage:'install-mouse-hook',code:GetLastError(),
+    message:'SetWindowsHookExW(WH_MOUSE_LL): не удалось установить хук мыши'});
   if(config.debugSteps)parentPort.postMessage({type:'log',text:'Input: hold='+String(config.inputHoldMs||0)+' ms; app elevated='+String(elevation(process.pid))+'; INPUT sizes='+koffi.sizeof(KEY_INPUT)+'/'+koffi.sizeof(MOUSE_INPUT)});
   parentPort.postMessage({ type: 'ready', threadId });
   voice.send('ready');
   const msg = Buffer.alloc(64);
-  while (GetMessageW(msg, null, 0, 0) > 0) {
+  let result;
+  while ((result=GetMessageW(msg, null, 0, 0)) > 0) {
     const type = msg.readUInt32LE(8);
     const wParam = Number(msg.readBigUInt64LE(16));
     const lParam = Number(msg.readBigInt64LE(24));
@@ -336,6 +358,11 @@ try {
       finishSequence(false, e.message);
       parentPort.postMessage({ type: 'log', text: 'Ошибка потока хука: ' + e.stack });
     }
+  }
+  if(result===-1){
+    const code=GetLastError();
+    parentPort.postMessage({type:'input-error',stage:'message-loop',code,message:'GetMessageW returned -1'});
+    throw Error('GetMessageW returned -1 (Win32 '+code+')');
   }
 } finally {
   try { finishSequence(false, 'Application quit'); }

@@ -1,3 +1,4 @@
+const {reportError}=require('./error-details');
 // Shared setup for the launcher, repair action and uninstaller. No PowerShell.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {spawn}=require('node:child_process');
@@ -74,32 +75,43 @@ function storedFolder(root){
 }
 async function setupDota(root,{folder=null,launch=false,restart=false,settings=null,dataDir=dataDirectory()}={}){
  if(restart&&process.env.VI_LIFECYCLE_DIR)throw Error('Restart disabled in lifecycle tests');
- const steam=steamRoot();
- const ids=listProcesses('dota2.exe');
- const exe=ids.length===1?processPath(ids[0]):null;
- const dota=folder||discoverDota(steam,exe)||storedFolder(root);
- if(!validDota(dota))throw Error('DOTA_NOT_FOUND');
- if((launch||restart)&&!steam)throw Error('RESTART_STEAM_MISSING');
- if(!settings){try{settings=readJson(path.join(dataDir,'config.json'));}catch(e){if(e.code!=='ENOENT')throw e;settings=readJson(path.join(root,'config.json'));}}
- const result=installIntegration(root,dota,settings,dataDir);
- if((restart||(launch&&!ids.length))&&!process.env.VI_LIFECYCLE_DIR){
-  const status=reconcileLaunchOptions(steam,dataDir);
-  console.log('Steam launch options:',status);
- }
- if(restart)await closeDota(path.join(dota,'game','bin','win64','dota2.exe'));
- if((launch||restart)&&!process.env.VI_LIFECYCLE_DIR){
-  const remaining=listProcesses('dota2.exe');
-  if(restart&&remaining.length)throw Error('RESTART_GAME_STILL_RUNNING');
-  if(remaining.length)result.alreadyRunning=true;
-  if(!remaining.length){
-   await new Promise((resolve,reject)=>{
-    const child=spawn(path.join(steam,'steam.exe'),[...DOTA_LAUNCH_ARGS],{detached:true,windowsHide:true,stdio:'ignore'});
-    child.once('error',reject);child.once('spawn',()=>{child.unref();resolve(undefined);});
-   });
-   result.launchRequested=true;
+ let stage='discover-dota';
+ try {
+  const steam=steamRoot();
+  const ids=listProcesses('dota2.exe');
+  const exe=ids.length===1?processPath(ids[0]):null;
+  const dota=folder||discoverDota(steam,exe)||storedFolder(root);
+  if(!validDota(dota))throw Error('DOTA_NOT_FOUND');
+  if((launch||restart)&&!steam)throw Error('RESTART_STEAM_MISSING');
+  if(!settings){try{settings=readJson(path.join(dataDir,'config.json'));}catch(e){if(e.code!=='ENOENT')throw e;settings=readJson(path.join(root,'config.json'));}}
+  stage='install-config';
+  const result=installIntegration(root,dota,settings,dataDir);
+  if((restart||(launch&&!ids.length))&&!process.env.VI_LIFECYCLE_DIR){
+   stage='steam-options';
+   const status=reconcileLaunchOptions(steam,dataDir);
+   console.log('Steam launch options:',status);
   }
+  if(restart){
+   stage='close-dota';
+   await closeDota(path.join(dota,'game','bin','win64','dota2.exe'));
+  }
+  if((launch||restart)&&!process.env.VI_LIFECYCLE_DIR){
+   stage='launch-dota';
+   const remaining=listProcesses('dota2.exe');
+   if(restart&&remaining.length)throw Error('RESTART_GAME_STILL_RUNNING');
+   if(remaining.length)result.alreadyRunning=true;
+   if(!remaining.length){
+    await new Promise((resolve,reject)=>{
+     const child=spawn(path.join(steam,'steam.exe'),[...DOTA_LAUNCH_ARGS],{detached:true,windowsHide:true,stdio:'ignore'});
+     child.once('error',reject);child.once('spawn',()=>{child.unref();resolve(undefined);});
+    });
+    result.launchRequested=true;
+   }
+  }
+  return result;
+ } catch(error) {
+  throw Object.assign(error,{stage});
  }
- return result;
 }
 if(require.main===module){
  (async()=>{
@@ -109,6 +121,6 @@ if(require.main===module){
   const result=await setupDota(__dirname,{folder,launch:process.argv.includes('--launch')});
   console.log('GSI '+(result.changed?'installed: ':'already current: ')+result.target);
   if(result.alreadyRunning&&process.argv.includes('--offer-restart'))process.exitCode=3;
- })().catch(e=>{console.error(e.message);process.exitCode=1;});
+ })().catch(e=>{reportError('gsi',process.argv.includes('--uninstall')?'uninstall':'setup',e);process.exitCode=1;});
 }
 module.exports={installIntegration,uninstallIntegration,setupDota,targetFor,storedFolder,DOTA_LAUNCH_ARGS};
