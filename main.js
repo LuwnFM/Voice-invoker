@@ -28,7 +28,8 @@ const {holdDuration}=require('./input-compat');
 const {effectiveHotkeys,validateHotkeys,describeHotkeys}=require('./hotkeys');
 const {createRecovery}=require('./recovery');
 const {voskBrowserBundle}=require('./vosk-worker-diagnostics');
-const {errorDetails}=require('./error-details');
+const {errorDetails,reportError}=require('./error-details');
+const {rotateRunLog}=require('./log-rotation');
 const koffi = require('koffi');
 const SPELLS = require('./spells');
 const { ITEM_KEYS, ITEM_SLOTS, readInventory, planItem, validateItemCastModes, namedItemTargets } = require('./items');
@@ -193,12 +194,8 @@ function configurePhrases(useExpanded) {
 
 // Rotate only on process startup. Reloading the voice overlay appends to this log.
 const LOG_FILE = path.join(DATA_DIR, 'log.txt');
-try {
-  const previous=path.join(DATA_DIR,'log.previous.txt');
-  if(fs.existsSync(previous))fs.copyFileSync(previous,path.join(DATA_DIR,'log.previous2.txt'));
-  if (fs.existsSync(LOG_FILE)) fs.copyFileSync(LOG_FILE, previous);
-  fs.writeFileSync(LOG_FILE, '');
-} catch {}
+try {rotateRunLog(DATA_DIR);}
+catch(error){reportError('logs','rotate-run',error);}
 function log(...a) {
   const line = [new Date().toISOString(), ...a].join(' ');
   console.log(line);
@@ -210,6 +207,7 @@ function log(...a) {
 function logProblem(component, stage, error, context={}) {
   log('ERROR', JSON.stringify({...errorDetails(error),component,stage:error?.stage??stage,...context}));
 }
+log('Запуск Voice Invoker',require('./package.json').releaseVersion);
 if(configReadError)logProblem('settings','load',configReadError,{backup:configBackup});
 
 // ---------- Модель распознавания (скачивается один раз, ~45 МБ) ----------

@@ -125,6 +125,11 @@ async function ready(previous=0) {
   const r=await fetch(base+'/restart',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
   assert.equal(r.status,204);
   const second=await ready(first);
+  const history=fs.readFileSync(path.join(dataDir,'log.previous.txt'),'utf8');
+  assert.ok(history.includes(JSON.stringify(errorText)), 'Full restart must archive the previous error');
+  assert.ok(!fs.readFileSync(logFile,'utf8').includes(JSON.stringify(errorText)), 'Current log must belong to the new run');
+  assert.ok(!fs.existsSync(path.join(dataDir,'log.previous2.txt')), 'History uses one archive file');
+
   await waitFor('old main process gone',()=>!pids().includes(first));
   await waitFor('settings reopen after restart',()=>fs.existsSync(path.join(dir,'settings-'+second)));
   assert.ok(!fs.readFileSync(path.join(dataDir,'log.txt'),'utf8').includes('Скачиваю модель Invoker V2'));
