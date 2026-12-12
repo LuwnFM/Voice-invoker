@@ -1,4 +1,4 @@
-const {reportError}=require('./error-details');
+const {reportError,errorLine}=require('./error-details');
 // Shared setup for the launcher, repair action and uninstaller. No PowerShell.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {spawn}=require('node:child_process');
@@ -121,6 +121,18 @@ if(require.main===module){
   const result=await setupDota(__dirname,{folder,launch:process.argv.includes('--launch')});
   console.log('GSI '+(result.changed?'installed: ':'already current: ')+result.target);
   if(result.alreadyRunning&&process.argv.includes('--offer-restart'))process.exitCode=3;
- })().catch(e=>{reportError('gsi',process.argv.includes('--uninstall')?'uninstall':'setup',e);process.exitCode=1;});
+ })().catch(error=>{
+  const uninstall=process.argv.includes('--uninstall');
+  const stage=uninstall?'uninstall':'setup';
+  reportError('gsi',stage,error);
+  if(uninstall){
+   try{
+    const directory=dataDirectory();
+    fs.mkdirSync(directory,{recursive:true});
+    fs.appendFileSync(path.join(directory,'installer.log'),errorLine('gsi',stage,error)+'\n');
+   }catch(logError){reportError('logs','uninstall-append',logError);}
+  }
+  process.exitCode=1;
+ });
 }
 module.exports={installIntegration,uninstallIntegration,setupDota,targetFor,storedFolder,DOTA_LAUNCH_ARGS};

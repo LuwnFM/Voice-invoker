@@ -21,15 +21,30 @@ SetCompressor /SOLID lzma
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "Russian"
+!macro InstallerFailure STAGE RESULT
+  CreateDirectory "$APPDATA\VoiceInvoker"
+  ClearErrors
+  FileOpen $8 "$APPDATA\VoiceInvoker\installer.log" a
+  ${IfNot} ${Errors}
+    FileSeek $8 0 END
+    FileWrite $8 "Voice Invoker ${VERSION} ERROR stage=${STAGE} result=${RESULT}$\r$\n"
+    FileClose $8
+  ${EndIf}
+!macroend
 Function LaunchVoiceInvoker
   SetOutPath "$INSTDIR"
+  ClearErrors
   ExecShell "open" "$INSTDIR\VoiceInvoker-Launcher.exe"
+  ${If} ${Errors}
+    !insertmacro InstallerFailure launch-installer-shell NSIS_EXEC_SHELL_FAILED
+  ${EndIf}
 FunctionEnd
 !macro RequireClosed HELPER
   nsExec::ExecToStack /TIMEOUT=15000 '"${HELPER}" --check-closed'
   Pop $0
   Pop $1
   ${If} $0 != "0"
+    !insertmacro InstallerFailure check-closed $0
     MessageBox MB_ICONEXCLAMATION "Закрой Voice Invoker через системный трей перед продолжением." /SD IDOK
     SetErrorLevel 1
     Abort
@@ -40,6 +55,7 @@ FunctionEnd
   Pop $0
   Pop $1
   ${If} $0 != "0"
+    !insertmacro InstallerFailure ${MODE} $0
     MessageBox MB_ICONSTOP "Не удалось выполнить проверку установки. Подробности: %APPDATA%\VoiceInvoker\installer.log. Пользовательские настройки не удалены." /SD IDOK
     SetErrorLevel 1
     Abort
@@ -128,6 +144,7 @@ Section "Uninstall"
   ExecWait '"$INSTDIR\VoiceInvoker.exe" "$INSTDIR\resources\app\gsi-setup.js" --uninstall' $0
   System::Call 'Kernel32::SetEnvironmentVariableW(w "ELECTRON_RUN_AS_NODE", p 0) i.r1'
   ${If} $0 != "0"
+    !insertmacro InstallerFailure uninstall-gsi $0
     MessageBox MB_ICONEXCLAMATION "Could not restore the GSI backup. Nothing removed." /SD IDOK
     SetErrorLevel 1
     Abort

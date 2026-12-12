@@ -201,11 +201,21 @@ function log(...a) {
   console.log(line);
   try {
     fs.appendFileSync(LOG_FILE, line + '\n');
-  } catch (e) { console.error('Не удалось сохранить журнал:', e.code || e.message); }
+  } catch (e) { reportError('logs','append',e); }
 }
 
 function logProblem(component, stage, error, context={}) {
   log('ERROR', JSON.stringify({...errorDetails(error),component,stage:error?.stage??stage,...context}));
+}
+// Polling can hit the same failure repeatedly. Keep its full first record and
+// log any change in the error or the underlying numeric code.
+const lastPollErrors=new Map();
+function logPollProblem(component,stage,error,context={}){
+  const key=component+':'+stage;
+  const details=JSON.stringify({...errorDetails(error),...context});
+  if(lastPollErrors.get(key)===details)return;
+  lastPollErrors.set(key,details);
+  logProblem(component,stage,error,context);
 }
 log('Запуск Voice Invoker',require('./package.json').releaseVersion);
 if(configReadError)logProblem('settings','load',configReadError,{backup:configBackup});
@@ -241,7 +251,15 @@ let hookWorker = null;
 let shutdown = null;
 let exiting = false;
 let voiceReady = false;
-const toHook = (msg, wParam, lParam = 0) => (!shutdown || msg === WM_APP_QUIT) && hookThreadId && PostThreadMessageW(hookThreadId, msg, wParam, lParam);
+const hookLastError=koffi.load('kernel32.dll').func('uint32 __stdcall GetLastError(void)');
+function toHook(msg,wParam,lParam=0){
+  if((shutdown&&msg!==WM_APP_QUIT)||!hookThreadId)return false;
+  const sent=PostThreadMessageW(hookThreadId,msg,wParam,lParam);
+  if(!sent)logPollProblem('input','post-thread-message',{
+    code:hookLastError(),message:'PostThreadMessageW returned 0',
+  },{threadId:hookThreadId,windowsMessage:msg});
+  return sent;
+}
 
 // ---------- Состояние игры из Dota GSI ----------
 let gsi = null; // { at, hero, abilities: { name: {cooldown, can_cast, level} }, slots: [name, name] }
@@ -764,7 +782,7 @@ async function repairGsi(pick=false,restart=false){
       const folder=await choose();if(!folder)return {ok:false,error:'Папка не выбрана'};await run(folder);
     }
     repairFailed=false;setupFailedAtStartup=false;
-    if(restart){void processStatus(true);log('GSI проверен, запуск Dota через Steam запрошен.');}
+    if(restart){void processStatus(true,logPollProblem);log('GSI проверен, запуск Dota через Steam запрошен.');}
     return {ok:true,message:restart?'GSI проверен. Запуск Dota через Steam запрошен; дождись игры и проверь поступление новых пакетов GSI.':'GSI проверен. Если игра была открыта, нажми «Восстановить GSI и перезапустить Dota».'};
   }catch(e){repairFailed=true;logProblem('gsi','repair',e,{restart,pick});return {ok:false,error:e.message.includes('STEAM_OPTIONS_EXIT_REQUIRED')?'Конфликт параметров запуска. Полностью выйди из Steam через меню Steam → Выход (после закрытия игр), затем повтори запуск Dota из Voice Invoker. Параметры будут исправлены с резервной копией.':e.message.startsWith('STEAM_')?'Не удалось безопасно исправить параметры Steam ('+e.message+'). Проверь свойства Dota вручную; другие настройки не изменены.':e.message.includes('RESTART_CLOSE_TIMEOUT')||e.message.includes('RESTART_CLOSE_REFUSED')||e.message.includes('RESTART_GAME_STILL_RUNNING')?'Dota не закрылась. Закрой её вручную и повтори; принудительного завершения нет.':e.message.includes('RESTART_PROCESS_ACCESS_DENIED')?'Windows не предоставила доступ к процессу Dota. Закрой игру вручную; проверь, что Dota и Voice Invoker запущены с одинаковыми правами.':e.message.includes('RESTART_WRONG_PROCESS')||e.message.includes('RESTART_AMBIGUOUS_PROCESS')?'Не удалось однозначно определить процесс Dota. Закрой игру вручную и проверь её папку.':e.message.includes('RESTART_STEAM_MISSING')?'Steam не найден; игра не закрыта.':e.message.includes('INVALID_DOTA_FOLDER')?'В выбранной папке не найдена Dota 2.':e.message.includes('GSI_RECORD_INVALID')?'Повреждена запись установки GSI. Сохрани .dota-install.json для поддержки; исходные файлы не удалены.':e.message.includes('changed externally')?'GSI изменён вне приложения. Исходный файл сохранён; проверь журнал.':['EACCES','EPERM'].includes(e.code)?'Windows отказала в записи файла GSI. Проверь права папки игры; не отключай защиту Windows.':'Не удалось восстановить GSI. Код: '+(e.code||e.message.split('\n')[0]).slice(0,200)+'. Открой журнал.'};}
   finally{repairingGsi=false;restartingDota=false;updateHookReadiness();}
@@ -792,7 +810,7 @@ function applyBindingResult(m){
   if(!bindingInFlight||m.id!==bindingInFlight.id)return;
   clearTimeout(bindingAckTimer);
   const {patch}=bindingInFlight;bindingInFlight=null;
-  if(!m.ok){bindingAlert('Синхронизация не выполнена: '+m.reason);maybeApplyBindings();return;}
+  if(!m.ok){logProblem('bindings','apply-native',m.error||m.reason,{bindingGeneration:m.id});bindingAlert('Синхронизация не выполнена: '+m.reason);maybeApplyBindings();return;}
   Object.assign(config,patch);bindingGeneration=m.id;
   try{
     const out={...userConfig,...patch};saveJsonAtomic(CONFIG_FILE,out);userConfig=out;
@@ -815,38 +833,38 @@ function onBindingRead(bindings){
     const patch=bindingUpdate(bindings,config,userConfig.syncQuickcast!==false);
     if(!bindingInFlight&&!differs(patch.keys,config.keys)&&patch.voiceChatKey===config.voiceChatKey&&!differs(patch.slotCastModes,config.slotCastModes||{})&&!differs(patch.syncedItemCastModes??config.syncedItemCastModes,config.syncedItemCastModes||{})){bindingPending=null;bindingsChanged=false;return;}
     bindingPending=patch;queue.length=0;bindingsChanged=true;bindingNotice='Ожидается завершение текущего каста.';maybeApplyBindings();
-  }catch(e){bindingPending=null;bindingAlert('Бинды не изменены: '+e.message);}
+  }catch(e){bindingPending=null;logProblem('bindings','validate-change',e);bindingAlert('Бинды не изменены: '+e.message);}
 }
 async function watchBindings(force=false){
   if(shutdown||checkingBindings)return;
   checkingBindings=true;
   try{
-    const proc=await processStatus(force);
+    const proc=await processStatus(force,logPollProblem);
     if(shutdown)return;
     // Lifecycle CI uses a private fixture, never a Steam account.
     const file=(process.env.VI_LIFECYCLE_DIR&&process.env.VI_BINDINGS_FILE)||proc.bindingFile||null;
     if(file===watchedBindingFile&&bindingWatcher&&!bindingWatcher.closed){if(force)bindingWatcher.refresh();return;}
     bindingWatcher?.close();bindingWatcher=null;watchedBindingFile=file;lastBindingSignature=null;latestBindings=null;bindingPending=null;
     if(!file)return;
-    bindingWatcher=watchBindingFile(file,onBindingRead,e=>{latestBindings=null;lastBindingSignature=null;bindingPending=null;bindingAlert('Не удалось прочитать бинды Dota: '+e.message+'. При включённой синхронизации неизвестный режим использует только клавишу');});
+    bindingWatcher=watchBindingFile(file,onBindingRead,e=>{logPollProblem('bindings','watch-read',e);latestBindings=null;lastBindingSignature=null;bindingPending=null;bindingAlert('Не удалось прочитать бинды Dota: '+e.message+'. При включённой синхронизации неизвестный режим использует только клавишу');});
   }catch(e){logProblem('bindings','watch',e);bindingAlert('Наблюдение за биндами недоступно: '+e.message);}
   finally{checkingBindings=false;}
 }
 async function diagnostics(force=false) {
   let installed = false, cfgMatches = false, itemsConfigured = false, dotaFound = false, gsiPath = '', tracked=false;
-  const proc = await processStatus(force);
+  const proc = await processStatus(force,logPollProblem);
   try {
     const record = JSON.parse(fs.readFileSync(path.join(__dirname,'.dota-install.json'),'utf8').replace(/^\uFEFF/,''));
     if(typeof record.target==='string'&&path.basename(record.target)==='gamestate_integration_voice_invoke.cfg'){
       const game=path.resolve(path.dirname(record.target),'..','..','..');
       if(fs.existsSync(path.join(game,'bin','win64','dota2.exe'))){gsiPath=record.target;dotaFound=true;tracked=true;}
     }
-  } catch {}
+  } catch (e) {if(e.code!=='ENOENT')logPollProblem('gsi','read-install-record',e);}
   if(proc.dotaPath){dotaFound=true;gsiPath=path.join(proc.dotaPath,'game','dota','cfg','gamestate_integration','gamestate_integration_voice_invoke.cfg');}
   try {
     installed=!!gsiPath&&fs.existsSync(gsiPath);
     if(installed){const raw=fs.readFileSync(gsiPath,'utf8');cfgMatches=raw.includes('http://127.0.0.1:'+config.port+'/gsi')&&raw.includes('"'+config.authToken+'"');itemsConfigured=/"items"\s*"1"/.test(raw);}
-  }catch{}
+  }catch(e){logPollProblem('gsi','read-config',e);}
   const binds=watchedBindingFile?latestBindings:proc.bindings;
   const required=['quas','wex','exort','invoke','slot1','slot2'];
   const bindingMatches=binds ? required.every(k=>!!binds.keys[k]) && Object.entries(binds.keys).every(([key,value])=>(key==='voice'?config.voiceChatKey:config.keys[key])===value) && Object.entries(binds.slotCastModes).every(([key,value])=>(config.slotCastModes?.[key]||(ITEM_KEYS.includes(key)?'quickcast':config.castMode))===value) : null;
@@ -942,7 +960,7 @@ async function handleRequest(req,res){
     return done();
   }
   if (p === '/open-logs' && req.method === 'POST') {
-    const error=await shell.openPath(DATA_DIR);if(error){res.writeHead(500);return res.end();}return done();
+    const error=await shell.openPath(DATA_DIR);if(error){logProblem('support','open-log-folder',error);res.writeHead(500);return res.end();}return done();
   }
   if (p === '/import-bindings' && req.method === 'POST') {
     res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});
@@ -1165,7 +1183,7 @@ function finishShutdown() {
   if (tray && !tray.isDestroyed()) tray.destroy();
   // Wait for the listening socket to close before allowing another process.
   const exit = () => {
-    try { experimental?.cleanup(); } catch(e) { log('Не удалось удалить временную модель:', e.message); }
+    try { experimental?.cleanup(); } catch(e) { logProblem('model','cleanup',e); }
     if (shutdown.restart && process.env.VI_SUPERVISED !== '1') {
       app.relaunch({ args: [...process.argv.slice(1).filter(a => a !== '--vi-reopen-settings'), '--vi-reopen-settings'] });
     }
@@ -1197,7 +1215,7 @@ function updateTray(){
     {label:testOnly?'Тестовое распознавание':'Голосовой каст',type:'checkbox',checked:enabled,click:()=>toHook(WM_APP_TOGGLE,0)},
     ...(bindingsChanged?[{label:'Клавиши Dota изменились — проверить',click:()=>openSettings()}]:[]),
     {label:'Перезапустить',click:()=>requestShutdown(true)},
-    {label:'Скопировать отчёт',click:()=>{diagnostics().then(d=>clipboard.writeText(supportReport(d))).catch(e=>log('Ошибка отчёта:',e.message));}},
+    {label:'Скопировать отчёт',click:()=>{diagnostics().then(d=>clipboard.writeText(supportReport(d))).catch(e=>logProblem('support','copy-report',e));}},
     {label:'Открыть журнал',click:()=>shell.openPath(LOG_FILE).then(error=>{if(error)log(error);})},
     {label:'Папка журналов',click:()=>shell.openPath(DATA_DIR)},
     {type:'separator'},
@@ -1211,7 +1229,7 @@ async function createTray() {
     if(shutdown)return;
     tray=new Tray(icon);trayStateKey='';updateTray();
     tray.on('double-click',()=>openSettings());
-  }catch(e){log('Не удалось создать значок в трее:',e.message);openStartupDiagnostics();}
+  }catch(e){logProblem('electron','create-tray',e);openStartupDiagnostics();}
 }
 
 // ---------- Окно поверх игры (в нём же работает распознавание) ----------
@@ -1301,7 +1319,7 @@ app.whenReady().then(async () => {
   try {await session.defaultSession.setProxy({mode:'direct'});}catch(e){logProblem('http','configure-proxy',e);}
   if(process.env.VI_LIFECYCLE_DIR)session.defaultSession.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*']},(details,cb)=>{const host=new URL(details.url).hostname;cb({cancel:!['localhost','127.0.0.1'].includes(host)});});
   try {
-    const modelSelection = modelInfo = await prepareExpandedModel(MODEL_DIR, userConfig.expandedVocabulary, { log });
+    const modelSelection = modelInfo = await prepareExpandedModel(MODEL_DIR, userConfig.expandedVocabulary, { log, logError:logProblem });
     if (modelSelection.active) RU_PATH = modelSelection.file;
     log('Vosk:', modelSelection.active ? 'Invoker V2 (SHA-256 OK)' : 'stock ru-0.22; expanded model: ' + modelSelection.reason);
     await ensureModel();
@@ -1345,7 +1363,7 @@ app.whenReady().then(async () => {
     if(configInvalid||!modelWords||!modelInfo.active||voiceInfo.message||setupFailedAtStartup)openStartupDiagnostics();
     startupDiagnosticTimer=setTimeout(()=>{diagnostics().then(d=>{
       if(!d.dotaFound||!d.gsiInstalled||!d.gsiConfigMatches||!d.itemsConfigured||(d.running===true&&d.launchFlag===false&&!(d.gsiAgeMs!==null&&d.gsiAgeMs<5000)))openStartupDiagnostics();
-    }).catch(e=>log('Проверка старта:',e.message));},10000);
+    }).catch(e=>logProblem('app','startup-check',e));},10000);
   });
 }).catch(e=>fatalError('Ошибка запуска',e));
 process.on('uncaughtException',e=>fatalError('Критическая ошибка',e));

@@ -14,6 +14,7 @@ const {expandTaps}=require('./input-compat');
 const {processPath,sameExecutable}=require('./windows-process');
 const {storedFolder}=require('./gsi-setup');
 const path=require('node:path');
+const {errorDetails}=require('./error-details');
 const {readBindingUpdate}=require('./binding-sync');
 const user32 = koffi.load('user32.dll');
 const kernel32 = koffi.load('kernel32.dll');
@@ -349,7 +350,7 @@ try {
         if(!voice.state.enabled&&seq)finishSequence(false,'Voice casting disabled');
       } else if(type===WM_APP_BINDINGS){
         try{if(seq)throw Error('Cast still active');voice.updateBindings(readBindingUpdate(workerData.bindingBuffer));parentPort.postMessage({type:'bindings-applied',id:wParam,ok:true});}
-        catch(e){parentPort.postMessage({type:'bindings-applied',id:wParam,ok:false,reason:e.message});}
+        catch(e){parentPort.postMessage({type:'bindings-applied',id:wParam,ok:false,reason:e.message,error:errorDetails(e)});}
       } else if (type === WM_APP_VOICE_READY) {
         voice.setVoiceReady(wParam === 1);
         if(wParam!==1&&seq)finishSequence(false,'Voice or GSI unavailable');
@@ -368,7 +369,9 @@ try {
   try { finishSequence(false, 'Application quit'); }
   finally {
     const mouseReleased = !mouseHook || UnhookWindowsHookEx(mouseHook);
+    if(!mouseReleased)parentPort.postMessage({type:'input-error',stage:'remove-mouse-hook',code:GetLastError(),message:'UnhookWindowsHookEx returned 0'});
     const keyboardReleased = !hook || UnhookWindowsHookEx(hook);
+    if(!keyboardReleased)parentPort.postMessage({type:'input-error',stage:'remove-keyboard-hook',code:GetLastError(),message:'UnhookWindowsHookEx returned 0'});
     if (mouseCallback && mouseReleased) koffi.unregister(mouseCallback);
     if (callback && keyboardReleased) koffi.unregister(callback);
     parentPort.postMessage({ type: 'stopped', clean: mouseReleased && keyboardReleased });

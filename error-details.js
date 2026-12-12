@@ -8,6 +8,11 @@ function errorDetails(error) {
     stack: error?.stack,
     stage: error?.stage,
     status: error?.status,
+    statusCode: error?.statusCode,
+    win32Error: error?.win32Error,
+    api: error?.api,
+    processId: error?.processId,
+    returnValue: error?.returnValue,
     errno: error?.errno,
     syscall: error?.syscall,
     path: error?.path,
@@ -24,10 +29,14 @@ function errorDetails(error) {
   };
 }
 
-function reportError(component, stage, error, context={}) {
-  console.error(new Date().toISOString(), 'ERROR', JSON.stringify({
+function errorLine(component, stage, error, context={}) {
+  return new Date().toISOString() + ' ERROR ' + JSON.stringify({
     ...errorDetails(error), component, stage: error?.stage ?? stage, ...context,
-  }));
+  });
 }
 
-module.exports = { errorDetails, reportError };
+function reportError(...args) {
+  console.error(errorLine(...args));
+}
+
+module.exports = { errorDetails, errorLine, reportError };

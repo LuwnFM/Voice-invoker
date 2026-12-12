@@ -1,5 +1,9 @@
 # История релизов
 
+## 1.1.2b
+
+- Расширены диагностические журналы и сохранение истории до четырёх предыдущих запусков. Подробности в [описании релиза](../RELEASE_NOTES.md).
+
 ## 1.1.0-rc.6
 
 - Единственный экземпляр приложения; повторный запуск открывает настройки существующего.
@@ -62,4 +66,4 @@
 
 ## 1.1.2a
 
-[Актуальные примечания к выпуску](../RELEASE_NOTES.md). Полная история публикаций доступна на [GitHub Releases](https://github.com/LuwnFM/Voice-invoker/releases).
+[Описание выпуска](https://github.com/LuwnFM/Voice-invoker/releases/tag/v1.1.2a). Полная история публикаций доступна на [GitHub Releases](https://github.com/LuwnFM/Voice-invoker/releases).

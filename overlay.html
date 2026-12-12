@@ -143,8 +143,8 @@
   let sfxCtx, keysBuf, lastClip = -1;
   if (soundOn) {
     sfxCtx = new AudioContext();
-    fetch('/sounds/keys.wav').then((r) => r.arrayBuffer()).then((b) => sfxCtx.decodeAudioData(b))
-      .then((buf) => { keysBuf = buf; }).catch(() => {});
+    fetch('/sounds/keys.wav').then((r) => checkedResponse(r).arrayBuffer()).then((b) => sfxCtx.decodeAudioData(b))
+      .then((buf) => { keysBuf = buf; }).catch(e => logOverlayProblem('sound-load',e));
   }
   function keyClick({ vol = 0.22, tone = 1, delay = 0 } = {}) {
     if (!soundOn || !keysBuf) return;
@@ -158,7 +158,7 @@
       g.gain.value = vol;
       src.connect(g).connect(sfxCtx.destination);
       src.start(sfxCtx.currentTime + delay, i * SLOT, SLOT);
-    } catch (e) {}
+    } catch (e) {logOverlayProblem('sound-play',e);}
   }
 
   let toastTimer;
@@ -224,6 +224,13 @@
       stage: error?.stage, rawValue: error?.rawValue,
       filename: error?.filename, line: error?.line, column: error?.column,
     };
+  }
+  function logOverlayProblem(stage,error) {
+    console.error('Voice renderer:',JSON.stringify({...errorDetails(error),stage,attempt:voiceAttempt}));
+  }
+  function checkedResponse(response) {
+    if(!response.ok)throw Object.assign(Error('HTTP '+response.status+' '+response.statusText),{code:response.status});
+    return response;
   }
   async function voiceStatus(ready, message, phase=ready?'ready':'error', error=null) {
     const report = { ready, message, phase, attempt: voiceAttempt, stage: voiceStage, error: error && errorDetails(error) };
@@ -316,9 +323,9 @@
     }
     captureReady=false;clearInterval(audioWatch);audioWatch=null;abortRecognition();
     captureStream?.getTracks().forEach(t=>t.stop());
-    try{captureSource?.disconnect();captureNode?.disconnect();}catch{}
+    try{captureSource?.disconnect();captureNode?.disconnect();}catch(e){logOverlayProblem('disconnect-audio',e);}
     captureStream=captureSource=captureNode=null;
-    if(audioCtx&&audioCtx.state!=='closed')audioCtx.close().catch(()=>{});
+    if(audioCtx&&audioCtx.state!=='closed')audioCtx.close().catch(e=>logOverlayProblem('close-audio',e));
     $('level').style.width='0';
   }
   window.addEventListener('pagehide',()=>{stopCapture('');try{model?.terminate();}catch{}});
@@ -414,7 +421,7 @@
       sentAt[p] = Date.now();
       batch.push(p);
     }
-    if (batch.length) fetch('/voice', { method: 'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ texts: batch }) }).catch(() => {});
+    if (batch.length) fetch('/voice', { method: 'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ texts: batch }) }).then(checkedResponse).catch(e=>logOverlayProblem('send-command',e));
   }
 
   function resetUtterance() {
@@ -469,7 +476,7 @@
       if (rec !== r && !flushing.includes(r)) return;
       const text = m.result.text || '';
       done = (done + ' ' + text).trim();
-      if(testMode&&text)fetch('/voice-test-result',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({transcript:text})}).catch(()=>{});
+      if(testMode&&text)fetch('/voice-test-result',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({transcript:text})}).then(checkedResponse).catch(e=>logOverlayProblem('send-test-result',e));
       part = '';
       onRecognition(!!text, true);
       // Итог после отпускания клавиши пришёл — не ждём таймер
