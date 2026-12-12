@@ -994,7 +994,8 @@ async function handleRequest(req,res){
     } catch (e) {
       logProblem('settings','save',e);
       res.writeHead(500, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({ ok: false, error: e.message }));
+      const message = e.code==='INVALID_COMMAND_PHRASES' ? e.message.replace(/\n/g,'; ').slice(0,1200) : e.message;
+      return res.end(JSON.stringify({ ok: false, error: message }));
     }
   }
   if (p === '/mic') {
