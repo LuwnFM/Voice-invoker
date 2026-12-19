@@ -98,6 +98,7 @@ test('GSI hidden/passive and OOV phrases excluded; no cross-hero foreign resolut
   assert.equal(snapshot(p,1000,null).grammar.length,0);
 });
 test('every profile has explicit review metadata, no duplicate IDs, linked IDs exist',()=>{
+  /** @type {Record<string, {review:string, mechanics:string[], formGroup?:{forms:Record<string,string[]>}, abilities:Record<string,{phrases:string[], behavior:string[], mechanics:string[], phaseOf?:string}>}>} */
   const c=require('../hero-profiles.json');
   assert.equal(Object.keys(c).length,128);
   const ids=new Set();
