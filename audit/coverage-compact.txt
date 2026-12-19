@@ -1,128 +1,128 @@
-antimage V=5 P=4 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=antimage_counterspell_ally sup=1 forms=-
-axe V=5 P=3 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-bane V=6 P=5 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-bloodseeker V=5 P=4 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=bloodseeker_blood_mist sup=1 forms=-
-crystal_maiden V=7 P=5 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-drow_ranger V=6 P=4 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-earthshaker V=5 P=3 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-juggernaut V=5 P=4 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=juggernaut_swift_slash sup=1 forms=-
-mirana V=5 P=5 U=? missV=- missVpassive=0 missU=- missUpassive=0 out=- sup=0 forms=-
-morphling V=7 P=6 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-nevermore V=7 P=5 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-phantom_lancer V=5 P=3 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-puck V=6 P=5 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-pudge V=5 P=4 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-razor V=5 P=3 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-sand_king V=5 P=4 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-storm_spirit V=5 P=3 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-sven V=5 P=3 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-tiny V=7 P=5 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-vengefulspirit V=5 P=3 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-windrunner V=7 P=6 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-zuus V=7 P=6 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-kunkka V=7 P=6 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-lina V=6 P=4 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-lion V=5 P=4 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-shadow_shaman V=6 P=5 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-slardar V=5 P=3 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-tidehunter V=6 P=5 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-witch_doctor V=6 P=5 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-lich V=6 P=6 U=? missV=- missVpassive=0 missU=- missUpassive=0 out=- sup=0 forms=-
-riki V=5 P=3 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-enigma V=5 P=4 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-tinker V=7 P=6 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-sniper V=6 P=5 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=sniper_take_aim_stop sup=1 forms=-
-necrolyte V=6 P=4 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-warlock V=5 P=4 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-beastmaster V=6 P=5 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-queenofpain V=5 P=4 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-venomancer V=5 P=4 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-faceless_void V=6 P=4 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-skeleton_king V=5 P=3 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-death_prophet V=5 P=4 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-phantom_assassin V=6 P=4 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-pugna V=5 P=4 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-templar_assassin V=7 P=6 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=templar_assassin_self_trap sup=1 forms=-
-viper V=6 P=4 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-luna V=5 P=3 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-dragon_knight V=6 P=4 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-dazzle V=7 P=6 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-rattletrap V=8 P=7 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-leshrac V=6 P=5 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-furion V=6 P=4 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-life_stealer V=6 P=4 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-dark_seer V=6 P=4 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-clinkz V=7 P=6 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-omniknight V=5 P=4 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-enchantress V=7 P=5 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-huskar V=5 P=3 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-night_stalker V=5 P=3 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-broodmother V=6 P=5 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=broodmother_spin_web_destroy sup=1 forms=-
-bounty_hunter V=6 P=5 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-weaver V=6 P=5 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-jakiro V=6 P=5 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-batrider V=6 P=4 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-chen V=5 P=5 U=? missV=- missVpassive=0 missU=- missUpassive=0 out=- sup=0 forms=-
-spectre V=6 P=4 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-ancient_apparition V=6 P=5 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-doom_bringer V=9 P=4 U=? missV=- missVpassive=5 missU=- missUpassive=0 out=- sup=0 forms=-
-ursa V=5 P=3 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-spirit_breaker V=6 P=4 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-gyrocopter V=6 P=4 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-alchemist V=7 P=5 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-invoker V=9 P=14 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=invoker_emp|invoker_alacrity|invoker_chaos_meteor|invoker_sun_strike|invoker_forge_spirit|invoker_ice_wall|invoker_deafening_blast sup=0 forms=-
-silencer V=5 P=4 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-obsidian_destroyer V=5 P=4 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-lycan V=6 P=6 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=lycan_summon_wolves_hamstring|lycan_summon_wolves_hightail sup=2 forms=-
-brewmaster V=5 P=11 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=brewmaster_primal_split_cancel|brewmaster_primal_companion|brewmaster_earth_hurl_boulder|brewmaster_storm_dispel_magic|brewmaster_storm_cyclone|brewmaster_storm_wind_walk|brewmaster_fire_pull sup=7 forms=-
-shadow_demon V=7 P=6 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-lone_druid V=5 P=8 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=lone_druid_savage_roar_bear|lone_druid_spirit_bear_return|lone_druid_spirit_bear_summon_druid|lone_druid_spirit_bear_fetch sup=4 forms=-
-chaos_knight V=6 P=5 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-meepo V=7 P=6 U=? missV=- missVpassive=3 missU=- missUpassive=0 out=meepo_megameepo|meepo_megameepo_fling sup=2 forms=-
-treant V=6 P=5 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-ogre_magi V=7 P=5 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-undying V=6 P=5 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-rubick V=9 P=5 U=? missV=- missVpassive=5 missU=- missUpassive=0 out=rubick_telekinesis_land_self sup=0 forms=-
-disruptor V=6 P=5 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-nyx_assassin V=7 P=6 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-naga_siren V=7 P=5 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-keeper_of_the_light V=8 P=8 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=keeper_of_the_light_recall sup=1 forms=-
-wisp V=8 P=7 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-visage V=7 P=7 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=visage_summon_familiars_recall sup=1 forms=-
-slark V=6 P=5 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-medusa V=6 P=4 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-troll_warlord V=6 P=4 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=ranged|melee
-centaur V=7 P=5 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-magnataur V=6 P=5 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-shredder V=7 P=6 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=shredder_twisted_chakram sup=1 forms=-
-bristleback V=6 P=3 U=? missV=- missVpassive=3 missU=- missUpassive=0 out=- sup=0 forms=-
-tusk V=8 P=7 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-skywrath_mage V=5 P=4 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-abaddon V=5 P=3 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-elder_titan V=7 P=6 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=elder_titan_echo_stomp_spirit sup=1 forms=-
-legion_commander V=5 P=3 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-techies V=8 P=7 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-ember_spirit V=0 P=5 U=? missV=- missVpassive=0 missU=- missUpassive=0 out=ember_spirit_searing_chains|ember_spirit_sleight_of_fist|ember_spirit_flame_guard|ember_spirit_fire_remnant|ember_spirit_activate_fire_remnant sup=0 forms=-
-earth_spirit V=6 P=6 U=? missV=- missVpassive=0 missU=- missUpassive=0 out=- sup=0 forms=-
-abyssal_underlord V=5 P=3 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-terrorblade V=7 P=6 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-phoenix V=9 P=8 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-oracle V=7 P=5 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-winter_wyvern V=5 P=4 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-arc_warden V=5 P=4 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-monkey_king V=9 P=8 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-dark_willow V=6 P=5 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-pangolier V=8 P=6 U=? missV=- missVpassive=2 missU=- missUpassive=0 out=- sup=0 forms=-
-grimstroke V=6 P=6 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=grimstroke_return sup=1 forms=-
-hoodwink V=8 P=7 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-void_spirit V=5 P=4 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-snapfire V=7 P=6 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-mars V=5 P=4 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-ringmaster V=7 P=12 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=ringmaster_funhouse_mirror|ringmaster_whoopee_cushion|ringmaster_strongman_tonic|ringmaster_summon_unicycle|ringmaster_weighted_pie|ringmaster_crystal_ball sup=6 forms=-
-dawnbreaker V=7 P=4 U=? missV=- missVpassive=3 missU=- missUpassive=0 out=- sup=0 forms=-
-marci V=5 P=5 U=? missV=- missVpassive=0 missU=- missUpassive=0 out=- sup=0 forms=-
-primal_beast V=7 P=6 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=- sup=0 forms=-
-muerta V=6 P=7 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=muerta_ofrenda|muerta_ofrenda_destroy sup=2 forms=-
-kez V=8 P=10 U=? missV=- missVpassive=0 missU=- missUpassive=0 out=kez_ravens_veil|kez_shodo_sai_parry_cancel sup=0 forms=katana|sai
-bex V=8 P=8 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=bex_tendril_strike sup=1 forms=-
-largo V=7 P=7 U=? missV=- missVpassive=1 missU=- missUpassive=0 out=largo_song_good_vibrations sup=0 forms=normal|songs
+antimage V=5 P=4 U=5 missV=- missVpassive=2 missU=- missUpassive=2 notU=antimage_counterspell_ally out=antimage_counterspell_ally sup=1 forms=-
+axe V=5 P=3 U=5 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+bane V=6 P=5 U=6 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+bloodseeker V=5 P=4 U=5 missV=- missVpassive=2 missU=- missUpassive=2 notU=bloodseeker_blood_mist out=bloodseeker_blood_mist sup=1 forms=-
+crystal_maiden V=7 P=5 U=7 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+drow_ranger V=6 P=4 U=6 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+earthshaker V=5 P=3 U=5 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+juggernaut V=5 P=4 U=5 missV=- missVpassive=2 missU=- missUpassive=2 notU=juggernaut_swift_slash out=juggernaut_swift_slash sup=1 forms=-
+mirana V=5 P=5 U=5 missV=- missVpassive=0 missU=- missUpassive=0 notU=- out=- sup=0 forms=-
+morphling V=7 P=6 U=7 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+nevermore V=7 P=5 U=7 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+phantom_lancer V=5 P=3 U=5 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+puck V=6 P=5 U=6 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+pudge V=5 P=4 U=5 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+razor V=5 P=3 U=5 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+sand_king V=5 P=4 U=5 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+storm_spirit V=5 P=3 U=5 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+sven V=5 P=3 U=5 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+tiny V=7 P=5 U=7 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+vengefulspirit V=5 P=3 U=5 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+windrunner V=7 P=6 U=7 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+zuus V=7 P=6 U=7 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+kunkka V=7 P=6 U=7 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+lina V=6 P=4 U=6 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+lion V=5 P=4 U=5 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+shadow_shaman V=6 P=5 U=6 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+slardar V=5 P=3 U=5 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+tidehunter V=6 P=5 U=6 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+witch_doctor V=6 P=5 U=6 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+lich V=6 P=6 U=6 missV=- missVpassive=0 missU=- missUpassive=0 notU=- out=- sup=0 forms=-
+riki V=5 P=3 U=5 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+enigma V=5 P=4 U=5 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+tinker V=7 P=6 U=7 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+sniper V=6 P=5 U=6 missV=- missVpassive=2 missU=- missUpassive=2 notU=sniper_take_aim_stop out=sniper_take_aim_stop sup=1 forms=-
+necrolyte V=6 P=4 U=6 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+warlock V=5 P=4 U=5 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+beastmaster V=6 P=5 U=6 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+queenofpain V=5 P=4 U=5 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+venomancer V=5 P=4 U=5 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+faceless_void V=6 P=4 U=6 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+skeleton_king V=5 P=3 U=5 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+death_prophet V=5 P=4 U=5 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+phantom_assassin V=6 P=4 U=6 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+pugna V=5 P=4 U=5 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+templar_assassin V=7 P=6 U=7 missV=- missVpassive=2 missU=- missUpassive=2 notU=templar_assassin_self_trap out=templar_assassin_self_trap sup=1 forms=-
+viper V=6 P=4 U=6 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+luna V=5 P=3 U=5 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+dragon_knight V=6 P=4 U=6 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+dazzle V=7 P=6 U=7 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+rattletrap V=8 P=7 U=8 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+leshrac V=6 P=5 U=6 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+furion V=6 P=4 U=6 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+life_stealer V=6 P=4 U=6 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+dark_seer V=6 P=4 U=6 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+clinkz V=7 P=6 U=7 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+omniknight V=5 P=4 U=5 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+enchantress V=7 P=5 U=7 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+huskar V=5 P=3 U=5 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+night_stalker V=5 P=3 U=5 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+broodmother V=6 P=5 U=6 missV=- missVpassive=2 missU=- missUpassive=2 notU=broodmother_spin_web_destroy out=broodmother_spin_web_destroy sup=1 forms=-
+bounty_hunter V=6 P=5 U=6 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+weaver V=6 P=5 U=6 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+jakiro V=6 P=5 U=6 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+batrider V=6 P=4 U=6 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+chen V=5 P=5 U=5 missV=- missVpassive=0 missU=- missUpassive=0 notU=- out=- sup=0 forms=-
+spectre V=6 P=4 U=6 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+ancient_apparition V=6 P=5 U=6 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+doom_bringer V=7 P=4 U=7 missV=- missVpassive=3 missU=- missUpassive=3 notU=- out=- sup=0 forms=-
+ursa V=5 P=3 U=5 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+spirit_breaker V=6 P=4 U=6 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+gyrocopter V=6 P=4 U=6 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+alchemist V=7 P=5 U=7 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+invoker V=9 P=14 U=16 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=invoker_emp|invoker_alacrity|invoker_chaos_meteor|invoker_sun_strike|invoker_forge_spirit|invoker_ice_wall|invoker_deafening_blast sup=0 forms=-
+silencer V=5 P=4 U=5 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+obsidian_destroyer V=5 P=4 U=5 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+lycan V=6 P=6 U=6 missV=- missVpassive=2 missU=- missUpassive=2 notU=lycan_summon_wolves_hamstring|lycan_summon_wolves_hightail out=lycan_summon_wolves_hamstring|lycan_summon_wolves_hightail sup=2 forms=-
+brewmaster V=5 P=11 U=5 missV=- missVpassive=1 missU=- missUpassive=1 notU=brewmaster_primal_split_cancel|brewmaster_primal_companion|brewmaster_earth_hurl_boulder|brewmaster_storm_dispel_magic|brewmaster_storm_cyclone|brewmaster_storm_wind_walk|brewmaster_fire_pull out=brewmaster_primal_split_cancel|brewmaster_primal_companion|brewmaster_earth_hurl_boulder|brewmaster_storm_dispel_magic|brewmaster_storm_cyclone|brewmaster_storm_wind_walk|brewmaster_fire_pull sup=7 forms=-
+shadow_demon V=7 P=6 U=7 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+lone_druid V=5 P=8 U=5 missV=- missVpassive=1 missU=- missUpassive=1 notU=lone_druid_savage_roar_bear|lone_druid_spirit_bear_return|lone_druid_spirit_bear_summon_druid|lone_druid_spirit_bear_fetch out=lone_druid_savage_roar_bear|lone_druid_spirit_bear_return|lone_druid_spirit_bear_summon_druid|lone_druid_spirit_bear_fetch sup=4 forms=-
+chaos_knight V=6 P=5 U=6 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+meepo V=7 P=6 U=7 missV=- missVpassive=3 missU=- missUpassive=3 notU=meepo_megameepo|meepo_megameepo_fling out=meepo_megameepo|meepo_megameepo_fling sup=2 forms=-
+treant V=6 P=5 U=6 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+ogre_magi V=7 P=5 U=7 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+undying V=6 P=5 U=6 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+rubick V=9 P=5 U=11 missV=- missVpassive=5 missU=- missUpassive=6 notU=- out=rubick_telekinesis_land_self sup=0 forms=-
+disruptor V=6 P=5 U=6 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+nyx_assassin V=7 P=6 U=7 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+naga_siren V=7 P=5 U=7 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+keeper_of_the_light V=8 P=8 U=8 missV=- missVpassive=1 missU=- missUpassive=1 notU=keeper_of_the_light_recall out=keeper_of_the_light_recall sup=1 forms=-
+wisp V=8 P=7 U=8 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+visage V=7 P=7 U=7 missV=- missVpassive=1 missU=- missUpassive=1 notU=visage_summon_familiars_recall out=visage_summon_familiars_recall sup=1 forms=-
+slark V=6 P=5 U=6 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+medusa V=6 P=4 U=6 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+troll_warlord V=6 P=4 U=6 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=ranged|melee
+centaur V=7 P=5 U=7 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+magnataur V=6 P=5 U=6 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+shredder V=7 P=6 U=7 missV=- missVpassive=2 missU=- missUpassive=2 notU=shredder_twisted_chakram out=shredder_twisted_chakram sup=1 forms=-
+bristleback V=6 P=3 U=6 missV=- missVpassive=3 missU=- missUpassive=3 notU=- out=- sup=0 forms=-
+tusk V=8 P=7 U=8 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+skywrath_mage V=5 P=4 U=5 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+abaddon V=5 P=3 U=5 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+elder_titan V=7 P=6 U=7 missV=- missVpassive=2 missU=- missUpassive=2 notU=elder_titan_echo_stomp_spirit out=elder_titan_echo_stomp_spirit sup=1 forms=-
+legion_commander V=5 P=3 U=5 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+techies V=8 P=7 U=8 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+ember_spirit V=6 P=5 U=6 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+earth_spirit V=6 P=6 U=6 missV=- missVpassive=0 missU=- missUpassive=0 notU=- out=- sup=0 forms=-
+abyssal_underlord V=5 P=3 U=5 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+terrorblade V=7 P=6 U=7 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+phoenix V=9 P=8 U=9 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+oracle V=7 P=5 U=7 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+winter_wyvern V=5 P=4 U=5 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+arc_warden V=5 P=4 U=5 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+monkey_king V=9 P=8 U=9 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+dark_willow V=6 P=5 U=6 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+pangolier V=8 P=6 U=8 missV=- missVpassive=2 missU=- missUpassive=2 notU=- out=- sup=0 forms=-
+grimstroke V=6 P=6 U=6 missV=- missVpassive=1 missU=- missUpassive=1 notU=grimstroke_return out=grimstroke_return sup=1 forms=-
+hoodwink V=8 P=7 U=8 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+void_spirit V=5 P=4 U=5 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+snapfire V=7 P=6 U=7 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+mars V=5 P=4 U=5 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+ringmaster V=7 P=12 U=7 missV=- missVpassive=1 missU=- missUpassive=1 notU=ringmaster_funhouse_mirror|ringmaster_whoopee_cushion|ringmaster_strongman_tonic|ringmaster_summon_unicycle|ringmaster_weighted_pie|ringmaster_crystal_ball out=ringmaster_funhouse_mirror|ringmaster_whoopee_cushion|ringmaster_strongman_tonic|ringmaster_summon_unicycle|ringmaster_weighted_pie|ringmaster_crystal_ball sup=6 forms=-
+dawnbreaker V=7 P=4 U=7 missV=- missVpassive=3 missU=- missUpassive=3 notU=- out=- sup=0 forms=-
+marci V=5 P=5 U=5 missV=- missVpassive=0 missU=- missUpassive=0 notU=- out=- sup=0 forms=-
+primal_beast V=7 P=6 U=7 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=- sup=0 forms=-
+muerta V=6 P=7 U=6 missV=- missVpassive=1 missU=- missUpassive=1 notU=muerta_ofrenda|muerta_ofrenda_destroy out=muerta_ofrenda|muerta_ofrenda_destroy sup=2 forms=-
+kez V=8 P=10 U=10 missV=- missVpassive=0 missU=- missUpassive=0 notU=- out=kez_ravens_veil|kez_shodo_sai_parry_cancel sup=0 forms=katana|sai
+bex V=8 P=8 U=8 missV=- missVpassive=1 missU=- missUpassive=1 notU=bex_tendril_strike out=bex_tendril_strike sup=1 forms=-
+largo V=7 P=7 U=8 missV=- missVpassive=1 missU=- missUpassive=1 notU=- out=largo_song_good_vibrations sup=0 forms=normal|songs

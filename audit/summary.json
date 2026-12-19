@@ -7,14 +7,16 @@
   "valveFilesFailed": 0,
   "profileAbilities": 645,
   "neutralAbilities": 20,
-  "valveSlots": 782,
-  "upstreamAbilities": 0,
+  "valveSlots": 786,
+  "upstreamAbilities": 798,
   "missingValveActive": 0,
-  "missingValveQuiet": 188,
+  "missingValveQuiet": 187,
   "missingUpstreamActive": 0,
-  "missingUpstreamQuiet": 0,
-  "outsideValve": 51,
-  "supplemental": 35
+  "missingUpstreamQuiet": 188,
+  "notInUpstream": 35,
+  "outsideValve": 46,
+  "supplemental": 35,
+  "emptyValveSlots": []
  },
  "rows": [
   {
@@ -34,7 +36,13 @@
     "antimage_mana_void",
     "antimage_counterspell_ally"
    ],
-   "upstream": null,
+   "upstream": [
+    "antimage_mana_break",
+    "antimage_blink",
+    "antimage_counterspell",
+    "antimage_persectur",
+    "antimage_mana_void"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -45,9 +53,15 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "antimage_mana_break",
+     "antimage_persectur"
+    ],
     "unknown": []
    },
+   "notInUpstream": [
+    "antimage_counterspell_ally"
+   ],
    "outsideValve": [
     "antimage_counterspell_ally"
    ],
@@ -74,7 +88,13 @@
     "axe_battle_hunger",
     "axe_culling_blade"
    ],
-   "upstream": null,
+   "upstream": [
+    "axe_berserkers_call",
+    "axe_battle_hunger",
+    "axe_counter_helix",
+    "axe_culling_blade",
+    "axe_one_man_army"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -85,9 +105,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "axe_counter_helix",
+     "axe_one_man_army"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [],
@@ -113,7 +137,14 @@
     "bane_enfeeble",
     "bane_nightmare_end"
    ],
-   "upstream": null,
+   "upstream": [
+    "bane_enfeeble",
+    "bane_brain_sap",
+    "bane_nightmare",
+    "bane_fiends_grip",
+    "bane_nightmare_end",
+    "bane_ichor_of_nyctasha"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -123,9 +154,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "bane_ichor_of_nyctasha"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -154,7 +188,13 @@
     "bloodseeker_rupture",
     "bloodseeker_blood_mist"
    ],
-   "upstream": null,
+   "upstream": [
+    "bloodseeker_bloodrage",
+    "bloodseeker_blood_bath",
+    "bloodseeker_thirst",
+    "bloodseeker_sanguivore",
+    "bloodseeker_rupture"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -165,9 +205,15 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "bloodseeker_thirst",
+     "bloodseeker_sanguivore"
+    ],
     "unknown": []
    },
+   "notInUpstream": [
+    "bloodseeker_blood_mist"
+   ],
    "outsideValve": [
     "bloodseeker_blood_mist"
    ],
@@ -201,7 +247,15 @@
     "crystal_maiden_crystal_clone",
     "crystal_maiden_freezing_field_stop"
    ],
-   "upstream": null,
+   "upstream": [
+    "crystal_maiden_crystal_nova",
+    "crystal_maiden_frostbite",
+    "crystal_maiden_brilliance_aura",
+    "crystal_maiden_crystal_clone",
+    "crystal_maiden_glacial_guard",
+    "crystal_maiden_freezing_field",
+    "crystal_maiden_freezing_field_stop"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -212,9 +266,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "crystal_maiden_brilliance_aura",
+     "crystal_maiden_glacial_guard"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -243,7 +301,14 @@
     "drow_ranger_multishot",
     "drow_ranger_glacier"
    ],
-   "upstream": null,
+   "upstream": [
+    "drow_ranger_frost_arrows",
+    "drow_ranger_wave_of_silence",
+    "drow_ranger_multishot",
+    "drow_ranger_glacier",
+    "drow_ranger_trueshot",
+    "drow_ranger_marksmanship"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -254,9 +319,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "drow_ranger_trueshot",
+     "drow_ranger_marksmanship"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -283,7 +352,13 @@
     "earthshaker_enchant_totem",
     "earthshaker_echo_slam"
    ],
-   "upstream": null,
+   "upstream": [
+    "earthshaker_fissure",
+    "earthshaker_enchant_totem",
+    "earthshaker_aftershock",
+    "earthshaker_echo_slam",
+    "earthshaker_slugger"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -294,9 +369,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "earthshaker_aftershock",
+     "earthshaker_slugger"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [],
@@ -320,7 +399,13 @@
     "juggernaut_omni_slash",
     "juggernaut_swift_slash"
    ],
-   "upstream": null,
+   "upstream": [
+    "juggernaut_blade_fury",
+    "juggernaut_healing_ward",
+    "juggernaut_blade_dance",
+    "juggernaut_bladeform",
+    "juggernaut_omni_slash"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -331,9 +416,15 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "juggernaut_blade_dance",
+     "juggernaut_bladeform"
+    ],
     "unknown": []
    },
+   "notInUpstream": [
+    "juggernaut_swift_slash"
+   ],
    "outsideValve": [
     "juggernaut_swift_slash"
    ],
@@ -362,7 +453,13 @@
     "mirana_invis",
     "mirana_celestial_quiver"
    ],
-   "upstream": null,
+   "upstream": [
+    "mirana_starfall",
+    "mirana_arrow",
+    "mirana_leap",
+    "mirana_celestial_quiver",
+    "mirana_invis"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [],
@@ -373,6 +470,7 @@
     "quiet": [],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -404,7 +502,15 @@
     "morphling_replicate",
     "morphling_morph_replicate"
    ],
-   "upstream": null,
+   "upstream": [
+    "morphling_waveform",
+    "morphling_adaptive_strike_agi",
+    "morphling_morph_agi",
+    "morphling_morph_str",
+    "morphling_replicate",
+    "morphling_morph_replicate",
+    "morphling_ebb_and_flow"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -414,9 +520,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "morphling_ebb_and_flow"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -450,7 +559,15 @@
     "nevermore_requiem",
     "nevermore_frenzy"
    ],
-   "upstream": null,
+   "upstream": [
+    "nevermore_shadowraze1",
+    "nevermore_shadowraze2",
+    "nevermore_shadowraze3",
+    "nevermore_frenzy",
+    "nevermore_dark_lord",
+    "nevermore_requiem",
+    "nevermore_necromastery"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -461,9 +578,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "nevermore_dark_lord",
+     "nevermore_necromastery"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -488,7 +609,13 @@
     "phantom_lancer_doppelwalk",
     "phantom_lancer_phantom_edge"
    ],
-   "upstream": null,
+   "upstream": [
+    "phantom_lancer_spirit_lance",
+    "phantom_lancer_doppelwalk",
+    "phantom_lancer_phantom_edge",
+    "phantom_lancer_illusory_armaments",
+    "phantom_lancer_juxtapose"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -499,9 +626,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "phantom_lancer_illusory_armaments",
+     "phantom_lancer_juxtapose"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [],
@@ -527,7 +658,14 @@
     "puck_ethereal_jaunt",
     "puck_dream_coil"
    ],
-   "upstream": null,
+   "upstream": [
+    "puck_illusory_orb",
+    "puck_waning_rift",
+    "puck_phase_shift",
+    "puck_ethereal_jaunt",
+    "puck_puckish",
+    "puck_dream_coil"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -537,9 +675,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "puck_puckish"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -567,7 +708,13 @@
     "pudge_flesh_heap",
     "pudge_dismember"
    ],
-   "upstream": null,
+   "upstream": [
+    "pudge_meat_hook",
+    "pudge_rot",
+    "pudge_flesh_heap",
+    "pudge_innate_graft_flesh",
+    "pudge_dismember"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -577,9 +724,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "pudge_innate_graft_flesh"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -605,7 +755,13 @@
     "razor_static_link",
     "razor_eye_of_the_storm"
    ],
-   "upstream": null,
+   "upstream": [
+    "razor_plasma_field",
+    "razor_static_link",
+    "razor_storm_surge",
+    "razor_unstable_current",
+    "razor_eye_of_the_storm"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -616,9 +772,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "razor_storm_surge",
+     "razor_unstable_current"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [],
@@ -642,7 +802,13 @@
     "sandking_epicenter",
     "sandking_scorpion_strike"
    ],
-   "upstream": null,
+   "upstream": [
+    "sandking_burrowstrike",
+    "sandking_sand_storm",
+    "sandking_scorpion_strike",
+    "sandking_caustic_finale",
+    "sandking_epicenter"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -652,9 +818,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "sandking_caustic_finale"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -679,7 +848,13 @@
     "storm_spirit_electric_vortex",
     "storm_spirit_ball_lightning"
    ],
-   "upstream": null,
+   "upstream": [
+    "storm_spirit_static_remnant",
+    "storm_spirit_electric_vortex",
+    "storm_spirit_overload",
+    "storm_spirit_ball_lightning",
+    "storm_spirit_galvanized"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -690,9 +865,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "storm_spirit_overload",
+     "storm_spirit_galvanized"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -717,7 +896,13 @@
     "sven_warcry",
     "sven_gods_strength"
    ],
-   "upstream": null,
+   "upstream": [
+    "sven_storm_bolt",
+    "sven_great_cleave",
+    "sven_warcry",
+    "sven_gods_strength",
+    "sven_wrath_of_god"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -728,9 +913,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "sven_great_cleave",
+     "sven_wrath_of_god"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [],
@@ -757,7 +946,15 @@
     "tiny_tree_channel",
     "tiny_toss_tree"
    ],
-   "upstream": null,
+   "upstream": [
+    "tiny_avalanche",
+    "tiny_toss",
+    "tiny_tree_grab",
+    "tiny_tree_channel",
+    "tiny_insurmountable",
+    "tiny_grow",
+    "tiny_toss_tree"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -768,9 +965,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "tiny_insurmountable",
+     "tiny_grow"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -799,7 +1000,13 @@
     "vengefulspirit_wave_of_terror",
     "vengefulspirit_nether_swap"
    ],
-   "upstream": null,
+   "upstream": [
+    "vengefulspirit_magic_missile",
+    "vengefulspirit_wave_of_terror",
+    "vengefulspirit_command_aura",
+    "vengefulspirit_retribution",
+    "vengefulspirit_nether_swap"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -810,9 +1017,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "vengefulspirit_command_aura",
+     "vengefulspirit_retribution"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [],
@@ -840,7 +1051,15 @@
     "windrunner_gale_force",
     "windrunner_focusfire_cancel"
    ],
-   "upstream": null,
+   "upstream": [
+    "windrunner_shackleshot",
+    "windrunner_powershot",
+    "windrunner_windrun",
+    "windrunner_gale_force",
+    "windrunner_focusfire_cancel",
+    "windrunner_focusfire",
+    "windrunner_tailwind"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -850,9 +1069,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "windrunner_tailwind"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -884,7 +1106,15 @@
     "zuus_cloud",
     "zuus_lightning_hands"
    ],
-   "upstream": null,
+   "upstream": [
+    "zuus_arc_lightning",
+    "zuus_lightning_bolt",
+    "zuus_heavenly_jump",
+    "zuus_cloud",
+    "zuus_lightning_hands",
+    "zuus_thundergods_wrath",
+    "zuus_static_field"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -894,9 +1124,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "zuus_static_field"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -928,7 +1161,15 @@
     "kunkka_tidal_wave",
     "kunkka_return"
    ],
-   "upstream": null,
+   "upstream": [
+    "kunkka_torrent",
+    "kunkka_tidebringer",
+    "kunkka_x_marks_the_spot",
+    "kunkka_admirals_rum",
+    "kunkka_tidal_wave",
+    "kunkka_ghostship",
+    "kunkka_return"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -938,9 +1179,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "kunkka_admirals_rum"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -972,7 +1216,14 @@
     "lina_laguna_blade",
     "lina_flame_cloak"
    ],
-   "upstream": null,
+   "upstream": [
+    "lina_dragon_slave",
+    "lina_light_strike_array",
+    "lina_fiery_soul",
+    "lina_flame_cloak",
+    "lina_slow_burn",
+    "lina_laguna_blade"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -983,9 +1234,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "lina_fiery_soul",
+     "lina_slow_burn"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [],
@@ -1009,7 +1264,13 @@
     "lion_mana_drain",
     "lion_finger_of_death"
    ],
-   "upstream": null,
+   "upstream": [
+    "lion_impale",
+    "lion_voodoo",
+    "lion_mana_drain",
+    "lion_to_hell_and_back",
+    "lion_finger_of_death"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -1019,9 +1280,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "lion_to_hell_and_back"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -1050,7 +1314,14 @@
     "shadow_shaman_mass_serpent_ward",
     "shadow_shaman_urnaconda"
    ],
-   "upstream": null,
+   "upstream": [
+    "shadow_shaman_ether_shock",
+    "shadow_shaman_voodoo",
+    "shadow_shaman_shackles",
+    "shadow_shaman_fowl_play",
+    "shadow_shaman_urnaconda",
+    "shadow_shaman_mass_serpent_ward"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -1060,9 +1331,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "shadow_shaman_fowl_play"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -1087,7 +1361,13 @@
     "slardar_slithereen_crush",
     "slardar_amplify_damage"
    ],
-   "upstream": null,
+   "upstream": [
+    "slardar_sprint",
+    "slardar_slithereen_crush",
+    "slardar_bash",
+    "slardar_seaborn_sentinel",
+    "slardar_amplify_damage"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -1098,9 +1378,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "slardar_bash",
+     "slardar_seaborn_sentinel"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -1128,7 +1412,14 @@
     "tidehunter_kraken_shell",
     "tidehunter_dead_in_the_water"
    ],
-   "upstream": null,
+   "upstream": [
+    "tidehunter_gush",
+    "tidehunter_kraken_shell",
+    "tidehunter_anchor_smash",
+    "tidehunter_dead_in_the_water",
+    "tidehunter_ravage",
+    "tidehunter_leviathans_catch"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -1138,9 +1429,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "tidehunter_leviathans_catch"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [],
@@ -1166,7 +1460,14 @@
     "witch_doctor_death_ward",
     "witch_doctor_voodoo_switcheroo"
    ],
-   "upstream": null,
+   "upstream": [
+    "witch_doctor_paralyzing_cask",
+    "witch_doctor_voodoo_restoration",
+    "witch_doctor_maledict",
+    "witch_doctor_voodoo_switcheroo",
+    "witch_doctor_gris_gris",
+    "witch_doctor_death_ward"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -1176,9 +1477,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "witch_doctor_gris_gris"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -1209,7 +1513,14 @@
     "lich_death_charge",
     "lich_ice_spire"
    ],
-   "upstream": null,
+   "upstream": [
+    "lich_frost_nova",
+    "lich_frost_shield",
+    "lich_sinister_gaze",
+    "lich_ice_spire",
+    "lich_death_charge",
+    "lich_chain_frost"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [],
@@ -1220,6 +1531,7 @@
     "quiet": [],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -1246,7 +1558,13 @@
     "riki_blink_strike",
     "riki_tricks_of_the_trade"
    ],
-   "upstream": null,
+   "upstream": [
+    "riki_smoke_screen",
+    "riki_blink_strike",
+    "riki_tricks_of_the_trade",
+    "riki_innate_backstab",
+    "riki_backstab"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -1257,9 +1575,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "riki_innate_backstab",
+     "riki_backstab"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -1285,7 +1607,13 @@
     "enigma_midnight_pulse",
     "enigma_black_hole"
    ],
-   "upstream": null,
+   "upstream": [
+    "enigma_malefice",
+    "enigma_demonic_conversion",
+    "enigma_midnight_pulse",
+    "enigma_event_horizon",
+    "enigma_black_hole"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -1295,9 +1623,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "enigma_event_horizon"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -1327,7 +1658,15 @@
     "tinker_deploy_turrets",
     "tinker_warp_grenade"
    ],
-   "upstream": null,
+   "upstream": [
+    "tinker_laser",
+    "tinker_march_of_the_machines",
+    "tinker_deploy_turrets",
+    "tinker_warp_grenade",
+    "tinker_keen_teleport",
+    "tinker_rearm",
+    "tinker_eureka"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -1337,9 +1676,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "tinker_eureka"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -1369,7 +1711,14 @@
     "sniper_concussive_grenade",
     "sniper_take_aim_stop"
    ],
-   "upstream": null,
+   "upstream": [
+    "sniper_shrapnel",
+    "sniper_headshot",
+    "sniper_take_aim",
+    "sniper_concussive_grenade",
+    "sniper_keen_scope",
+    "sniper_assassinate"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -1380,9 +1729,15 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "sniper_headshot",
+     "sniper_keen_scope"
+    ],
     "unknown": []
    },
+   "notInUpstream": [
+    "sniper_take_aim_stop"
+   ],
    "outsideValve": [
     "sniper_take_aim_stop"
    ],
@@ -1415,7 +1770,14 @@
     "necrolyte_reapers_scythe",
     "necrolyte_death_seeker"
    ],
-   "upstream": null,
+   "upstream": [
+    "necrolyte_death_pulse",
+    "necrolyte_ghost_shroud",
+    "necrolyte_heartstopper_aura",
+    "necrolyte_death_seeker",
+    "necrolyte_sadist",
+    "necrolyte_reapers_scythe"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -1426,9 +1788,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "necrolyte_heartstopper_aura",
+     "necrolyte_sadist"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -1454,7 +1820,13 @@
     "warlock_upheaval",
     "warlock_rain_of_chaos"
    ],
-   "upstream": null,
+   "upstream": [
+    "warlock_fatal_bonds",
+    "warlock_shadow_word",
+    "warlock_upheaval",
+    "warlock_eldritch_summoning",
+    "warlock_rain_of_chaos"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -1464,9 +1836,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "warlock_eldritch_summoning"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -1494,7 +1869,14 @@
     "beastmaster_summon_raptor",
     "beastmaster_summon_thunderhide"
    ],
-   "upstream": null,
+   "upstream": [
+    "beastmaster_wild_axes",
+    "beastmaster_summon_razorback",
+    "beastmaster_summon_raptor",
+    "beastmaster_inner_beast",
+    "beastmaster_summon_thunderhide",
+    "beastmaster_primal_roar"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -1504,9 +1886,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "beastmaster_inner_beast"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -1532,7 +1917,13 @@
     "queenofpain_scream_of_pain",
     "queenofpain_sonic_wave"
    ],
-   "upstream": null,
+   "upstream": [
+    "queenofpain_shadow_strike",
+    "queenofpain_blink",
+    "queenofpain_scream_of_pain",
+    "queenofpain_succubus",
+    "queenofpain_sonic_wave"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -1542,9 +1933,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "queenofpain_succubus"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -1570,7 +1964,13 @@
     "venomancer_snakebite",
     "venomancer_noxious_plague"
    ],
-   "upstream": null,
+   "upstream": [
+    "venomancer_venomous_gale",
+    "venomancer_snakebite",
+    "venomancer_plague_ward",
+    "venomancer_poison_sting",
+    "venomancer_noxious_plague"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -1580,9 +1980,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "venomancer_poison_sting"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -1609,7 +2012,14 @@
     "faceless_void_chronosphere",
     "faceless_void_time_walk_reverse"
    ],
-   "upstream": null,
+   "upstream": [
+    "faceless_void_time_walk",
+    "faceless_void_time_dilation",
+    "faceless_void_time_lock",
+    "faceless_void_time_walk_reverse",
+    "faceless_void_distortion_field",
+    "faceless_void_chronosphere"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -1620,9 +2030,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "faceless_void_time_lock",
+     "faceless_void_distortion_field"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -1649,7 +2063,13 @@
     "skeleton_king_bone_guard",
     "skeleton_king_reincarnation"
    ],
-   "upstream": null,
+   "upstream": [
+    "skeleton_king_hellfire_blast",
+    "skeleton_king_bone_guard",
+    "skeleton_king_mortal_strike",
+    "skeleton_king_vampiric_spirit",
+    "skeleton_king_reincarnation"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -1660,9 +2080,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "skeleton_king_mortal_strike",
+     "skeleton_king_vampiric_spirit"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -1688,7 +2112,13 @@
     "death_prophet_spirit_siphon",
     "death_prophet_exorcism"
    ],
-   "upstream": null,
+   "upstream": [
+    "death_prophet_carrion_swarm",
+    "death_prophet_silence",
+    "death_prophet_spirit_siphon",
+    "death_prophet_witchcraft",
+    "death_prophet_exorcism"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -1698,9 +2128,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "death_prophet_witchcraft"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -1727,7 +2160,14 @@
     "phantom_assassin_blur",
     "phantom_assassin_fan_of_knives"
    ],
-   "upstream": null,
+   "upstream": [
+    "phantom_assassin_stifling_dagger",
+    "phantom_assassin_phantom_strike",
+    "phantom_assassin_blur",
+    "phantom_assassin_fan_of_knives",
+    "phantom_assassin_immaterial",
+    "phantom_assassin_coup_de_grace"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -1738,9 +2178,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "phantom_assassin_immaterial",
+     "phantom_assassin_coup_de_grace"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -1767,7 +2211,13 @@
     "pugna_nether_ward",
     "pugna_life_drain"
    ],
-   "upstream": null,
+   "upstream": [
+    "pugna_nether_blast",
+    "pugna_decrepify",
+    "pugna_nether_ward",
+    "pugna_oblivion_savant",
+    "pugna_life_drain"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -1777,9 +2227,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "pugna_oblivion_savant"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -1809,7 +2262,15 @@
     "templar_assassin_trap_teleport",
     "templar_assassin_self_trap"
    ],
-   "upstream": null,
+   "upstream": [
+    "templar_assassin_refraction",
+    "templar_assassin_meld",
+    "templar_assassin_psi_blades",
+    "templar_assassin_trap",
+    "templar_assassin_trap_teleport",
+    "templar_assassin_psionic_trap",
+    "templar_assassin_inner_peace"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -1820,9 +2281,15 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "templar_assassin_psi_blades",
+     "templar_assassin_inner_peace"
+    ],
     "unknown": []
    },
+   "notInUpstream": [
+    "templar_assassin_self_trap"
+   ],
    "outsideValve": [
     "templar_assassin_self_trap"
    ],
@@ -1857,7 +2324,14 @@
     "viper_viper_strike",
     "viper_nose_dive"
    ],
-   "upstream": null,
+   "upstream": [
+    "viper_poison_attack",
+    "viper_nethertoxin",
+    "viper_corrosive_skin",
+    "viper_nose_dive",
+    "viper_predator",
+    "viper_viper_strike"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -1868,9 +2342,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "viper_corrosive_skin",
+     "viper_predator"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -1897,7 +2375,13 @@
     "luna_lunar_orbit",
     "luna_eclipse"
    ],
-   "upstream": null,
+   "upstream": [
+    "luna_lucent_beam",
+    "luna_lunar_orbit",
+    "luna_moon_glaive",
+    "luna_lunar_blessing",
+    "luna_eclipse"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -1908,9 +2392,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "luna_moon_glaive",
+     "luna_lunar_blessing"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [],
@@ -1935,7 +2423,14 @@
     "dragon_knight_elder_dragon_form",
     "dragon_knight_fireball"
    ],
-   "upstream": null,
+   "upstream": [
+    "dragon_knight_breathe_fire",
+    "dragon_knight_dragon_tail",
+    "dragon_knight_wyrms_wrath",
+    "dragon_knight_fireball",
+    "dragon_knight_dragon_blood",
+    "dragon_knight_elder_dragon_form"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -1946,9 +2441,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "dragon_knight_wyrms_wrath",
+     "dragon_knight_dragon_blood"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -1979,7 +2478,15 @@
     "dazzle_through_the_realm",
     "dazzle_nothl_projection_end"
    ],
-   "upstream": null,
+   "upstream": [
+    "dazzle_poison_touch",
+    "dazzle_shallow_grave",
+    "dazzle_shadow_wave",
+    "dazzle_through_the_realm",
+    "dazzle_innate_weave",
+    "dazzle_nothl_projection",
+    "dazzle_nothl_projection_end"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -1989,9 +2496,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "dazzle_innate_weave"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -2025,7 +2535,16 @@
     "rattletrap_jetpack",
     "rattletrap_jetpack_toggle"
    ],
-   "upstream": null,
+   "upstream": [
+    "rattletrap_battery_assault",
+    "rattletrap_power_cogs",
+    "rattletrap_rocket_flare",
+    "rattletrap_overclocking",
+    "rattletrap_jetpack",
+    "rattletrap_hookshot",
+    "rattletrap_armor_power",
+    "rattletrap_jetpack_toggle"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -2035,9 +2554,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "rattletrap_armor_power"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -2067,7 +2589,14 @@
     "leshrac_pulse_nova",
     "leshrac_greater_lightning_storm"
    ],
-   "upstream": null,
+   "upstream": [
+    "leshrac_split_earth",
+    "leshrac_diabolic_edict",
+    "leshrac_lightning_storm",
+    "leshrac_greater_lightning_storm",
+    "leshrac_defilement",
+    "leshrac_pulse_nova"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -2077,9 +2606,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "leshrac_defilement"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -2106,7 +2638,14 @@
     "furion_force_of_nature",
     "furion_wrath_of_nature"
    ],
-   "upstream": null,
+   "upstream": [
+    "furion_sprout",
+    "furion_teleportation",
+    "furion_force_of_nature",
+    "furion_curse_of_the_forest",
+    "furion_spirit_of_the_forest",
+    "furion_wrath_of_nature"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -2117,9 +2656,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "furion_curse_of_the_forest",
+     "furion_spirit_of_the_forest"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [],
@@ -2144,7 +2687,14 @@
     "life_stealer_infest",
     "life_stealer_consume"
    ],
-   "upstream": null,
+   "upstream": [
+    "life_stealer_rage",
+    "life_stealer_open_wounds",
+    "life_stealer_feast",
+    "life_stealer_ghoul_frenzy",
+    "life_stealer_infest",
+    "life_stealer_consume"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -2155,9 +2705,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "life_stealer_feast",
+     "life_stealer_ghoul_frenzy"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -2186,7 +2740,14 @@
     "dark_seer_surge",
     "dark_seer_wall_of_replica"
    ],
-   "upstream": null,
+   "upstream": [
+    "dark_seer_vacuum",
+    "dark_seer_ion_shell",
+    "dark_seer_surge",
+    "dark_seer_normal_punch",
+    "dark_seer_aggrandize",
+    "dark_seer_wall_of_replica"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -2197,9 +2758,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "dark_seer_normal_punch",
+     "dark_seer_aggrandize"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -2229,7 +2794,15 @@
     "clinkz_searing_arrows",
     "clinkz_burning_army"
    ],
-   "upstream": null,
+   "upstream": [
+    "clinkz_strafe",
+    "clinkz_searing_arrows",
+    "clinkz_death_pact",
+    "clinkz_burning_barrage",
+    "clinkz_burning_army",
+    "clinkz_wind_walk",
+    "clinkz_infernal_shred"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -2239,9 +2812,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "clinkz_infernal_shred"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -2270,7 +2846,13 @@
     "omniknight_hammer_of_purity",
     "omniknight_guardian_angel"
    ],
-   "upstream": null,
+   "upstream": [
+    "omniknight_purification",
+    "omniknight_martyr",
+    "omniknight_hammer_of_purity",
+    "omniknight_degen_aura",
+    "omniknight_guardian_angel"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -2280,9 +2862,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "omniknight_degen_aura"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -2312,7 +2897,15 @@
     "enchantress_little_friends",
     "enchantress_bunny_hop"
    ],
-   "upstream": null,
+   "upstream": [
+    "enchantress_impetus",
+    "enchantress_enchant",
+    "enchantress_natures_attendants",
+    "enchantress_bunny_hop",
+    "enchantress_little_friends",
+    "enchantress_untouchable",
+    "enchantress_rabblerouser"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -2323,9 +2916,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "enchantress_untouchable",
+     "enchantress_rabblerouser"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -2352,7 +2949,13 @@
     "huskar_burning_spear",
     "huskar_life_break"
    ],
-   "upstream": null,
+   "upstream": [
+    "huskar_inner_fire",
+    "huskar_burning_spear",
+    "huskar_berserkers_blood",
+    "huskar_blood_magic",
+    "huskar_life_break"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -2363,9 +2966,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "huskar_berserkers_blood",
+     "huskar_blood_magic"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -2391,7 +2998,13 @@
     "night_stalker_crippling_fear",
     "night_stalker_darkness"
    ],
-   "upstream": null,
+   "upstream": [
+    "night_stalker_void",
+    "night_stalker_crippling_fear",
+    "night_stalker_midnight_feast",
+    "night_stalker_hunter_in_the_night",
+    "night_stalker_darkness"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -2402,9 +3015,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "night_stalker_midnight_feast",
+     "night_stalker_hunter_in_the_night"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [],
@@ -2430,7 +3047,14 @@
     "broodmother_sticky_snare",
     "broodmother_spin_web_destroy"
    ],
-   "upstream": null,
+   "upstream": [
+    "broodmother_insatiable_hunger",
+    "broodmother_spin_web",
+    "broodmother_incapacitating_bite",
+    "broodmother_sticky_snare",
+    "broodmother_spiders_milk",
+    "broodmother_spawn_spiderlings"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -2441,9 +3065,15 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "broodmother_incapacitating_bite",
+     "broodmother_spiders_milk"
+    ],
     "unknown": []
    },
+   "notInUpstream": [
+    "broodmother_spin_web_destroy"
+   ],
    "outsideValve": [
     "broodmother_spin_web_destroy"
    ],
@@ -2478,7 +3108,14 @@
     "bounty_hunter_jinada",
     "bounty_hunter_wind_walk_ally"
    ],
-   "upstream": null,
+   "upstream": [
+    "bounty_hunter_shuriken_toss",
+    "bounty_hunter_jinada",
+    "bounty_hunter_wind_walk",
+    "bounty_hunter_wind_walk_ally",
+    "bounty_hunter_big_game_hunter",
+    "bounty_hunter_track"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -2488,9 +3125,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "bounty_hunter_big_game_hunter"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -2519,7 +3159,14 @@
     "weaver_geminate_attack",
     "weaver_time_lapse_ally"
    ],
-   "upstream": null,
+   "upstream": [
+    "weaver_the_swarm",
+    "weaver_shukuchi",
+    "weaver_geminate_attack",
+    "weaver_time_lapse_ally",
+    "weaver_time_lapse",
+    "weaver_threads_of_fate"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -2529,9 +3176,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "weaver_threads_of_fate"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -2560,7 +3210,14 @@
     "jakiro_macropyre",
     "jakiro_liquid_ice"
    ],
-   "upstream": null,
+   "upstream": [
+    "jakiro_dual_breath",
+    "jakiro_ice_path",
+    "jakiro_liquid_fire",
+    "jakiro_liquid_ice",
+    "jakiro_double_trouble",
+    "jakiro_macropyre"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -2570,9 +3227,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "jakiro_double_trouble"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -2600,7 +3260,14 @@
     "batrider_firefly",
     "batrider_flaming_lasso"
    ],
-   "upstream": null,
+   "upstream": [
+    "batrider_sticky_napalm",
+    "batrider_flamebreak",
+    "batrider_firefly",
+    "batrider_sticky_napalm_application_damage",
+    "batrider_smoldering_resin",
+    "batrider_flaming_lasso"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -2611,9 +3278,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "batrider_sticky_napalm_application_damage",
+     "batrider_smoldering_resin"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [],
@@ -2638,7 +3309,13 @@
     "chen_hand_of_god",
     "chen_zealot"
    ],
-   "upstream": null,
+   "upstream": [
+    "chen_penitence",
+    "chen_holy_persuasion",
+    "chen_divine_favor",
+    "chen_zealot",
+    "chen_hand_of_god"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [],
@@ -2649,6 +3326,7 @@
     "quiet": [],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -2675,7 +3353,14 @@
     "spectre_reality",
     "spectre_haunt"
    ],
-   "upstream": null,
+   "upstream": [
+    "spectre_spectral_dagger",
+    "spectre_shadow_step",
+    "spectre_dispersion",
+    "spectre_reality",
+    "spectre_desolate",
+    "spectre_haunt"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -2686,9 +3371,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "spectre_dispersion",
+     "spectre_desolate"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -2717,7 +3406,14 @@
     "ancient_apparition_ice_blast",
     "ancient_apparition_ice_blast_release"
    ],
-   "upstream": null,
+   "upstream": [
+    "ancient_apparition_cold_feet",
+    "ancient_apparition_ice_vortex",
+    "ancient_apparition_chilling_touch",
+    "ancient_apparition_bone_chill",
+    "ancient_apparition_ice_blast",
+    "ancient_apparition_ice_blast_release"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -2727,9 +3423,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "ancient_apparition_bone_chill"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -2752,9 +3451,7 @@
     "doom_bringer_empty1",
     "doom_bringer_empty2",
     "doom_bringer_doom",
-    "doom_bringer_lvl_pain",
-    "giant_wolf_intimidate",
-    "radigull_eggstremism"
+    "doom_bringer_lvl_pain"
    ],
    "profileIds": [
     "doom_bringer_devour",
@@ -2762,7 +3459,15 @@
     "doom_bringer_infernal_blade",
     "doom_bringer_doom"
    ],
-   "upstream": null,
+   "upstream": [
+    "doom_bringer_devour",
+    "doom_bringer_scorched_earth",
+    "doom_bringer_infernal_blade",
+    "doom_bringer_empty1",
+    "doom_bringer_empty2",
+    "doom_bringer_doom",
+    "doom_bringer_lvl_pain"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -2770,16 +3475,18 @@
      "doom_bringer_empty2",
      "doom_bringer_lvl_pain"
     ],
-    "unknown": [
-     "giant_wolf_intimidate",
-     "radigull_eggstremism"
-    ]
+    "unknown": []
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "doom_bringer_empty1",
+     "doom_bringer_empty2",
+     "doom_bringer_lvl_pain"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -2808,7 +3515,13 @@
     "ursa_overpower",
     "ursa_enrage"
    ],
-   "upstream": null,
+   "upstream": [
+    "ursa_earthshock",
+    "ursa_overpower",
+    "ursa_fury_swipes",
+    "ursa_maul",
+    "ursa_enrage"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -2819,9 +3532,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "ursa_fury_swipes",
+     "ursa_maul"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -2848,7 +3565,14 @@
     "spirit_breaker_nether_strike",
     "spirit_breaker_planar_pocket"
    ],
-   "upstream": null,
+   "upstream": [
+    "spirit_breaker_charge_of_darkness",
+    "spirit_breaker_bulldoze",
+    "spirit_breaker_greater_bash",
+    "spirit_breaker_planar_pocket",
+    "spirit_breaker_bull_rush",
+    "spirit_breaker_nether_strike"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -2859,9 +3583,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "spirit_breaker_greater_bash",
+     "spirit_breaker_bull_rush"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [],
@@ -2886,7 +3614,14 @@
     "gyrocopter_flak_cannon",
     "gyrocopter_call_down"
    ],
-   "upstream": null,
+   "upstream": [
+    "gyrocopter_rocket_barrage",
+    "gyrocopter_homing_missile",
+    "gyrocopter_flak_cannon",
+    "gyrocopter_afterburner",
+    "gyrocopter_side_gunner_spawn_ability",
+    "gyrocopter_call_down"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -2897,9 +3632,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "gyrocopter_afterburner",
+     "gyrocopter_side_gunner_spawn_ability"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [],
@@ -2926,7 +3665,15 @@
     "alchemist_berserk_potion",
     "alchemist_unstable_concoction_throw"
    ],
-   "upstream": null,
+   "upstream": [
+    "alchemist_acid_spray",
+    "alchemist_unstable_concoction",
+    "alchemist_corrosive_weaponry",
+    "alchemist_berserk_potion",
+    "alchemist_goblins_greed",
+    "alchemist_chemical_rage",
+    "alchemist_unstable_concoction_throw"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -2937,9 +3684,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "alchemist_corrosive_weaponry",
+     "alchemist_goblins_greed"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -2981,7 +3732,24 @@
     "invoker_ice_wall",
     "invoker_deafening_blast"
    ],
-   "upstream": null,
+   "upstream": [
+    "invoker_quas",
+    "invoker_wex",
+    "invoker_exort",
+    "invoker_empty1",
+    "invoker_empty2",
+    "invoker_invoke",
+    "invoker_cold_snap",
+    "invoker_ghost_walk",
+    "invoker_tornado",
+    "invoker_emp",
+    "invoker_alacrity",
+    "invoker_chaos_meteor",
+    "invoker_sun_strike",
+    "invoker_forge_spirit",
+    "invoker_ice_wall",
+    "invoker_deafening_blast"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -2992,9 +3760,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "invoker_empty1",
+     "invoker_empty2"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [
     "invoker_emp",
     "invoker_alacrity",
@@ -3030,7 +3802,13 @@
     "silencer_glaives_of_wisdom",
     "silencer_last_word"
    ],
-   "upstream": null,
+   "upstream": [
+    "silencer_curse_of_the_silent",
+    "silencer_glaives_of_wisdom",
+    "silencer_last_word",
+    "silencer_brain_drain",
+    "silencer_global_silence"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -3040,9 +3818,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "silencer_brain_drain"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -3070,7 +3851,13 @@
     "obsidian_destroyer_sanity_eclipse",
     "obsidian_destroyer_objurgation"
    ],
-   "upstream": null,
+   "upstream": [
+    "obsidian_destroyer_arcane_orb",
+    "obsidian_destroyer_astral_imprisonment",
+    "obsidian_destroyer_objurgation",
+    "obsidian_destroyer_equilibrium",
+    "obsidian_destroyer_sanity_eclipse"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -3080,9 +3867,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "obsidian_destroyer_equilibrium"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -3112,7 +3902,14 @@
     "lycan_summon_wolves_hamstring",
     "lycan_summon_wolves_hightail"
    ],
-   "upstream": null,
+   "upstream": [
+    "lycan_summon_wolves",
+    "lycan_howl",
+    "lycan_feral_impulse",
+    "lycan_wolf_bite",
+    "lycan_pack_hunter",
+    "lycan_shapeshift"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -3123,9 +3920,16 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "lycan_feral_impulse",
+     "lycan_pack_hunter"
+    ],
     "unknown": []
    },
+   "notInUpstream": [
+    "lycan_summon_wolves_hamstring",
+    "lycan_summon_wolves_hightail"
+   ],
    "outsideValve": [
     "lycan_summon_wolves_hamstring",
     "lycan_summon_wolves_hightail"
@@ -3168,7 +3972,13 @@
     "brewmaster_storm_wind_walk",
     "brewmaster_fire_pull"
    ],
-   "upstream": null,
+   "upstream": [
+    "brewmaster_thunder_clap",
+    "brewmaster_cinder_brew",
+    "brewmaster_drunken_brawler",
+    "brewmaster_liquid_courage",
+    "brewmaster_primal_split"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -3178,9 +3988,20 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "brewmaster_liquid_courage"
+    ],
     "unknown": []
    },
+   "notInUpstream": [
+    "brewmaster_primal_split_cancel",
+    "brewmaster_primal_companion",
+    "brewmaster_earth_hurl_boulder",
+    "brewmaster_storm_dispel_magic",
+    "brewmaster_storm_cyclone",
+    "brewmaster_storm_wind_walk",
+    "brewmaster_fire_pull"
+   ],
    "outsideValve": [
     "brewmaster_primal_split_cancel",
     "brewmaster_primal_companion",
@@ -3231,7 +4052,15 @@
     "shadow_demon_disseminate",
     "shadow_demon_demonic_cleanse"
    ],
-   "upstream": null,
+   "upstream": [
+    "shadow_demon_disruption",
+    "shadow_demon_disseminate",
+    "shadow_demon_shadow_poison",
+    "shadow_demon_shadow_poison_release",
+    "shadow_demon_demonic_cleanse",
+    "shadow_demon_demonic_purge",
+    "shadow_demon_menace"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -3241,9 +4070,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "shadow_demon_menace"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -3274,7 +4106,13 @@
     "lone_druid_spirit_bear_summon_druid",
     "lone_druid_spirit_bear_fetch"
    ],
-   "upstream": null,
+   "upstream": [
+    "lone_druid_entangle",
+    "lone_druid_spirit_link",
+    "lone_druid_savage_roar",
+    "lone_druid_spirit_bear",
+    "lone_druid_true_form"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -3284,9 +4122,17 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "lone_druid_spirit_link"
+    ],
     "unknown": []
    },
+   "notInUpstream": [
+    "lone_druid_savage_roar_bear",
+    "lone_druid_spirit_bear_return",
+    "lone_druid_spirit_bear_summon_druid",
+    "lone_druid_spirit_bear_fetch"
+   ],
    "outsideValve": [
     "lone_druid_savage_roar_bear",
     "lone_druid_spirit_bear_return",
@@ -3326,7 +4172,14 @@
     "chaos_knight_armageddon",
     "chaos_knight_armageddons_flank_end"
    ],
-   "upstream": null,
+   "upstream": [
+    "chaos_knight_chaos_bolt",
+    "chaos_knight_reality_rift",
+    "chaos_knight_chaos_strike",
+    "chaos_knight_armageddon",
+    "chaos_knight_phantasm",
+    "chaos_knight_armageddons_flank_end"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -3336,9 +4189,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "chaos_knight_chaos_strike"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -3369,7 +4225,15 @@
     "meepo_megameepo",
     "meepo_megameepo_fling"
    ],
-   "upstream": null,
+   "upstream": [
+    "meepo_earthbind",
+    "meepo_poof",
+    "meepo_ransack",
+    "meepo_petrify",
+    "meepo_geomancy",
+    "meepo_divided_we_stand",
+    "meepo_fling_release"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -3381,9 +4245,17 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "meepo_ransack",
+     "meepo_geomancy",
+     "meepo_divided_we_stand"
+    ],
     "unknown": []
    },
+   "notInUpstream": [
+    "meepo_megameepo",
+    "meepo_megameepo_fling"
+   ],
    "outsideValve": [
     "meepo_megameepo",
     "meepo_megameepo_fling"
@@ -3421,7 +4293,14 @@
     "treant_overgrowth",
     "treant_eyes_in_the_forest"
    ],
-   "upstream": null,
+   "upstream": [
+    "treant_natures_grasp",
+    "treant_leech_seed",
+    "treant_living_armor",
+    "treant_eyes_in_the_forest",
+    "treant_natures_guise",
+    "treant_overgrowth"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -3431,9 +4310,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "treant_natures_guise"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -3465,7 +4347,15 @@
     "ogre_magi_unrefined_fireblast",
     "ogre_magi_smash"
    ],
-   "upstream": null,
+   "upstream": [
+    "ogre_magi_fireblast",
+    "ogre_magi_ignite",
+    "ogre_magi_bloodlust",
+    "ogre_magi_unrefined_fireblast",
+    "ogre_magi_smash",
+    "ogre_magi_dumb_luck",
+    "ogre_magi_multicast"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -3476,9 +4366,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "ogre_magi_dumb_luck",
+     "ogre_magi_multicast"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -3507,7 +4401,14 @@
     "undying_flesh_golem",
     "undying_bite"
    ],
-   "upstream": null,
+   "upstream": [
+    "undying_decay",
+    "undying_soul_rip",
+    "undying_tombstone",
+    "undying_bite",
+    "undying_ceaseless_dirge",
+    "undying_flesh_golem"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -3517,9 +4418,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "undying_ceaseless_dirge"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -3551,7 +4455,19 @@
     "rubick_telekinesis_land",
     "rubick_telekinesis_land_self"
    ],
-   "upstream": null,
+   "upstream": [
+    "rubick_telekinesis",
+    "rubick_fade_bolt",
+    "rubick_arcane_supremacy",
+    "rubick_empty1",
+    "rubick_empty2",
+    "rubick_spell_steal",
+    "rubick_telekinesis_land",
+    "rubick_hidden1",
+    "rubick_hidden2",
+    "rubick_curiosity",
+    "rubick_telekinesis_land_self"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -3565,9 +4481,17 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "rubick_arcane_supremacy",
+     "rubick_empty1",
+     "rubick_empty2",
+     "rubick_hidden1",
+     "rubick_hidden2",
+     "rubick_curiosity"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [
     "rubick_telekinesis_land_self"
    ],
@@ -3599,7 +4523,14 @@
     "disruptor_static_storm",
     "disruptor_kinetic_fence"
    ],
-   "upstream": null,
+   "upstream": [
+    "disruptor_thunder_strike",
+    "disruptor_glimpse",
+    "disruptor_kinetic_field",
+    "disruptor_kinetic_fence",
+    "disruptor_electromagnetic_repulsion",
+    "disruptor_static_storm"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -3609,9 +4540,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "disruptor_electromagnetic_repulsion"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -3642,7 +4576,15 @@
     "nyx_assassin_burrow",
     "nyx_assassin_unburrow"
    ],
-   "upstream": null,
+   "upstream": [
+    "nyx_assassin_impale",
+    "nyx_assassin_jolt",
+    "nyx_assassin_spiked_carapace",
+    "nyx_assassin_burrow",
+    "nyx_assassin_scarab_metabolism",
+    "nyx_assassin_vendetta",
+    "nyx_assassin_unburrow"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -3652,9 +4594,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "nyx_assassin_scarab_metabolism"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -3684,7 +4629,15 @@
     "naga_siren_reel_in",
     "naga_siren_song_of_the_siren_cancel"
    ],
-   "upstream": null,
+   "upstream": [
+    "naga_siren_mirror_image",
+    "naga_siren_ensnare",
+    "naga_siren_rip_tide",
+    "naga_siren_reel_in",
+    "naga_siren_eelskin",
+    "naga_siren_song_of_the_siren",
+    "naga_siren_song_of_the_siren_cancel"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -3695,9 +4648,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "naga_siren_rip_tide",
+     "naga_siren_eelskin"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -3733,7 +4690,16 @@
     "keeper_of_the_light_illuminate_end",
     "keeper_of_the_light_recall"
    ],
-   "upstream": null,
+   "upstream": [
+    "keeper_of_the_light_illuminate",
+    "keeper_of_the_light_blinding_light",
+    "keeper_of_the_light_chakra_magic",
+    "keeper_of_the_light_radiant_bind",
+    "keeper_of_the_light_will_o_wisp",
+    "keeper_of_the_light_spirit_form",
+    "keeper_of_the_light_illuminate_end",
+    "keeper_of_the_light_bright_speed"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -3743,9 +4709,14 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "keeper_of_the_light_bright_speed"
+    ],
     "unknown": []
    },
+   "notInUpstream": [
+    "keeper_of_the_light_recall"
+   ],
    "outsideValve": [
     "keeper_of_the_light_recall"
    ],
@@ -3785,7 +4756,16 @@
     "wisp_spirits_out",
     "wisp_tether_break"
    ],
-   "upstream": null,
+   "upstream": [
+    "wisp_tether",
+    "wisp_spirits",
+    "wisp_overcharge",
+    "wisp_spirits_in",
+    "wisp_spirits_out",
+    "wisp_relocate",
+    "wisp_tether_break",
+    "wisp_equilibrium"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -3795,9 +4775,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "wisp_equilibrium"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -3831,7 +4814,15 @@
     "visage_summon_familiars_stone_form",
     "visage_summon_familiars_recall"
    ],
-   "upstream": null,
+   "upstream": [
+    "visage_grave_chill",
+    "visage_soul_assumption",
+    "visage_gravekeepers_cloak",
+    "visage_stone_form_self_cast",
+    "visage_silent_as_the_grave",
+    "visage_summon_familiars",
+    "visage_summon_familiars_stone_form"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -3841,9 +4832,14 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "visage_gravekeepers_cloak"
+    ],
     "unknown": []
    },
+   "notInUpstream": [
+    "visage_summon_familiars_recall"
+   ],
    "outsideValve": [
     "visage_summon_familiars_recall"
    ],
@@ -3876,7 +4872,14 @@
     "slark_saltwater_shiv",
     "slark_depth_shroud"
    ],
-   "upstream": null,
+   "upstream": [
+    "slark_dark_pact",
+    "slark_pounce",
+    "slark_saltwater_shiv",
+    "slark_depth_shroud",
+    "slark_essence_shift",
+    "slark_shadow_dance"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -3886,9 +4889,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "slark_essence_shift"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -3917,7 +4923,14 @@
     "medusa_gorgon_grasp",
     "medusa_stone_gaze"
    ],
-   "upstream": null,
+   "upstream": [
+    "medusa_split_shot",
+    "medusa_mystic_snake",
+    "medusa_gorgon_grasp",
+    "medusa_cold_blooded",
+    "medusa_mana_shield",
+    "medusa_stone_gaze"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -3928,9 +4941,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "medusa_cold_blooded",
+     "medusa_mana_shield"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -3957,7 +4974,14 @@
     "troll_warlord_whirling_axes_melee",
     "troll_warlord_battle_trance"
    ],
-   "upstream": null,
+   "upstream": [
+    "troll_warlord_switch_stance",
+    "troll_warlord_whirling_axes_ranged",
+    "troll_warlord_whirling_axes_melee",
+    "troll_warlord_fervor",
+    "troll_warlord_berserkers_rage",
+    "troll_warlord_battle_trance"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -3968,9 +4992,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "troll_warlord_fervor",
+     "troll_warlord_berserkers_rage"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -4003,7 +5031,15 @@
     "centaur_work_horse",
     "centaur_mount"
    ],
-   "upstream": null,
+   "upstream": [
+    "centaur_hoof_stomp",
+    "centaur_double_edge",
+    "centaur_return",
+    "centaur_work_horse",
+    "centaur_mount",
+    "centaur_stampede",
+    "centaur_horsepower"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -4014,9 +5050,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "centaur_return",
+     "centaur_horsepower"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -4044,7 +5084,14 @@
     "magnataur_reverse_polarity",
     "magnataur_horn_toss"
    ],
-   "upstream": null,
+   "upstream": [
+    "magnataur_shockwave",
+    "magnataur_empower",
+    "magnataur_skewer",
+    "magnataur_horn_toss",
+    "magnataur_solid_core",
+    "magnataur_reverse_polarity"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -4054,9 +5101,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "magnataur_solid_core"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -4086,7 +5136,15 @@
     "shredder_return_chakram",
     "shredder_twisted_chakram"
    ],
-   "upstream": null,
+   "upstream": [
+    "shredder_whirling_death",
+    "shredder_timber_chain",
+    "shredder_reactive_armor",
+    "shredder_flamethrower",
+    "shredder_chakram",
+    "shredder_return_chakram",
+    "shredder_exposure_therapy"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -4097,9 +5155,15 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "shredder_reactive_armor",
+     "shredder_exposure_therapy"
+    ],
     "unknown": []
    },
+   "notInUpstream": [
+    "shredder_twisted_chakram"
+   ],
    "outsideValve": [
     "shredder_twisted_chakram"
    ],
@@ -4130,7 +5194,14 @@
     "bristleback_quill_spray",
     "bristleback_hairball"
    ],
-   "upstream": null,
+   "upstream": [
+    "bristleback_viscous_nasal_goo",
+    "bristleback_quill_spray",
+    "bristleback_bristleback",
+    "bristleback_hairball",
+    "bristleback_warpath",
+    "bristleback_prickly"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -4142,9 +5213,14 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "bristleback_bristleback",
+     "bristleback_warpath",
+     "bristleback_prickly"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -4177,7 +5253,16 @@
     "tusk_walrus_kick",
     "tusk_launch_snowball"
    ],
-   "upstream": null,
+   "upstream": [
+    "tusk_ice_shards",
+    "tusk_snowball",
+    "tusk_tag_team",
+    "tusk_drinking_buddies",
+    "tusk_walrus_kick",
+    "tusk_walrus_punch",
+    "tusk_launch_snowball",
+    "tusk_bitter_chill"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -4187,9 +5272,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "tusk_bitter_chill"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -4218,7 +5306,13 @@
     "skywrath_mage_ancient_seal",
     "skywrath_mage_mystic_flare"
    ],
-   "upstream": null,
+   "upstream": [
+    "skywrath_mage_arcane_bolt",
+    "skywrath_mage_concussive_shot",
+    "skywrath_mage_ancient_seal",
+    "skywrath_mage_shield_of_the_scion",
+    "skywrath_mage_mystic_flare"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -4228,9 +5322,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "skywrath_mage_shield_of_the_scion"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [],
@@ -4253,7 +5350,13 @@
     "abaddon_aphotic_shield",
     "abaddon_borrowed_time"
    ],
-   "upstream": null,
+   "upstream": [
+    "abaddon_death_coil",
+    "abaddon_aphotic_shield",
+    "abaddon_frostmourne",
+    "abaddon_withering_mist",
+    "abaddon_borrowed_time"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -4264,9 +5367,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "abaddon_frostmourne",
+     "abaddon_withering_mist"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -4296,7 +5403,15 @@
     "elder_titan_return_spirit",
     "elder_titan_echo_stomp_spirit"
    ],
-   "upstream": null,
+   "upstream": [
+    "elder_titan_echo_stomp",
+    "elder_titan_ancestral_spirit",
+    "elder_titan_natural_order",
+    "elder_titan_move_spirit",
+    "elder_titan_momentum",
+    "elder_titan_earth_splitter",
+    "elder_titan_return_spirit"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -4307,9 +5422,15 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "elder_titan_natural_order",
+     "elder_titan_momentum"
+    ],
     "unknown": []
    },
+   "notInUpstream": [
+    "elder_titan_echo_stomp_spirit"
+   ],
    "outsideValve": [
     "elder_titan_echo_stomp_spirit"
    ],
@@ -4342,7 +5463,13 @@
     "legion_commander_press_the_attack",
     "legion_commander_duel"
    ],
-   "upstream": null,
+   "upstream": [
+    "legion_commander_overwhelming_odds",
+    "legion_commander_press_the_attack",
+    "legion_commander_moment_of_courage",
+    "legion_commander_outfight_them",
+    "legion_commander_duel"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -4353,9 +5480,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "legion_commander_moment_of_courage",
+     "legion_commander_outfight_them"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [],
@@ -4385,7 +5516,16 @@
     "techies_reactive_tazer_stop",
     "techies_focused_detonate"
    ],
-   "upstream": null,
+   "upstream": [
+    "techies_sticky_bomb",
+    "techies_reactive_tazer",
+    "techies_suicide",
+    "techies_mutually_assured_destruction",
+    "techies_minefield_sign",
+    "techies_land_mines",
+    "techies_reactive_tazer_stop",
+    "techies_focused_detonate"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -4395,9 +5535,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "techies_mutually_assured_destruction"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -4413,7 +5556,14 @@
    "heroKey": "npc_dota_hero_ember_spirit",
    "name": "эмбер",
    "valveOk": true,
-   "valveIds": [],
+   "valveIds": [
+    "ember_spirit_searing_chains",
+    "ember_spirit_sleight_of_fist",
+    "ember_spirit_flame_guard",
+    "ember_spirit_activate_fire_remnant",
+    "ember_spirit_immolation",
+    "ember_spirit_fire_remnant"
+   ],
    "profileIds": [
     "ember_spirit_searing_chains",
     "ember_spirit_sleight_of_fist",
@@ -4421,24 +5571,30 @@
     "ember_spirit_fire_remnant",
     "ember_spirit_activate_fire_remnant"
    ],
-   "upstream": null,
+   "upstream": [
+    "ember_spirit_searing_chains",
+    "ember_spirit_sleight_of_fist",
+    "ember_spirit_flame_guard",
+    "ember_spirit_activate_fire_remnant",
+    "ember_spirit_immolation",
+    "ember_spirit_fire_remnant"
+   ],
    "missingValve": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "ember_spirit_immolation"
+    ],
     "unknown": []
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "ember_spirit_immolation"
+    ],
     "unknown": []
    },
-   "outsideValve": [
-    "ember_spirit_searing_chains",
-    "ember_spirit_sleight_of_fist",
-    "ember_spirit_flame_guard",
-    "ember_spirit_fire_remnant",
-    "ember_spirit_activate_fire_remnant"
-   ],
+   "notInUpstream": [],
+   "outsideValve": [],
    "supplemental": [],
    "mechanics": [
     "charges",
@@ -4468,7 +5624,14 @@
     "earth_spirit_magnetize",
     "earth_spirit_petrify"
    ],
-   "upstream": null,
+   "upstream": [
+    "earth_spirit_boulder_smash",
+    "earth_spirit_rolling_boulder",
+    "earth_spirit_geomagnetic_grip",
+    "earth_spirit_stone_caller",
+    "earth_spirit_petrify",
+    "earth_spirit_magnetize"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [],
@@ -4479,6 +5642,7 @@
     "quiet": [],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -4505,7 +5669,13 @@
     "abyssal_underlord_pit_of_malice",
     "abyssal_underlord_dark_portal"
    ],
-   "upstream": null,
+   "upstream": [
+    "abyssal_underlord_firestorm",
+    "abyssal_underlord_pit_of_malice",
+    "abyssal_underlord_atrophy_aura",
+    "abyssal_underlord_raid_boss",
+    "abyssal_underlord_dark_portal"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -4516,9 +5686,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "abyssal_underlord_atrophy_aura",
+     "abyssal_underlord_raid_boss"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [],
@@ -4546,7 +5720,15 @@
     "terrorblade_terror_wave",
     "terrorblade_demon_zeal"
    ],
-   "upstream": null,
+   "upstream": [
+    "terrorblade_reflection",
+    "terrorblade_conjure_image",
+    "terrorblade_metamorphosis",
+    "terrorblade_demon_zeal",
+    "terrorblade_terror_wave",
+    "terrorblade_sunder",
+    "terrorblade_dark_unity"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -4556,9 +5738,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "terrorblade_dark_unity"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -4593,7 +5778,17 @@
     "phoenix_icarus_dive_stop",
     "phoenix_sun_ray_stop"
    ],
-   "upstream": null,
+   "upstream": [
+    "phoenix_icarus_dive",
+    "phoenix_fire_spirits",
+    "phoenix_sun_ray",
+    "phoenix_sun_ray_toggle_move",
+    "phoenix_dying_light",
+    "phoenix_supernova",
+    "phoenix_launch_fire_spirit",
+    "phoenix_icarus_dive_stop",
+    "phoenix_sun_ray_stop"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -4603,9 +5798,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "phoenix_dying_light"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -4637,7 +5835,15 @@
     "oracle_false_promise",
     "oracle_rain_of_destiny"
    ],
-   "upstream": null,
+   "upstream": [
+    "oracle_fortunes_end",
+    "oracle_fates_edict",
+    "oracle_purifying_flames",
+    "oracle_rain_of_destiny",
+    "oracle_diviners_deck",
+    "oracle_false_promise",
+    "oracle_prognosticate"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -4648,9 +5854,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "oracle_diviners_deck",
+     "oracle_prognosticate"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -4676,7 +5886,13 @@
     "winter_wyvern_cold_embrace",
     "winter_wyvern_winters_curse"
    ],
-   "upstream": null,
+   "upstream": [
+    "winter_wyvern_arctic_burn",
+    "winter_wyvern_splinter_blast",
+    "winter_wyvern_cold_embrace",
+    "winter_wyvern_eldwurms_edda",
+    "winter_wyvern_winters_curse"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -4686,9 +5902,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "winter_wyvern_eldwurms_edda"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [],
@@ -4712,7 +5931,13 @@
     "arc_warden_spark_wraith",
     "arc_warden_tempest_double"
    ],
-   "upstream": null,
+   "upstream": [
+    "arc_warden_flux",
+    "arc_warden_magnetic_field",
+    "arc_warden_spark_wraith",
+    "arc_warden_runic_infusion",
+    "arc_warden_tempest_double"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -4722,9 +5947,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "arc_warden_runic_infusion"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -4759,7 +5987,17 @@
     "monkey_king_untransform",
     "monkey_king_transfiguration"
    ],
-   "upstream": null,
+   "upstream": [
+    "monkey_king_boundless_strike",
+    "monkey_king_tree_dance",
+    "monkey_king_primal_spring",
+    "monkey_king_jingu_mastery",
+    "monkey_king_mischief",
+    "monkey_king_wukongs_command",
+    "monkey_king_primal_spring_early",
+    "monkey_king_untransform",
+    "monkey_king_transfiguration"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -4769,9 +6007,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "monkey_king_jingu_mastery"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -4803,7 +6044,14 @@
     "dark_willow_bedlam",
     "dark_willow_terrorize"
    ],
-   "upstream": null,
+   "upstream": [
+    "dark_willow_bramble_maze",
+    "dark_willow_shadow_realm",
+    "dark_willow_cursed_crown",
+    "dark_willow_bedlam",
+    "dark_willow_pixie_dust",
+    "dark_willow_terrorize"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -4813,9 +6061,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "dark_willow_pixie_dust"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [],
@@ -4844,7 +6095,16 @@
     "pangolier_gyroshell_stop",
     "pangolier_rollup_stop"
    ],
-   "upstream": null,
+   "upstream": [
+    "pangolier_swashbuckle",
+    "pangolier_shield_crash",
+    "pangolier_lucky_shot",
+    "pangolier_rollup",
+    "pangolier_gyroshell",
+    "pangolier_gyroshell_stop",
+    "pangolier_rollup_stop",
+    "pangolier_fortune_favors_the_bold"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -4855,9 +6115,13 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "pangolier_lucky_shot",
+     "pangolier_fortune_favors_the_bold"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -4888,7 +6152,14 @@
     "grimstroke_dark_portrait",
     "grimstroke_return"
    ],
-   "upstream": null,
+   "upstream": [
+    "grimstroke_dark_artistry",
+    "grimstroke_ink_creature",
+    "grimstroke_spirit_walk",
+    "grimstroke_dark_portrait",
+    "grimstroke_soul_chain",
+    "grimstroke_ink_trail"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -4898,9 +6169,14 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "grimstroke_ink_trail"
+    ],
     "unknown": []
    },
+   "notInUpstream": [
+    "grimstroke_return"
+   ],
    "outsideValve": [
     "grimstroke_return"
    ],
@@ -4937,7 +6213,16 @@
     "hoodwink_hunters_boomerang",
     "hoodwink_sharpshooter_release"
    ],
-   "upstream": null,
+   "upstream": [
+    "hoodwink_acorn_shot",
+    "hoodwink_bushwhack",
+    "hoodwink_scurry",
+    "hoodwink_decoy",
+    "hoodwink_hunters_boomerang",
+    "hoodwink_sharpshooter",
+    "hoodwink_sharpshooter_release",
+    "hoodwink_mistwoods_wayfarer"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -4947,9 +6232,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "hoodwink_mistwoods_wayfarer"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -4979,7 +6267,13 @@
     "void_spirit_resonant_pulse",
     "void_spirit_astral_step"
    ],
-   "upstream": null,
+   "upstream": [
+    "void_spirit_aether_remnant",
+    "void_spirit_dissimilate",
+    "void_spirit_resonant_pulse",
+    "void_spirit_intrinsic_edge",
+    "void_spirit_astral_step"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -4989,9 +6283,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "void_spirit_intrinsic_edge"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -5021,7 +6318,15 @@
     "snapfire_spit_creep",
     "snapfire_gobble_up"
    ],
-   "upstream": null,
+   "upstream": [
+    "snapfire_scatterblast",
+    "snapfire_firesnap_cookie",
+    "snapfire_lil_shredder",
+    "snapfire_gobble_up",
+    "snapfire_spit_creep",
+    "snapfire_mortimer_kisses",
+    "snapfire_boomstick"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -5031,9 +6336,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "snapfire_boomstick"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -5062,7 +6370,13 @@
     "mars_arena_of_blood",
     "mars_bulwark"
    ],
-   "upstream": null,
+   "upstream": [
+    "mars_spear",
+    "mars_gods_rebuke",
+    "mars_bulwark",
+    "mars_dauntless",
+    "mars_arena_of_blood"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -5072,9 +6386,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "mars_dauntless"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -5110,7 +6427,15 @@
     "ringmaster_weighted_pie",
     "ringmaster_crystal_ball"
    ],
-   "upstream": null,
+   "upstream": [
+    "ringmaster_tame_the_beasts",
+    "ringmaster_the_box",
+    "ringmaster_impalement",
+    "ringmaster_empty_souvenir",
+    "ringmaster_spotlight",
+    "ringmaster_wheel",
+    "ringmaster_tame_the_beasts_crack"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -5120,9 +6445,19 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "ringmaster_empty_souvenir"
+    ],
     "unknown": []
    },
+   "notInUpstream": [
+    "ringmaster_funhouse_mirror",
+    "ringmaster_whoopee_cushion",
+    "ringmaster_strongman_tonic",
+    "ringmaster_summon_unicycle",
+    "ringmaster_weighted_pie",
+    "ringmaster_crystal_ball"
+   ],
    "outsideValve": [
     "ringmaster_funhouse_mirror",
     "ringmaster_whoopee_cushion",
@@ -5169,7 +6504,15 @@
     "dawnbreaker_solar_guardian",
     "dawnbreaker_converge"
    ],
-   "upstream": null,
+   "upstream": [
+    "dawnbreaker_fire_wreath",
+    "dawnbreaker_celestial_hammer",
+    "dawnbreaker_luminosity",
+    "dawnbreaker_converge",
+    "dawnbreaker_break_of_dawn",
+    "dawnbreaker_solar_guardian",
+    "dawnbreaker_land"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -5181,9 +6524,14 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "dawnbreaker_luminosity",
+     "dawnbreaker_break_of_dawn",
+     "dawnbreaker_land"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -5212,7 +6560,13 @@
     "marci_unleash",
     "marci_special_delivery"
    ],
-   "upstream": null,
+   "upstream": [
+    "marci_grapple",
+    "marci_companion_run",
+    "marci_bodyguard",
+    "marci_special_delivery",
+    "marci_unleash"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [],
@@ -5223,6 +6577,7 @@
     "quiet": [],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -5252,7 +6607,15 @@
     "primal_beast_rock_throw",
     "primal_beast_onslaught_release"
    ],
-   "upstream": null,
+   "upstream": [
+    "primal_beast_onslaught",
+    "primal_beast_trample",
+    "primal_beast_uproar",
+    "primal_beast_rock_throw",
+    "primal_beast_onslaught_release",
+    "primal_beast_pulverize",
+    "primal_beast_colossal"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -5262,9 +6625,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "primal_beast_colossal"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [],
    "supplemental": [],
    "mechanics": [
@@ -5297,7 +6663,14 @@
     "muerta_ofrenda",
     "muerta_ofrenda_destroy"
    ],
-   "upstream": null,
+   "upstream": [
+    "muerta_dead_shot",
+    "muerta_the_calling",
+    "muerta_gunslinger",
+    "muerta_spectral_slug",
+    "muerta_pierce_the_veil",
+    "muerta_supernatural"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -5307,9 +6680,15 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "muerta_supernatural"
+    ],
     "unknown": []
    },
+   "notInUpstream": [
+    "muerta_ofrenda",
+    "muerta_ofrenda_destroy"
+   ],
    "outsideValve": [
     "muerta_ofrenda",
     "muerta_ofrenda_destroy"
@@ -5351,7 +6730,18 @@
     "kez_ravens_veil",
     "kez_shodo_sai_parry_cancel"
    ],
-   "upstream": null,
+   "upstream": [
+    "kez_echo_slash",
+    "kez_grappling_claw",
+    "kez_kazurai_katana",
+    "kez_switch_weapons",
+    "kez_raptor_dance",
+    "kez_falcon_rush",
+    "kez_talon_toss",
+    "kez_shodo_sai",
+    "kez_ravens_veil",
+    "kez_shodo_sai_parry_cancel"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [],
@@ -5362,6 +6752,7 @@
     "quiet": [],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [
     "kez_ravens_veil",
     "kez_shodo_sai_parry_cancel"
@@ -5406,7 +6797,16 @@
     "bex_engorge",
     "bex_tendril_strike"
    ],
-   "upstream": null,
+   "upstream": [
+    "bex_cosmic_horrors",
+    "bex_eldritch_grasp",
+    "bex_shriek",
+    "bex_tendril",
+    "bex_shriek_stop",
+    "bex_howling_mass",
+    "bex_engorge",
+    "bex_madness"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -5416,9 +6816,14 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "bex_madness"
+    ],
     "unknown": []
    },
+   "notInUpstream": [
+    "bex_tendril_strike"
+   ],
    "outsideValve": [
     "bex_tendril_strike"
    ],
@@ -5456,7 +6861,16 @@
     "largo_song_double_time",
     "largo_song_good_vibrations"
    ],
-   "upstream": null,
+   "upstream": [
+    "largo_catchy_lick",
+    "largo_frogstomp",
+    "largo_croak_of_genius",
+    "largo_encore",
+    "largo_amphibian_rhapsody",
+    "largo_song_fight_song",
+    "largo_song_double_time",
+    "largo_song_good_vibrations"
+   ],
    "missingValve": {
     "active": [],
     "quiet": [
@@ -5466,9 +6880,12 @@
    },
    "missingUpstream": {
     "active": [],
-    "quiet": [],
+    "quiet": [
+     "largo_encore"
+    ],
     "unknown": []
    },
+   "notInUpstream": [],
    "outsideValve": [
     "largo_song_good_vibrations"
    ],

@@ -2,673 +2,673 @@ TAP version 13
 # Subtest: validated live binding update preserves mode when mode sync off and rejects conflicts
 ok 1 - validated live binding update preserves mode when mode sync off and rejects conflicts
   ---
-  duration_ms: 1.811816
+  duration_ms: 1.946414
   type: 'test'
   ...
 # Subtest: hook uses new keys and retains toggle and profile state
 ok 2 - hook uses new keys and retains toggle and profile state
   ---
-  duration_ms: 1.614291
+  duration_ms: 2.003127
   type: 'test'
   ...
 # Subtest: watcher reads atomic file replacement and closes
 ok 3 - watcher reads atomic file replacement and closes
   ---
-  duration_ms: 77.797356
+  duration_ms: 62.661832
   type: 'test'
   ...
 # Subtest: selection request sends only the configured key, for items and spells
 ok 4 - selection request sends only the configured key, for items and spells
   ---
-  duration_ms: 3.187568
+  duration_ms: 2.420851
   type: 'test'
   ...
 # Subtest: manual click during targeting cancels auto confirmation but other clicks do not
 ok 5 - manual click during targeting cancels auto confirmation but other clicks do not
   ---
-  duration_ms: 1.321364
+  duration_ms: 0.992791
   type: 'test'
   ...
 # Subtest: actual HeroSelect VDF bind and ambiguity in same-key cast modes
 ok 6 - actual HeroSelect VDF bind and ambiguity in same-key cast modes
   ---
-  duration_ms: 0.981657
+  duration_ms: 0.784586
   type: 'test'
   ...
 # Subtest: quickcast on a target never emits a mouse click; regular cast remains supported
 ok 7 - quickcast on a target never emits a mouse click; regular cast remains supported
   ---
-  duration_ms: 0.381019
+  duration_ms: 0.408453
   type: 'test'
   ...
 # Subtest: unknown ability slot never adds click while Quickcast sync is on
 ok 8 - unknown ability slot never adds click while Quickcast sync is on
   ---
-  duration_ms: 0.292957
+  duration_ms: 0.251527
   type: 'test'
   ...
 # Subtest: atomic settings save replaces valid JSON and keeps Unicode and unknown fields
 ok 9 - atomic settings save replaces valid JSON and keeps Unicode and unknown fields
   ---
-  duration_ms: 47.608854
+  duration_ms: 11.648164
   type: 'test'
   ...
 # Subtest: failed serialization preserves existing preferences; failed rename cleans temporary file
 ok 10 - failed serialization preserves existing preferences; failed rename cleans temporary file
   ---
-  duration_ms: 2.882285
+  duration_ms: 1.60496
   type: 'test'
   ...
 # Subtest: custom aliases are additive, selectable, and work with every preparation prefix
 ok 11 - custom aliases are additive, selectable, and work with every preparation prefix
   ---
-  duration_ms: 3.546998
+  duration_ms: 2.853255
   type: 'test'
   ...
 # Subtest: all eleven abilities accept dictionary words without losing built-ins
 ok 12 - all eleven abilities accept dictionary words without losing built-ins
   ---
-  duration_ms: 0.627988
+  duration_ms: 0.426673
   type: 'test'
   ...
 # Subtest: reject unknown words, preparation cues and active spell/item conflicts
 ok 13 - reject unknown words, preparation cues and active spell/item conflicts
   ---
-  duration_ms: 1.494583
+  duration_ms: 0.519729
   type: 'test'
   ...
 # Subtest: deleting a custom alias removes it from the active grammar without removing built-ins
 ok 14 - deleting a custom alias removes it from the active grammar without removing built-ins
   ---
-  duration_ms: 0.200219
+  duration_ms: 0.807659
   type: 'test'
   ...
 # Subtest: named item phrases share conflict validation with slots and spells
 ok 15 - named item phrases share conflict validation with slots and spells
   ---
-  duration_ms: 0.436722
+  duration_ms: 0.463862
   type: 'test'
   ...
 # Subtest: launch flag is checked separately from running game and exact token only
 ok 16 - launch flag is checked separately from running game and exact token only
   ---
-  duration_ms: 1.556585
+  duration_ms: 1.235814
   type: 'test'
   ...
 # Subtest: read-only diagnostics discover game even without GSI install record; do not guess account
 ok 17 - read-only diagnostics discover game even without GSI install record; do not guess account
   ---
-  duration_ms: 2.524961
+  duration_ms: 1.506286
   type: 'test'
   ...
 # Subtest: support report excludes sensitive fields, transcripts and raw logs
 ok 18 - support report excludes sensitive fields, transcripts and raw logs
   ---
-  duration_ms: 0.556101
+  duration_ms: 0.431487
   type: 'test'
   ...
 # Subtest: unique MostRecent is fallback only; active registry identity wins
 ok 19 - unique MostRecent is fallback only; active registry identity wins
   ---
-  duration_ms: 6.060552
+  duration_ms: 2.019154
   type: 'test'
   ...
 # Subtest: borderless command line flags are distinct from GSI and actual display mode
 ok 20 - borderless command line flags are distinct from GSI and actual display mode
   ---
-  duration_ms: 1.820639
+  duration_ms: 1.167352
   type: 'test'
   ...
 # Subtest: borderless command line flags are distinct from GSI and actual display mode
 ok 21 - borderless command line flags are distinct from GSI and actual display mode
   ---
-  duration_ms: 0.143885
+  duration_ms: 0.168109
   type: 'test'
   ...
 # Subtest: dictionary check normalizes case and spacing, validates every unique word
 ok 22 - dictionary check normalizes case and spacing, validates every unique word
   ---
-  duration_ms: 2.299985
+  duration_ms: 1.790572
   type: 'test'
   ...
 # Subtest: default, known, stale and unknown heroes
 ok 23 - default, known, stale and unknown heroes
   ---
-  duration_ms: 0.868887
+  duration_ms: 1.01096
   type: 'test'
   ...
 # Subtest: GSI-filtered slang and cross-hero isolation
 ok 24 - GSI-filtered slang and cross-hero isolation
   ---
-  duration_ms: 0.858662
+  duration_ms: 0.884752
   type: 'test'
   ...
 # Subtest: two scream routes apply to QoP with live respective abilities only
 ok 25 - two scream routes apply to QoP with live respective abilities only
   ---
-  duration_ms: 0.303974
+  duration_ms: 0.441833
   type: 'test'
   ...
 # Subtest: two levels require sustained signal and silence to rearm
 ok 26 - two levels require sustained signal and silence to rearm
   ---
-  duration_ms: 4.158551
+  duration_ms: 4.787911
   type: 'test'
   ...
 # Subtest: silence, DC and short transient cannot trigger scream preview
 ok 27 - silence, DC and short transient cannot trigger scream preview
   ---
-  duration_ms: 4.537747
+  duration_ms: 6.337959
   type: 'test'
   ...
 # Subtest: Kez disciplines use live IDs, never guess when both forms appear
 ok 28 - Kez disciplines use live IDs, never guess when both forms appear
   ---
-  duration_ms: 0.717412
+  duration_ms: 0.755126
   type: 'test'
   ...
 # Subtest: Largo three songs and standard form are separate
 ok 29 - Largo three songs and standard form are separate
   ---
-  duration_ms: 0.454108
+  duration_ms: 0.486117
   type: 'test'
   ...
 # Subtest: Rubick, Morphling and Doom accept only concrete known acquired live IDs
 ok 30 - Rubick, Morphling and Doom accept only concrete known acquired live IDs
   ---
-  duration_ms: 0.272907
+  duration_ms: 0.344757
   type: 'test'
   ...
 # Subtest: recast, channel, toggle, units and souvenirs retain mechanics metadata
 ok 31 - recast, channel, toggle, units and souvenirs retain mechanics metadata
   ---
-  duration_ms: 3.298466
+  duration_ms: 0.510131
   type: 'test'
   ...
 # Subtest: GSI hidden/passive and OOV phrases excluded; no cross-hero foreign resolution
 ok 32 - GSI hidden/passive and OOV phrases excluded; no cross-hero foreign resolution
   ---
-  duration_ms: 0.483903
+  duration_ms: 1.607254
   type: 'test'
   ...
 # Subtest: every profile has explicit review metadata, no duplicate IDs, linked IDs exist
 ok 33 - every profile has explicit review metadata, no duplicate IDs, linked IDs exist
   ---
-  duration_ms: 1.069627
+  duration_ms: 1.136456
   type: 'test'
   ...
 # Subtest: explicit toggle and desired form are intents, never blind key presses
 ok 34 - explicit toggle and desired form are intents, never blind key presses
   ---
-  duration_ms: 0.199148
+  duration_ms: 0.245759
   type: 'test'
   ...
 # Subtest: unknown or prototype-like acquired IDs cannot enter grammar
 ok 35 - unknown or prototype-like acquired IDs cannot enter grammar
   ---
-  duration_ms: 0.60919
+  duration_ms: 0.614016
   type: 'test'
   ...
 # Subtest: removed Pudge Eject cannot resolve, Snapfire Spit Out can
 ok 36 - removed Pudge Eject cannot resolve, Snapfire Spit Out can
   ---
-  duration_ms: 1.454843
+  duration_ms: 0.145358
   type: 'test'
   ...
 # Subtest: optional held taps preserve key order and waits; default unchanged
 ok 37 - optional held taps preserve key order and waits; default unchanged
   ---
-  duration_ms: 1.307213
+  duration_ms: 1.098904
   type: 'test'
   ...
 # Subtest: read-only importer supports active slots, neutral and teleport
 ok 38 - read-only importer supports active slots, neutral and teleport
   ---
-  duration_ms: 2.357962
+  duration_ms: 1.768328
   type: 'test'
   ...
 # Subtest: all eight item slots require fresh GSI, ready item and key; no preparation
 ok 39 - all eight item slots require fresh GSI, ready item and key; no preparation
   ---
-  duration_ms: 1.499049
+  duration_ms: 1.343273
   type: 'test'
   ...
 # Subtest: custom phrases validate real dictionary tokens, empty lists disable, duplicate commands rejected
 ok 40 - custom phrases validate real dictionary tokens, empty lists disable, duplicate commands rejected
   ---
-  duration_ms: 0.866814
+  duration_ms: 0.922019
   type: 'test'
   ...
 # Subtest: FST word table parser reads symbols and rejects truncated tables
 ok 41 - FST word table parser reads symbols and rejects truncated tables
   ---
-  duration_ms: 0.559506
+  duration_ms: 0.715919
   type: 'test'
   ...
 # Subtest: disabled spell alias may be reused by an item; re-enabling it conflicts
 ok 42 - disabled spell alias may be reused by an item; re-enabling it conflicts
   ---
-  duration_ms: 0.720767
+  duration_ms: 0.800527
   type: 'test'
   ...
 # Subtest: item-name mode follows the item between slots; slot fallback is preserved
 ok 43 - item-name mode follows the item between slots; slot fallback is preserved
   ---
-  duration_ms: 0.424865
+  duration_ms: 0.494224
   type: 'test'
   ...
 # Subtest: binding changes detect keys or cast modes, not property order
 ok 44 - binding changes detect keys or cast modes, not property order
   ---
-  duration_ms: 11.622819
+  duration_ms: 12.340871
   type: 'test'
   ...
 # Subtest: VDF supports literal backslash, comments and quoted braces
 ok 45 - VDF supports literal backslash, comments and quoted braces
   ---
-  duration_ms: 0.50226
+  duration_ms: 0.376545
   type: 'test'
   ...
 # Subtest: named items follow inventory and refuse absent or stale data
 ok 46 - named items follow inventory and refuse absent or stale data
   ---
-  duration_ms: 0.548139
+  duration_ms: 0.425272
   type: 'test'
   ...
 # Subtest: VDF reader handles UTF8 BOM and both UTF16 byte orders
 ok 47 - VDF reader handles UTF8 BOM and both UTF16 byte orders
   ---
-  duration_ms: 2.505713
+  duration_ms: 1.646634
   type: 'test'
   ...
 # Subtest: real Dota LOL and ARROW layout shapes survive account switches
 ok 48 - real Dota LOL and ARROW layout shapes survive account switches
   ---
-  duration_ms: 1.731025
+  duration_ms: 1.372944
   type: 'test'
   ...
 # Subtest: mixed literal backslash key and escaped string in the same VDF
 ok 49 - mixed literal backslash key and escaped string in the same VDF
   ---
-  duration_ms: 0.178436
+  duration_ms: 0.65833
   type: 'test'
   ...
 # Subtest: local HTTP checks host, origin and JSON media type
 ok 50 - local HTTP checks host, origin and JSON media type
   ---
-  duration_ms: 0.916158
+  duration_ms: 0.849875
   type: 'test'
   ...
 # Subtest: bounded JSON reader rejects malformed and oversized body
 ok 51 - bounded JSON reader rejects malformed and oversized body
   ---
-  duration_ms: 5.063142
+  duration_ms: 5.525755
   type: 'test'
   ...
 # Subtest: key conflicts rejected server-side including item slots
 ok 52 - key conflicts rejected server-side including item slots
   ---
-  duration_ms: 0.412155
+  duration_ms: 0.455559
   type: 'test'
   ...
 # Subtest: rolls four previous runs into a single readable history and migrates legacy logs
 ok 53 - rolls four previous runs into a single readable history and migrates legacy logs
   ---
-  duration_ms: 14.579051
+  duration_ms: 7.170889
   type: 'test'
   ...
 # Subtest: a failed archive update leaves the current log intact
 ok 54 - a failed archive update leaves the current log intact
   ---
-  duration_ms: 0.965502
+  duration_ms: 0.957805
   type: 'test'
   ...
 # Subtest: capture loss aborts active recognizer and pending finals without submitting a cast
 ok 55 - capture loss aborts active recognizer and pending finals without submitting a cast
   ---
-  duration_ms: 2.273155
+  duration_ms: 1.932323
   type: 'test'
   ...
 # Subtest: excluded aliases survive model switches and cannot return automatically
 ok 56 - excluded aliases survive model switches and cannot return automatically
   ---
-  duration_ms: 1.863203
+  duration_ms: 1.778329
   type: 'test'
   ...
 # Subtest: individual slot quickcast overrides global mode
 ok 57 - individual slot quickcast overrides global mode
   ---
-  duration_ms: 2.561936
+  duration_ms: 1.777724
   type: 'test'
   ...
 # Subtest: tray and keyboard toggle use the same state change
 ok 58 - tray and keyboard toggle use the same state change
   ---
-  duration_ms: 1.464718
+  duration_ms: 0.805805
   type: 'test'
   ...
 # Subtest: exactly six accepted preparation prefixes, ordinary commands unchanged
 ok 59 - exactly six accepted preparation prefixes, ordinary commands unchanged
   ---
-  duration_ms: 6.632246
+  duration_ms: 2.739982
   type: 'test'
   ...
 # Subtest: preparation cue blocks provisional casts and survives a changed partial hypothesis
 ok 60 - preparation cue blocks provisional casts and survives a changed partial hypothesis
   ---
-  duration_ms: 0.332697
+  duration_ms: 0.254446
   type: 'test'
   ...
 # Subtest: PREPARE sequence never presses a slot, clicks or Alt, for all spells and profiles
 ok 61 - PREPARE sequence never presses a slot, clicks or Alt, for all spells and profiles
   ---
-  duration_ms: 2.019857
+  duration_ms: 1.513996
   type: 'test'
   ...
 # Subtest: all 143 default phrases remain casts and all 858 prefixed variants prepare
 ok 62 - all 143 default phrases remain casts and all 858 prefixed variants prepare
   ---
-  duration_ms: 9.302303
+  duration_ms: 7.156039
   type: 'test'
   ...
 # Subtest: RC model selection: verified, disabled, missing, invalid
 ok 63 - RC model selection: verified, disabled, missing, invalid
   ---
-  duration_ms: 4.446531
+  duration_ms: 2.230491
   type: 'test'
   ...
 # Subtest: approved aliases and exclusions
 ok 64 - approved aliases and exclusions
   ---
-  duration_ms: 1.489925
+  duration_ms: 1.468023
   type: 'test'
   ...
 # Subtest: download V2, verify it, and reuse the local copy without network
 ok 65 - download V2, verify it, and reuse the local copy without network
   ---
-  duration_ms: 21.470193
+  duration_ms: 31.224287
   type: 'test'
   ...
 # Subtest: reject HTML, HTTP errors, oversized, wrong hash and interrupted downloads; preserve existing file
 ok 66 - reject HTML, HTTP errors, oversized, wrong hash and interrupted downloads; preserve existing file
   ---
-  duration_ms: 2.497841
+  duration_ms: 2.855012
   type: 'test'
   ...
 # Subtest: runtime cache accepts only matching SHA-256
 ok 67 - runtime cache accepts only matching SHA-256
   ---
-  duration_ms: 3.24029
+  duration_ms: 3.198417
   type: 'test'
   ...
 # Subtest: native GSI install preserves original, skips unchanged files and restores on uninstall
 ok 68 - native GSI install preserves original, skips unchanged files and restores on uninstall
   ---
-  duration_ms: 23.894609
+  duration_ms: 7.447975
   type: 'test'
   ...
 # Subtest: native process restart checks identity and access, never kills unrelated process
 ok 69 - native process restart checks identity and access, never kills unrelated process
   ---
-  duration_ms: 2.378693
+  duration_ms: 0.954682
   type: 'test'
   ...
 # Subtest: renderer recovery uses one bounded retry budget for overlapping failures
 ok 70 - renderer recovery uses one bounded retry budget for overlapping failures
   ---
-  duration_ms: 60.930895
+  duration_ms: 63.45507
   type: 'test'
   ...
 # Subtest: native Windows process lookup returns the real executable without admin rights
 ok 71 - native Windows process lookup returns the real executable without admin rights # SKIP
   ---
-  duration_ms: 0.219078
+  duration_ms: 0.210833
   type: 'test'
   ...
 # Subtest: all managed Steam launches require GSI and borderless arguments
 ok 72 - all managed Steam launches require GSI and borderless arguments
   ---
-  duration_ms: 0.596431
+  duration_ms: 0.593411
   type: 'test'
   ...
 # Subtest: managed Steam launch arguments include GSI and borderless flags
 ok 73 - managed Steam launch arguments include GSI and borderless flags
   ---
-  duration_ms: 0.13372
+  duration_ms: 0.200033
   type: 'test'
   ...
 # Subtest: conflicting display flags and duplicates replaced; other options preserved
 ok 74 - conflicting display flags and duplicates replaced; other options preserved
   ---
-  duration_ms: 1.441363
+  duration_ms: 1.502162
   type: 'test'
   ...
 # Subtest: VDF patch changes only Dota scalar, preserves encoding, rejects duplicate target
 ok 75 - VDF patch changes only Dota scalar, preserves encoding, rejects duplicate target
   ---
-  duration_ms: 3.272791
+  duration_ms: 2.452385
   type: 'test'
   ...
 # Subtest: offline update creates verified backup, running Steam refuses conflicting write
 ok 76 - offline update creates verified backup, running Steam refuses conflicting write
   ---
-  duration_ms: 4.689995
+  duration_ms: 3.591507
   type: 'test'
   ...
 # Subtest: missing launch scalar can be inserted without altering other games; unchanged options stay unchanged
 ok 77 - missing launch scalar can be inserted without altering other games; unchanged options stay unchanged
   ---
-  duration_ms: 0.577282
+  duration_ms: 0.564797
   type: 'test'
   ...
 # Subtest: queue waits for actual acknowledgement, ignores wrong IDs and observes chain gap
 ok 78 - queue waits for actual acknowledgement, ignores wrong IDs and observes chain gap
   ---
-  duration_ms: 3.41473
+  duration_ms: 3.568948
   type: 'test'
   ...
 # Subtest: split Invoke preserves original profile despite hotkey switch and waits for worker
 ok 79 - split Invoke preserves original profile despite hotkey switch and waits for worker
   ---
-  duration_ms: 1.534072
+  duration_ms: 1.238396
   type: 'test'
   ...
 # Subtest: failed sequence or disabled mode drops queued actions
 ok 80 - failed sequence or disabled mode drops queued actions
   ---
-  duration_ms: 1.898936
+  duration_ms: 1.90337
   type: 'test'
   ...
 # Subtest: lost completion fails closed until original request responds
 ok 81 - lost completion fails closed until original request responds
   ---
-  duration_ms: 1.736334
+  duration_ms: 1.842891
   type: 'test'
   ...
 # Subtest: turbo snapshot persists across GSI, then next command uses newly selected profile
 ok 82 - turbo snapshot persists across GSI, then next command uses newly selected profile
   ---
-  duration_ms: 1.087454
+  duration_ms: 1.281199
   type: 'test'
   ...
 # Subtest: prepare prefix sends only PREPARE, waits for GSI and never presses slot
 ok 83 - prepare prefix sends only PREPARE, waits for GSI and never presses slot
   ---
-  duration_ms: 1.811775
+  duration_ms: 1.870172
   type: 'test'
   ...
 # Subtest: existing slot is not reinvoked and no-GSI preparation is refused
 ok 84 - existing slot is not reinvoked and no-GSI preparation is refused
   ---
-  duration_ms: 1.656354
+  duration_ms: 1.790613
   type: 'test'
   ...
 # Subtest: voice preparation is integrated into every existing timing profile
 ok 85 - voice preparation is integrated into every existing timing profile
   ---
-  duration_ms: 2.767834
+  duration_ms: 3.449164
   type: 'test'
   ...
 # Subtest: after Invoke, changed hero state or disabled ability prevents slot input
 ok 86 - after Invoke, changed hero state or disabled ability prevents slot input
   ---
-  duration_ms: 2.250882
+  duration_ms: 2.823735
   type: 'test'
   ...
 # Subtest: microphone loss drops queued casts
 ok 87 - microphone loss drops queued casts
   ---
-  duration_ms: 0.985242
+  duration_ms: 1.119259
   type: 'test'
   ...
 # Subtest: hold-to-talk release and re-press preserve a queued combo in every profile
 ok 88 - hold-to-talk release and re-press preserve a queued combo in every profile
   ---
-  duration_ms: 3.254871
+  duration_ms: 3.599776
   type: 'test'
   ...
 # Subtest: explicit lost selection restores hero once and waits for fresh confirmation
 ok 89 - explicit lost selection restores hero once and waits for fresh confirmation
   ---
-  duration_ms: 1.287773
+  duration_ms: 1.427317
   type: 'test'
   ...
 # Subtest: failed selection confirmation refuses instead of casting on another unit
 ok 90 - failed selection confirmation refuses instead of casting on another unit
   ---
-  duration_ms: 2.600424
+  duration_ms: 2.931474
   type: 'test'
   ...
 # Subtest: after an actual click, missing selection field triggers one recovery before next cast
 ok 91 - after an actual click, missing selection field triggers one recovery before next cast
   ---
-  duration_ms: 0.807907
+  duration_ms: 1.30827
   type: 'test'
   ...
 # Subtest: confirmed selected hero after a click does not generate extra selection
 ok 92 - confirmed selected hero after a click does not generate extra selection
   ---
-  duration_ms: 0.85691
+  duration_ms: 1.269454
   type: 'test'
   ...
 # Subtest: Rod of Atos followed by a spell restores selection without replaying the item
 ok 93 - Rod of Atos followed by a spell restores selection without replaying the item
   ---
-  duration_ms: 0.962197
+  duration_ms: 1.57169
   type: 'test'
   ...
 # Subtest: selection loss between Invoke and slot waits for recovery and preserves profile
 ok 94 - selection loss between Invoke and slot waits for recovery and preserves profile
   ---
-  duration_ms: 0.824412
+  duration_ms: 1.324728
   type: 'test'
   ...
 # Subtest: after a click, a different GSI hero waits for the original Invoker packet
 ok 95 - after a click, a different GSI hero waits for the original Invoker packet
   ---
-  duration_ms: 0.860045
+  duration_ms: 1.375531
   type: 'test'
   ...
 # Subtest: deselection during Invoke with empty slot data recovers before reading slots
 ok 96 - deselection during Invoke with empty slot data recovers before reading slots
   ---
-  duration_ms: 0.761828
+  duration_ms: 1.313195
   type: 'test'
   ...
 # Subtest: named item resolves its current slot at execution, including a moved Atos
 ok 97 - named item resolves its current slot at execution, including a moved Atos
   ---
-  duration_ms: 0.841997
+  duration_ms: 1.331788
   type: 'test'
   ...
 # Subtest: Dota restart discards pending casts and blocks new commands until finished
 ok 98 - Dota restart discards pending casts and blocks new commands until finished
   ---
-  duration_ms: 0.771412
+  duration_ms: 2.32992
   type: 'test'
   ...
 # Subtest: cast overlay coordinates follow the active overlay display
 ok 99 - cast overlay coordinates follow the active overlay display
   ---
-  duration_ms: 0.796049
+  duration_ms: 1.305373
   type: 'test'
   ...
 # Subtest: profiles preserve input order and all eleven combinations
 ok 100 - profiles preserve input order and all eleven combinations
   ---
-  duration_ms: 5.198955
+  duration_ms: 4.290224
   type: 'test'
   ...
 # Subtest: hotkeys select and enable profiles; existing sequence and explicit snapshot stay unchanged
 ok 101 - hotkeys select and enable profiles; existing sequence and explicit snapshot stay unchanged
   ---
-  duration_ms: 0.449071
+  duration_ms: 0.339192
   type: 'test'
   ...
 # Subtest: custom normal delays and profile request protocol
 ok 102 - custom normal delays and profile request protocol
   ---
-  duration_ms: 0.599155
+  duration_ms: 0.514331
   type: 'test'
   ...
 # Subtest: manual Invoke is never blocked until recognition is ready
 ok 103 - manual Invoke is never blocked until recognition is ready
   ---
-  duration_ms: 0.151466
+  duration_ms: 0.12899
   type: 'test'
   ...
 # Subtest: custom shortcuts replace defaults and reject duplicate/invalid function keys
 ok 104 - custom shortcuts replace defaults and reject duplicate/invalid function keys
   ---
-  duration_ms: 0.558073
+  duration_ms: 0.482099
   type: 'test'
   ...
 # Subtest: talk key rejected outside Dota is diagnosed without blocking keys
 ok 105 - talk key rejected outside Dota is diagnosed without blocking keys
   ---
-  duration_ms: 0.178767
+  duration_ms: 0.140247
   type: 'test'
   ...
 # Subtest: effective spell slot modes reflect actual input, including unknown imported mode
 ok 106 - effective spell slot modes reflect actual input, including unknown imported mode
   ---
-  duration_ms: 0.208942
+  duration_ms: 0.175371
   type: 'test'
   ...
 # Subtest: RC6/RC7 migration keeps all bytes, unknown keys and old data without overwriting newer AppData
 ok 107 - RC6/RC7 migration keeps all bytes, unknown keys and old data without overwriting newer AppData
   ---
-  duration_ms: 3.157877
+  duration_ms: 4.298448
   type: 'test'
   ...
 # Subtest: damaged legacy settings are preserved for explicit diagnostics, not silently replaced
 ok 108 - damaged legacy settings are preserved for explicit diagnostics, not silently replaced
   ---
-  duration_ms: 0.786685
+  duration_ms: 0.791254
   type: 'test'
   ...
 # Subtest: V3 preview is opt-in and accepts only exact verified bytes
 ok 109 - V3 preview is opt-in and accepts only exact verified bytes
   ---
-  duration_ms: 5.968044
+  duration_ms: 3.47832
   type: 'test'
   ...
 # Subtest: the bundled worker keeps a raw WASM exception and safely terminates without a model
 ok 110 - the bundled worker keeps a raw WASM exception and safely terminates without a model
   ---
-  duration_ms: 57.190549
+  duration_ms: 76.462578
   type: 'test'
   ...
 # Subtest: the worker reports the model construction stage and exact error details
 ok 111 - the worker reports the model construction stage and exact error details
   ---
-  duration_ms: 7.102138
+  duration_ms: 10.639983
   type: 'test'
   ...
 # Subtest: structured error fields retain full output and numeric return codes
 ok 112 - structured error fields retain full output and numeric return codes
   ---
-  duration_ms: 0.423523
+  duration_ms: 0.514932
   type: 'test'
   ...
 1..112
@@ -679,5 +679,5 @@ ok 112 - structured error fields retain full output and numeric return codes
 # cancelled 0
 # skipped 1
 # todo 0
-# duration_ms 651.266349
+# duration_ms 573.6798
 EXIT:0
