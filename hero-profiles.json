@@ -985,31 +985,10 @@
         "mechanics": [
           "channel"
         ]
-      },
-      "pudge_eject": {
-        "name": "Eject",
-        "phrases": [
-          "выплюнь союзника",
-          "выкинь союзника",
-          "eject"
-        ],
-        "supplemental": true,
-        "phaseOf": "pudge_dismember",
-        "behavior": [
-          "No Target",
-          "Instant Cast",
-          "Hidden"
-        ],
-        "mechanics": [
-          "follow-up",
-          "conditional"
-        ]
       }
     },
     "mechanics": [
       "channel",
-      "conditional",
-      "follow-up",
       "toggle"
     ],
     "review": "upstream-roster"
@@ -9024,7 +9003,9 @@
         "phrases": [
           "спит аут",
           "выплюнь",
-          "spit out"
+          "spit out",
+          "выплюнь союзника",
+          "выкинь союзника"
         ],
         "phaseOf": "snapfire_gobble_up",
         "behavior": [

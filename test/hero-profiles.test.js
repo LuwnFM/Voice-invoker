@@ -112,7 +112,7 @@ test('every profile has explicit review metadata, no duplicate IDs, linked IDs e
     }
     for(const group of Object.values(p.formGroup?.forms || {}))for(const id of group)assert.ok(p.abilities[id],id);
   }
-  assert.equal(ids.size,646);
+  assert.equal(ids.size,645);
 });
 test('explicit toggle and desired form are intents, never blind key presses',()=>{
   const p=resolve(g('pudge',['pudge_rot']),'выключи вонючки',1000);
@@ -123,4 +123,9 @@ test('explicit toggle and desired form are intents, never blind key presses',()=
 test('unknown or prototype-like acquired IDs cannot enter grammar',()=>{
   const d=g('doom_bringer',['__proto__','constructor','not_a_spell']);
   assert.deepEqual(snapshot(d,1000).grammar,[]);
+});
+
+test('removed Pudge Eject cannot resolve, Snapfire Spit Out can',()=>{
+  assert.equal(resolve(g('pudge',['pudge_eject']),'выплюнь союзника',1000),null);
+  assert.equal(resolve(g('snapfire',['snapfire_spit_creep']),'выплюнь союзника',1000).id,'snapfire_spit_creep');
 });
