@@ -182,6 +182,7 @@
 <div class="opts"><label>Удержание клавиши (0 = прежний ввод) <select id="inputHoldMs"><option value="0">0 мс</option><option value="20">20 мс</option><option value="30">30 мс</option><option value="40">40 мс</option><option value="50">50 мс</option><option value="75">75 мс</option><option value="100">100 мс</option></select></label><label><input id="debugSteps" type="checkbox"> Подробный журнал ввода</label></div>
 <p class="hint">Для диагностики выбери 40 мс и включи журнал. Сохрани и перезапусти. При запуске через диагностический BAT удержание 40 мс, журнал и безопасная графика включены до отключения диагностического режима через BAT.</p>
 <h2>Дополнительно</h2>
+<div class="opts"><label><input id="useV3Preview" type="checkbox"> Vosk V3 preview (после перезапуска)</label><button id="importV3Model" type="button">Импорт архива V3</button></div><p class="hint" id="v3ModelHint">V2 остаётся основным вариантом. V3 экспериментальная; принимается только проверенный архив.</p>
 <div class="opts"><label><input id="experimentalFrames" type="checkbox"> Экспериментально: frames-per-chunk=3 (выключено по умолчанию)</label>
 <label><input id="testOnly" type="checkbox"> Тест распознавания без нажатий (после перезапуска)</label></div>
 <p class="hint">Тест слушает микрофон постоянно, показывает совпадения в диагностике, не применяет способности и не блокирует клавиши. Чтобы вернуться к игре, отключи тест и перезапусти.</p>
@@ -547,7 +548,7 @@
       rows.push({title:d.testOnly?'Тестовый режим без игровых нажатий':d.hookReady&&d.enabled&&d.inputReady?'Клавиши перехватываются':d.hookReady&&d.enabled?'Ручные клавиши доступны':d.hookReady?'Голосовой каст выключен':'Нативный хук не готов',detail:d.testOnly?'Игровые действия отключены.':d.hookReady?(d.enabled&&!d.inputReady?'Ожидание свежего GSI или готовности голоса; ручное управление не блокируется.':toggleKey+' — переключить активность.'):(d.hookFailed?'Поток хука завершился с ошибкой. ':'Хук ещё не готов. ')+(local.hookError?local.hookError+' ':'')+'Проверь журнал запуска и блокировку антивирусом.',status:d.hookReady?(d.enabled||d.testOnly?'good':'wait'):'bad'});
       if(d.chatOpen&&!d.testOnly)rows.push({title:'Хук считает чат открытым',detail:'Если чат уже закрыт, нажми Esc в Dota или выключи и включи голосовой каст ('+toggleKey+').',status:'wait'});
       if(d.lastCastStatus==='failed'||d.lastCastStatus==='refused')rows.push({title:'Последний голосовой каст не выполнен',detail:({'focus':'Dota потеряла фокус','chat':'Чат Dota открыт','busy':'Предыдущий ввод ещё не завершён','disabled':'Голосовой каст выключен','voice-not-ready':'Голосовой движок не готов','input-not-ready':'Голос или GSI не готовы','invoke-unconfirmed':'Invoke не подтверждён: проверь выделение героя, клавиши и перезарядку','game-state':'Отказ по состоянию игры: например, перезарядка, смерть, пустой слот','input-error':'Ошибка ввода; проверь журнал'}[d.lastCastReason]||'См. журнал')+'. Это не всегда ошибка программы.',status:'wait'});
-      rows.push({title:'Модель и версия',detail:d.version+' · '+(d.modelVerified?'V2: SHA-256 OK':'V2 не подтверждена')+' · '+d.activePhrases+' активных фраз · '+d.profile+' · порт '+d.port+(d.experimentalActive?' · экспериментальный режим':''),status:d.modelVerified&&d.serverReady?'good':'wait'});
+      rows.push({title:'Модель и версия',detail:d.version+' · '+(d.modelVerified?(d.modelVersion||'v2')+': SHA-256 OK':'Расширенная модель не подтверждена')+' · '+d.activePhrases+' активных фраз · '+d.profile+' · порт '+d.port+(d.experimentalActive?' · экспериментальный режим':''),status:d.modelVerified&&d.serverReady?'good':'wait'});
       if(!d.modelDictionaryReady)rows.push({title:'Словарь пользовательских фраз недоступен',detail:'Новые фразы нельзя проверить. Проверь модель и журнал.',status:'bad'});
       if(d.testOnly)rows.unshift({title:'Тест: текст распознавания / совпавшие команды',detail:(d.lastTest?.transcript||'Произнеси фразу')+' / '+(d.lastTest?.matched?.join(' / ')||'Нет совпадений')+'. Каст в игре отключён. После теста сними галочку в разделе «Дополнительно» и перезапусти.',status:'wait'});
       else if(d.voiceReady&&d.enabled)rows.push({title:d.listening?'Прослушивание активно':'Ожидание голосовой команды',detail:d.effectiveSettings?.listen==='always'?'Постоянное прослушивание.':(d.lastListenIssue?({'listen-rejected-focus':'Последнее нажатие: активное окно не совпало с Dota. ','listen-rejected-disabled':'Последнее нажатие: голосовой каст выключен. ','listen-rejected-chat':'Последнее нажатие: открыт чат. ','listen-rejected-modifier':'Последнее нажатие: зажат Ctrl или Alt. '}[d.lastListenIssue]||''):'')+'Зажми '+(local.voiceChatKey||'назначенную клавишу')+' при активной Dota.',status:d.lastListenIssue&&d.effectiveSettings?.listen!=='always'?'wait':'good'});
@@ -590,6 +591,17 @@
     finally{voiceRestartRequest=false;updateVoiceButtons();}
   }
   $('#restartVoice').onclick=()=>restartVoiceAction();
+  $('#importV3Model').onclick=async()=>{
+    try{
+      const response=await fetch('/import-v3-model',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+      const result=await response.json();
+      if(result.canceled)return;
+      if(!result.ok)throw Error(result.error||'Не удалось импортировать V3');
+      $('#useV3Preview').checked=true;
+      $('#v3ModelHint').textContent='Архив V3 проверен. Сохрани настройки и перезапусти.';
+      status('V3 импортирована, сохрани настройки и перезапусти.');
+    }catch(e){status(e.message,'bad');}
+  };
   $('#resetVoiceCache').onclick=()=>restartVoiceAction({resetCache:true});
   $('#safeGraphics').onclick=()=>restartVoiceAction({safeGraphics:!report?.safeGraphics});
   $('#diagnosticMode').onclick=async()=>{if(!report)return;const b=$('#diagnosticMode');b.disabled=true;try{const r=await fetch('/restart-voice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({diagnosticInput:!report.diagnosticInput})});if(!r.ok)throw Error('HTTP '+r.status);status('Перезапуск приложения…','ok');}catch(e){status(e.message,'bad');b.disabled=false;}};
@@ -677,6 +689,7 @@
       disabledPhrases: selectedExclusions(),
       customSpellPhrases: Object.fromEntries(Object.entries(spellNames).map(([suffix])=>{const id='invoker_'+suffix;return [id,[.../** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('#phrases input[data-custom="1"][data-spell="'+id+'"]'))].map(b=>b.dataset.phrase)];})),
       experimentalFrames: $('#experimentalFrames').checked,
+      useV3Preview:$('#useV3Preview').checked,
       testOnly: $('#testOnly').checked,
       slotCastModes: {slot1:$('#slot1Mode').value,slot2:$('#slot2Mode').value,...Object.fromEntries([.../** @type {NodeListOf<HTMLSelectElement>} */ (document.querySelectorAll('[data-item-mode]'))].map(e=>[e.dataset.itemMode,e.value]))},
       itemCastModes: collectItemModes(),namedItemPhrases:collectNamedItems(),
@@ -729,6 +742,8 @@
     $('#inputHoldMs').value=String(c.inputHoldMs||0);$('#debugSteps').checked=c.debugSteps===true;
     $('#inputHoldMs').disabled=$('#debugSteps').disabled=c.diagnosticInput===true;
     $('#experimentalFrames').checked=c.experimentalFrames;
+    $('#useV3Preview').checked=c.useV3Preview;
+    if(c.v3PreviewImported)$('#v3ModelHint').textContent='Архив V3 импортирован. Включи режим и перезапусти; проверка SHA-256 при запуске.';
     $('#testOnly').checked=c.testOnly;
     $('#slot1Mode').value=c.slotCastModes?.slot1||'';
     $('#slot2Mode').value=c.slotCastModes?.slot2||'';

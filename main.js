@@ -158,6 +158,7 @@ if(diagnosticInput)config.inputHoldMs=40;
 const firstRun = !userConfig.keys;
 
 const { prepareExpandedModel } = require('./model-selection');
+const {selectPreview,importPreview,manifest:v3Manifest}=require('./v3-preview-model');
 const MODEL_DIR = path.join(__dirname, 'model');
 const RU_NAME = 'vosk-model-small-ru-0.22';
 const RU_URL = `https://alphacephei.com/vosk/models/${RU_NAME}.zip`;
@@ -167,6 +168,7 @@ const skipped = [];
 const allPhrases = catalog(Object.fromEntries(Object.entries(config.phrases).filter(([id])=>SPELLS.some(s=>s.id===id))), EXTRA_PHRASES);
 let modelWords=null;
 let modelInfo = { active: false, reason: 'initializing' }, experimental = null;
+let activeModelVersion='stock', modelRoute='/model-ru.tar.gz';
 let voiceInfo = {ready:false, message:''}, lastTest = null;
 let lastListenIssue=null;
 let inputRights={appElevated:null,dotaElevated:null},rightsWarningShown=false,rendererCrashSeen=false,safeGraphicsOffered=false;
@@ -702,6 +704,8 @@ function settingsData() {
     itemSlots: ITEM_SLOTS.map(({id,name,key})=>({id,name,key})),
     firstRun: !userConfig.keys,
     experimentalFrames: userConfig.experimentalFrames === true,
+    useV3Preview:userConfig.useV3Preview===true,
+    v3PreviewImported:fs.existsSync(path.join(DATA_DIR,v3Manifest.filename)),
     testOnly: userConfig.testOnly === true,
     slotCastModes: userConfig.slotCastModes || {},
     autoSyncBindings:userConfig.autoSyncBindings!==false,syncQuickcast:userConfig.syncQuickcast!==false,bindingNotifications:userConfig.bindingNotifications!==false,bindingGeneration,
@@ -731,6 +735,7 @@ function saveSettings(body) {
   if (Array.isArray(body.blockKeys)) out.blockKeys = body.blockKeys.filter((n) => KEY_NAMES.includes(n));
   if (body.disabledPhrases !== undefined) out.disabledPhrases = body.disabledPhrases;
   if (body.customSpellPhrases !== undefined) out.customSpellPhrases = body.customSpellPhrases;
+  if(typeof body.useV3Preview==='boolean')out.useV3Preview=body.useV3Preview;
   if (typeof body.experimentalFrames === 'boolean') out.experimentalFrames = body.experimentalFrames;
   if (typeof body.testOnly === 'boolean') out.testOnly = body.testOnly;
   if (body.slotCastModes && typeof body.slotCastModes === 'object') out.slotCastModes = Object.fromEntries(Object.entries(body.slotCastModes).filter(([k,v])=>['slot1','slot2',...ITEM_KEYS].includes(k)&&['click','quickcast'].includes(v)));
@@ -882,7 +887,7 @@ async function diagnostics(force=false) {
   const effectiveSettings={hotkeys:effectiveHotkeys(config.hotkeys),castMode:config.castMode,effectiveSpellSlotModes:{slot1:effectiveSlotMode(config,'slot1'),slot2:effectiveSlotMode(config,'slot2')},listen:config.listen,keys:Object.fromEntries([...KEY_NAMES,...ITEM_KEYS,'selectHero'].filter(k=>okKey(config.keys[k])).map(k=>[k,config.keys[k]])),voiceChatKey:okKey(config.voiceChatKey)?config.voiceChatKey:null,slotCastModes:Object.fromEntries(Object.entries(config.slotCastModes||{}).filter(([k,v])=>['slot1','slot2',...ITEM_KEYS].includes(k)&&['click','quickcast'].includes(v))),microphone:config.microphone?'selected':'default',itemCastModes:Object.fromEntries(Object.entries(config.itemCastModes||{}).filter(([k,v])=>/^item_[a-z0-9_]{1,100}$/.test(k)&&['click','quickcast'].includes(v)))};
   const gameName=value=>typeof value==='string'&&/^[a-z0-9_]{1,100}$/i.test(value)?value:null;
   const abilities=gsi?Object.fromEntries(Object.values(gsi.abilities).filter(a=>gameName(a.name)).map(a=>[a.name,{level:Number.isFinite(a.level)?a.level:null,cooldown:Number.isFinite(a.cooldown)?a.cooldown:null,canCast:a.can_cast===true}])):null;
-  return {version:require('./package.json').releaseVersion,electron:process.versions.electron,os:require('node:os').release(),dotaFound,running:proc.running,steamRunning:proc.steamRunning,windowedLaunch:proc.windowedLaunch,launchOptionsConflict:proc.launchOptionsConflict??null,savedWindowedLaunch:proc.savedWindowedLaunch??null,launchOptionsIssue:proc.launchOptionsIssue??null,launchFlag:proc.launchFlag,savedLaunchFlag:proc.savedLaunchFlag,bindingMatches,bindingGeneration,bindingNotice,bindingsChanged,bindingWatching:!!bindingWatcher&&!bindingWatcher.closed,bindingsIssue:binds?null:proc.bindingsIssue,bindingWarningsCount:binds?.warnings.length||0,gsiRejected:gsiRejectedAt!==null&&Date.now()-gsiRejectedAt<15000,local:{gsiPath,tracked,dataDir:DATA_DIR,steamFound:!!proc.steamPath,voiceMessage:voiceInfo.message,hookError,keys:config.keys,voiceChatKey:config.voiceChatKey,slotCastModes:config.slotCastModes||{},importedCastModes:binds?.slotCastModes||{},bindingWarnings:binds?.warnings||[]},itemsConfigured,gsiInstalled:installed,gsiConfigMatches:cfgMatches,gsiAgeMs:gsi?Date.now()-gsi.at:null,hero:gameName(gsi?.hero),heroProfile:currentHeroProfile(),alive:gsi?.alive??null,selected:gsi?.selected??null,slots:gsi?.slots.map(gameName)||null,abilities,items:gsi?.items?.map(x=>gameName(x?.name))||null,modelVerified:modelInfo.active,modelAvailable:fs.existsSync(RU_PATH),modelDictionaryReady:!!modelWords,configInvalid,configBackup,experimentalActive:!!experimental,voiceReady:voiceInfo.ready,voicePhase,voiceFailed:voiceError,safeGraphics:fs.existsSync(safeGraphicsFile)||diagnosticInput,diagnosticInput,inputRights:proc.running===false?{appElevated:inputRights.appElevated,dotaElevated:null}:inputRights,hookReady:!!hookThreadId,hookFailed,enabled:!!last?.state.enabled,profile:last?.state.timingProfile||config.timingProfile,port:config.port,serverReady,testOnly,lastTest,activePhrases:Object.keys(phraseToSpell).length,repairFailed,restartingDota,setupFailedAtStartup,lastCastStatus,lastCastReason,chatOpen:!!last?.state.chat,lastListenIssue,listening:!!last?.state.listening,inputReady:!!last?.state.voiceReady,effectiveSettings};
+  return {version:require('./package.json').releaseVersion,electron:process.versions.electron,os:require('node:os').release(),dotaFound,running:proc.running,steamRunning:proc.steamRunning,windowedLaunch:proc.windowedLaunch,launchOptionsConflict:proc.launchOptionsConflict??null,savedWindowedLaunch:proc.savedWindowedLaunch??null,launchOptionsIssue:proc.launchOptionsIssue??null,launchFlag:proc.launchFlag,savedLaunchFlag:proc.savedLaunchFlag,bindingMatches,bindingGeneration,bindingNotice,bindingsChanged,bindingWatching:!!bindingWatcher&&!bindingWatcher.closed,bindingsIssue:binds?null:proc.bindingsIssue,bindingWarningsCount:binds?.warnings.length||0,gsiRejected:gsiRejectedAt!==null&&Date.now()-gsiRejectedAt<15000,local:{gsiPath,tracked,dataDir:DATA_DIR,steamFound:!!proc.steamPath,voiceMessage:voiceInfo.message,hookError,keys:config.keys,voiceChatKey:config.voiceChatKey,slotCastModes:config.slotCastModes||{},importedCastModes:binds?.slotCastModes||{},bindingWarnings:binds?.warnings||[]},itemsConfigured,gsiInstalled:installed,gsiConfigMatches:cfgMatches,gsiAgeMs:gsi?Date.now()-gsi.at:null,hero:gameName(gsi?.hero),heroProfile:currentHeroProfile(),alive:gsi?.alive??null,selected:gsi?.selected??null,slots:gsi?.slots.map(gameName)||null,abilities,items:gsi?.items?.map(x=>gameName(x?.name))||null,modelVerified:modelInfo.active,modelVersion:activeModelVersion,modelAvailable:fs.existsSync(RU_PATH),modelDictionaryReady:!!modelWords,configInvalid,configBackup,experimentalActive:!!experimental,voiceReady:voiceInfo.ready,voicePhase,voiceFailed:voiceError,safeGraphics:fs.existsSync(safeGraphicsFile)||diagnosticInput,diagnosticInput,inputRights:proc.running===false?{appElevated:inputRights.appElevated,dotaElevated:null}:inputRights,hookReady:!!hookThreadId,hookFailed,enabled:!!last?.state.enabled,profile:last?.state.timingProfile||config.timingProfile,port:config.port,serverReady,testOnly,lastTest,activePhrases:Object.keys(phraseToSpell).length,repairFailed,restartingDota,setupFailedAtStartup,lastCastStatus,lastCastReason,chatOpen:!!last?.state.chat,lastListenIssue,listening:!!last?.state.listening,inputReady:!!last?.state.voiceReady,effectiveSettings};
 }
 let settingsWin = null;
 function openStartupDiagnostics(){
@@ -1003,6 +1008,12 @@ async function handleRequest(req,res){
     try{result=checkDictionary(modelWords,body.phrases);}catch(e){res.writeHead(400,{'Content-Type':'application/json'});return res.end(JSON.stringify({error:e.message}));}
     res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify(result));
   }
+  if(p==='/import-v3-model'&&req.method==='POST'){
+    const selected=await dialog.showOpenDialog({title:'Выбрать проверенный архив Vosk V3 preview',properties:['openFile'],filters:[{name:'Модель Vosk',extensions:['gz']}]});
+    if(selected.canceled||!selected.filePaths[0]){res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:false,canceled:true}));}
+    try{importPreview(selected.filePaths[0],DATA_DIR);log('V3 preview archive imported: SHA-256 OK');res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:true}));}
+    catch(e){logProblem('model','import-v3',e);res.writeHead(400,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:false,error:e.message}));}
+  }
   if (p === '/config' && req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify(settingsData()));
@@ -1030,7 +1041,7 @@ async function handleRequest(req,res){
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify({ microphone: config.microphone || '' }));
   }
-  if (p === '/model-ru.tar.gz') return sendFile(res, RU_PATH, 'application/gzip');
+  if (p === '/model-ru.tar.gz'||p===modelRoute) return sendFile(res, RU_PATH, 'application/gzip');
   if (p === '/hero-profile' && req.method === 'GET') {
     res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify(currentHeroProfile()));
   }
@@ -1271,7 +1282,7 @@ function loadVoiceOverlay(win) {
     markVoiceUnavailable('Оверлей не ответил');
     voiceRecovery?.fail();
   },90000);
-  win.loadURL('http://localhost:'+config.port+'/overlay.html?voice=1&sound=1&attempt='+attempt).catch(e=>{
+  win.loadURL('http://localhost:'+config.port+'/overlay.html?voice=1&sound=1&attempt='+attempt+'&modelPath='+encodeURIComponent(modelRoute)).catch(e=>{
     if(shutdown||attempt!==voiceAttempt)return;
     clearTimeout(voiceWatchdog);
     logProblem('overlay','load',e,{attempt});
@@ -1342,14 +1353,18 @@ app.whenReady().then(async () => {
   try {await session.defaultSession.setProxy({mode:'direct'});}catch(e){logProblem('http','configure-proxy',e);}
   if(process.env.VI_LIFECYCLE_DIR)session.defaultSession.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*']},(details,cb)=>{const host=new URL(details.url).hostname;cb({cancel:!['localhost','127.0.0.1'].includes(host)});});
   try {
-    const modelSelection = modelInfo = await prepareExpandedModel(MODEL_DIR, userConfig.expandedVocabulary, { log, logError:logProblem });
+    const preview=selectPreview(DATA_DIR,userConfig.useV3Preview===true);
+    if(userConfig.useV3Preview===true&&!preview.active)log('V3 preview missing or invalid; falling back to V2');
+    const modelSelection = modelInfo = preview.active ? preview : await prepareExpandedModel(MODEL_DIR, userConfig.expandedVocabulary, { log, logError:logProblem });
     if (modelSelection.active) RU_PATH = modelSelection.file;
-    log('Vosk:', modelSelection.active ? 'Invoker V2 (SHA-256 OK)' : 'stock ru-0.22; expanded model: ' + modelSelection.reason);
+    activeModelVersion=preview.active?'v3-preview':modelSelection.active?'v2':'stock';
+    if(preview.active)modelRoute='/model-v3-'+v3Manifest.sha256.slice(0,16)+'.tar.gz';
+    log('Vosk:', modelSelection.active ? activeModelVersion+' (SHA-256 OK)' : 'stock ru-0.22; expanded model: ' + modelSelection.reason);
     await ensureModel();
     try {modelWords=readModelWords(RU_PATH);log('Словарь модели:',modelWords.size,'слов');}catch(e){logProblem('model','read-dictionary',e);}
     configurePhrases(modelSelection.active);
     if (config.experimentalFrames === true && modelSelection.active) {
-      try { experimental=experimentalModel(RU_PATH); RU_PATH=experimental.file; log('Экспериментальная модель: frames-per-chunk=3'); }
+      try { experimental=experimentalModel(RU_PATH); RU_PATH=experimental.file; modelRoute=modelRoute.replace('.tar.gz','-f3.tar.gz'); log('Экспериментальная модель: frames-per-chunk=3'); }
       catch(e) { logProblem('model','experimental-fallback',e); }
     }
   } catch (e) {
