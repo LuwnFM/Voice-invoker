@@ -32,6 +32,7 @@ const {errorDetails,reportError}=require('./error-details');
 const {rotateRunLog}=require('./log-rotation');
 const koffi = require('koffi');
 const SPELLS = require('./spells');
+const heroProfiles = require('./hero-profiles');
 const { ITEM_KEYS, ITEM_SLOTS, readInventory, planItem, validateItemCastModes, namedItemTargets } = require('./items');
 const { readModelWords, checkDictionary } = require('./model-words');
 const { resolveCommands } = require('./custom-commands');
@@ -266,6 +267,14 @@ let gsi = null; // { at, hero, abilities: { name: {cooldown, can_cast, level} },
 let gsiWarned = false;
 let gsiRejectedAt = null;
 let lastHookReadiness=null;
+let heroProfileRevision=0, heroProfileKey='';
+function currentHeroProfile(){return {...heroProfiles.snapshot(gsi),revision:heroProfileRevision,speechReady:voiceReady};}
+function refreshHeroProfile(){
+ const p=heroProfiles.snapshot(gsi), key=JSON.stringify([p.hero,p.mode,p.grammar,p.scream]);
+ if(key===heroProfileKey)return;
+ heroProfileKey=key;heroProfileRevision++;
+ if(last)broadcast({...last,event:'hero-profile'});
+}
 function updateHookReadiness(){
  const ready=!!voiceReady&&(testOnly||(!restartingDota&&gsi&&Date.now()-gsi.at<5000&&gsi.hero==='npc_dota_hero_invoker'&&gsi.alive));
  if(ready===lastHookReadiness)return;
@@ -293,6 +302,7 @@ function handleGsi(data) {
     abilities[a.name] = a;
     if ((a.name.startsWith('invoker_empty') || SPELLS.some((s) => s.id === a.name)) && slots.length<2) slots.push(a.name);
   }
+  if(gsi?.hero !== (data.hero?.name || null)){discardWaiting();predicted=null;lastQueued={id:null,at:0};}
   if (!gsi || Date.now()-gsi.at>30000) {log('Данные от Dota получены (GSI работает)');void watchBindings(true);}
   gsi = {
     at: Date.now(),
@@ -304,6 +314,7 @@ function handleGsi(data) {
     slots,
     items: readInventory(data.items),
   };
+  refreshHeroProfile();
   checkSlot();
   // Очередь могла ждать свежих данных об Invoke
   updateHookReadiness();
@@ -647,7 +658,7 @@ function press(spell, phrase, action, how, profile) {
 let last = null;
 const clients = new Set();
 function broadcast(msg) {
-  const data = `data: ${JSON.stringify(msg)}\n\n`;
+  const data = `data: ${JSON.stringify({...msg,heroProfile:currentHeroProfile()})}\n\n`;
   for (const res of clients) res.write(data);
 }
 
@@ -923,7 +934,7 @@ async function handleRequest(req,res){
   }
   if (p === '/events') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
-    if (last) res.write(`data: ${JSON.stringify({ ...last, event: null })}\n\n`);
+    if (last) res.write(`data: ${JSON.stringify({ ...last, event: null,heroProfile:currentHeroProfile() })}\n\n`);
     clients.add(res);
     req.on('close', () => clients.delete(res));
     return;
@@ -937,6 +948,7 @@ async function handleRequest(req,res){
     return res.end(bundle);
   }
   if (p === '/voice-capture.js') return sendFile(res, path.join(__dirname, 'voice-capture.js'), 'text/javascript');
+  if (p === '/scream-detector.js') return sendFile(res,path.join(__dirname,'scream-detector.js'),'text/javascript');
   if (p === '/phrase-parser.js') return sendFile(res, path.join(__dirname, 'phrase-parser.js'), 'text/javascript');
   if (p === '/settings') return sendFile(res, path.join(__dirname, 'settings.html'), 'text/html; charset=utf-8');
   if ((p === '/repair-gsi'||p === '/pick-dota'||p === '/restart-dota') && req.method === 'POST') {
@@ -1019,18 +1031,29 @@ async function handleRequest(req,res){
     return res.end(JSON.stringify({ microphone: config.microphone || '' }));
   }
   if (p === '/model-ru.tar.gz') return sendFile(res, RU_PATH, 'application/gzip');
+  if (p === '/hero-profile' && req.method === 'GET') {
+    res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify(currentHeroProfile()));
+  }
+  if(p==='/hero-preview' && req.method==='POST'){
+    const body=await readJson(req);
+    if(shutdown||restartingDota||!voiceReady||!last?.state.enabled||last.state.chat||body.revision!==heroProfileRevision||body.hero!==gsi?.hero)return done();
+    const spell=body.scream===true?heroProfiles.resolveScream(gsi):typeof body.phrase==='string'&&body.phrase.length<=200?heroProfiles.resolve(gsi,body.phrase):null;
+    if(spell){log('Hero preview:',spell.id);broadcast({...last,event:'hero-preview',spell});}
+    return done();
+  }
   if (p === '/grammar') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify(Object.keys(phraseToSpell)));
   }
   if (req.method === 'POST' && p === '/voice') {
     if (shutdown) return done();
-    const { text, texts } = await readJson(req);
+    const { text, texts, revision } = await readJson(req);
     if (testOnly) {
       lastTest = {...lastTest,matched:(Array.isArray(texts)?texts:[text]).map(t=>String(t||'').slice(0,200)).slice(0,20), at:Date.now()};
       return done();
     }
     if(!voiceReady||bindingPending||bindingInFlight)return done();
+    if(gsi?.hero!=='npc_dota_hero_invoker'||(revision!==undefined&&revision!==heroProfileRevision))return done();
     for (const t of (Array.isArray(texts) ? texts : [text]).slice(0,32)) if(typeof t==='string'&&t.length<=200)castByPhrase(t.trim().toLowerCase());
     return done();
   }
@@ -1080,7 +1103,7 @@ async function handleRequest(req,res){
   res.end();
 }
 setInterval(() => clients.forEach((res) => res.write(': ping\n\n')), 15000);
-setInterval(()=>{if(serverReady&&!shutdown)updateHookReadiness();},500);
+setInterval(()=>{if(serverReady&&!shutdown){updateHookReadiness();refreshHeroProfile();}},500);
 
 // ---------- Хук клавиатуры ----------
 function startWorker() {

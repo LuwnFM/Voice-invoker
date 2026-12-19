@@ -1,0 +1,4541 @@
+{
+  "npc_dota_hero_antimage": {
+    "name": "антимаг",
+    "abilities": {
+      "antimage_blink": {
+        "name": "Blink",
+        "phrases": [
+          "блинк",
+          "скачок",
+          "blink"
+        ]
+      },
+      "antimage_counterspell": {
+        "name": "Counterspell",
+        "phrases": [
+          "контрспелл",
+          "отражение",
+          "counterspell",
+          "каунтерспел",
+          "каунтер спелл",
+          "контрспел"
+        ]
+      },
+      "antimage_mana_void": {
+        "name": "Mana Void",
+        "phrases": [
+          "мана войд",
+          "mana void"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_axe": {
+    "name": "акс",
+    "abilities": {
+      "axe_berserkers_call": {
+        "name": "Berserker's Call",
+        "phrases": [
+          "агр",
+          "агр берсерка",
+          "berserker's call",
+          "агро",
+          "агрилку"
+        ]
+      },
+      "axe_battle_hunger": {
+        "name": "Battle Hunger",
+        "phrases": [
+          "голод",
+          "батл хангер",
+          "battle hunger"
+        ]
+      },
+      "axe_culling_blade": {
+        "name": "Culling Blade",
+        "phrases": [
+          "казнь",
+          "каллинг блейд",
+          "culling blade",
+          "топорик",
+          "данк"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_bane": {
+    "name": "бейн",
+    "abilities": {
+      "bane_brain_sap": {
+        "name": "Brain Sap",
+        "phrases": [
+          "брейн сап",
+          "brain sap"
+        ]
+      },
+      "bane_nightmare": {
+        "name": "Nightmare",
+        "phrases": [
+          "сон",
+          "кошмар",
+          "nightmare"
+        ]
+      },
+      "bane_fiends_grip": {
+        "name": "Fiend's Grip",
+        "phrases": [
+          "грип",
+          "хватка",
+          "fiend's grip"
+        ]
+      },
+      "bane_enfeeble": {
+        "name": "Enfeeble",
+        "phrases": [
+          "энфибл",
+          "ослабление",
+          "enfeeble",
+          "энфибэл",
+          "инфибл"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_bloodseeker": {
+    "name": "бладсикер",
+    "abilities": {
+      "bloodseeker_bloodrage": {
+        "name": "Bloodrage",
+        "phrases": [
+          "бладрейдж",
+          "bloodrage"
+        ]
+      },
+      "bloodseeker_blood_bath": {
+        "name": "Blood Rite",
+        "phrases": [
+          "кровавый обряд",
+          "блад райт",
+          "blood rite"
+        ]
+      },
+      "bloodseeker_rupture": {
+        "name": "Rupture",
+        "phrases": [
+          "раптура",
+          "рапчур",
+          "rupture"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_crystal_maiden": {
+    "name": "цм",
+    "abilities": {
+      "crystal_maiden_crystal_nova": {
+        "name": "Crystal Nova",
+        "phrases": [
+          "нова",
+          "кристал нова",
+          "crystal nova"
+        ]
+      },
+      "crystal_maiden_frostbite": {
+        "name": "Frostbite",
+        "phrases": [
+          "фростбайт",
+          "обморожение",
+          "frostbite"
+        ]
+      },
+      "crystal_maiden_freezing_field": {
+        "name": "Freezing Field",
+        "phrases": [
+          "фризинг филд",
+          "freezing field"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_drow_ranger": {
+    "name": "дровка",
+    "abilities": {
+      "drow_ranger_frost_arrows": {
+        "name": "Frost Arrows",
+        "phrases": [
+          "ледяные стрелы",
+          "frost arrows"
+        ]
+      },
+      "drow_ranger_wave_of_silence": {
+        "name": "Gust",
+        "phrases": [
+          "гаст",
+          "сайленс",
+          "gust"
+        ]
+      },
+      "drow_ranger_multishot": {
+        "name": "Multishot",
+        "phrases": [
+          "мультишот",
+          "multishot"
+        ]
+      },
+      "drow_ranger_glacier": {
+        "name": "Glacier",
+        "phrases": [
+          "глейшер",
+          "ледник",
+          "glacier",
+          "глейсир",
+          "глейсер",
+          "глейсиер"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_earthshaker": {
+    "name": "шейкер",
+    "abilities": {
+      "earthshaker_fissure": {
+        "name": "Fissure",
+        "phrases": [
+          "фиссура",
+          "фиссурка",
+          "fissure",
+          "фишер",
+          "фишура",
+          "фисура",
+          "трещина"
+        ]
+      },
+      "earthshaker_enchant_totem": {
+        "name": "Enchant Totem",
+        "phrases": [
+          "тотем",
+          "enchant totem"
+        ]
+      },
+      "earthshaker_echo_slam": {
+        "name": "Echo Slam",
+        "phrases": [
+          "эхо слэм",
+          "эхослэм",
+          "echo slam",
+          "эхослем"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_juggernaut": {
+    "name": "джаггернаут",
+    "abilities": {
+      "juggernaut_blade_fury": {
+        "name": "Blade Fury",
+        "phrases": [
+          "крутилка",
+          "блейд фьюри",
+          "blade fury",
+          "крутилку",
+          "вертушка"
+        ]
+      },
+      "juggernaut_healing_ward": {
+        "name": "Healing Ward",
+        "phrases": [
+          "лечебный вард",
+          "хил вард",
+          "healing ward",
+          "хилка",
+          "хилвард"
+        ]
+      },
+      "juggernaut_omni_slash": {
+        "name": "Omnislash",
+        "phrases": [
+          "омнислэш",
+          "омни слэш",
+          "omnislash",
+          "омни"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_mirana": {
+    "name": "мирана",
+    "abilities": {
+      "mirana_starfall": {
+        "name": "Starstorm",
+        "phrases": [
+          "звездопад",
+          "старфол",
+          "starstorm"
+        ]
+      },
+      "mirana_arrow": {
+        "name": "Sacred Arrow",
+        "phrases": [
+          "стрела",
+          "арроу",
+          "sacred arrow",
+          "эрроу",
+          "эроу",
+          "сакред эрроу",
+          "стрелу"
+        ]
+      },
+      "mirana_leap": {
+        "name": "Leap",
+        "phrases": [
+          "лип",
+          "прыжок",
+          "leap"
+        ]
+      },
+      "mirana_invis": {
+        "name": "Moonlight Shadow",
+        "phrases": [
+          "инвиз",
+          "лунная тень",
+          "moonlight shadow"
+        ]
+      },
+      "mirana_celestial_quiver": {
+        "name": "Celestial Quiver",
+        "phrases": [
+          "селестиал квивер",
+          "небесный колчан",
+          "celestial quiver",
+          "целестиал квивер",
+          "селестиал куивер"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_morphling": {
+    "name": "морф",
+    "abilities": {
+      "morphling_waveform": {
+        "name": "Waveform",
+        "phrases": [
+          "вейвформа",
+          "волна",
+          "waveform"
+        ]
+      },
+      "morphling_adaptive_strike_agi": {
+        "name": "Adaptive Strike",
+        "phrases": [
+          "адаптив страйк",
+          "adaptive strike"
+        ]
+      },
+      "morphling_morph_agi": {
+        "name": "Attribute Shift (Agility Gain)",
+        "phrases": [
+          "перекачка в ловкость",
+          "attribute shift (agility gain)"
+        ]
+      },
+      "morphling_morph_str": {
+        "name": "Attribute Shift (Strength Gain)",
+        "phrases": [
+          "перекачка в силу",
+          "attribute shift (strength gain)"
+        ]
+      },
+      "morphling_replicate": {
+        "name": "Morph",
+        "phrases": [
+          "морф",
+          "morph"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_nevermore": {
+    "name": "сф",
+    "abilities": {
+      "nevermore_shadowraze1": {
+        "name": "Shadowraze",
+        "phrases": [
+          "ближний койл",
+          "ближний рейз",
+          "ближний рейзик"
+        ]
+      },
+      "nevermore_shadowraze2": {
+        "name": "Shadowraze",
+        "phrases": [
+          "средний койл",
+          "средний рейз",
+          "средний рейзик"
+        ]
+      },
+      "nevermore_shadowraze3": {
+        "name": "Shadowraze",
+        "phrases": [
+          "дальний койл",
+          "дальний рейз",
+          "дальний рейзик"
+        ]
+      },
+      "nevermore_requiem": {
+        "name": "Requiem of Souls",
+        "phrases": [
+          "реквием",
+          "requiem of souls"
+        ]
+      },
+      "nevermore_frenzy": {
+        "name": "Feast of Souls",
+        "phrases": [
+          "фист оф соулс",
+          "feast of souls"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_phantom_lancer": {
+    "name": "пл",
+    "abilities": {
+      "phantom_lancer_spirit_lance": {
+        "name": "Spirit Lance",
+        "phrases": [
+          "копье",
+          "спирит ланс",
+          "spirit lance"
+        ]
+      },
+      "phantom_lancer_doppelwalk": {
+        "name": "Doppelganger",
+        "phrases": [
+          "доппель",
+          "двойник",
+          "doppelganger"
+        ]
+      },
+      "phantom_lancer_phantom_edge": {
+        "name": "Phantom Rush",
+        "phrases": [
+          "фантом раш",
+          "рывок фантома",
+          "phantom rush"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_puck": {
+    "name": "пак",
+    "abilities": {
+      "puck_illusory_orb": {
+        "name": "Illusory Orb",
+        "phrases": [
+          "орб",
+          "шар",
+          "illusory orb"
+        ]
+      },
+      "puck_waning_rift": {
+        "name": "Waning Rift",
+        "phrases": [
+          "сайленс",
+          "рифт",
+          "waning rift"
+        ]
+      },
+      "puck_phase_shift": {
+        "name": "Phase Shift",
+        "phrases": [
+          "фаза",
+          "фейз шифт",
+          "phase shift",
+          "шифт"
+        ]
+      },
+      "puck_ethereal_jaunt": {
+        "name": "Ethereal Jaunt",
+        "phrases": [
+          "перелет",
+          "ethereal jaunt",
+          "джамп в шар"
+        ]
+      },
+      "puck_dream_coil": {
+        "name": "Dream Coil",
+        "phrases": [
+          "койл",
+          "дрим койл",
+          "dream coil",
+          "привязка"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_pudge": {
+    "name": "пудж",
+    "abilities": {
+      "pudge_meat_hook": {
+        "name": "Meat Hook",
+        "phrases": [
+          "хук",
+          "крюк",
+          "meat hook",
+          "хукни",
+          "хукнуть"
+        ]
+      },
+      "pudge_rot": {
+        "name": "Rot",
+        "phrases": [
+          "рот",
+          "гниль",
+          "rot",
+          "вонючки",
+          "вонючка",
+          "вонючку",
+          "вонь",
+          "вонялка",
+          "вонялку",
+          "пердеж",
+          "пердёж"
+        ]
+      },
+      "pudge_flesh_heap": {
+        "name": "Meat Shield",
+        "phrases": [
+          "мясной щит",
+          "meat shield"
+        ]
+      },
+      "pudge_dismember": {
+        "name": "Dismember",
+        "phrases": [
+          "сожри",
+          "сожрать",
+          "дисмембер",
+          "dismember",
+          "дисмэмбер",
+          "дисмембэр",
+          "жор",
+          "кусь"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_razor": {
+    "name": "разор",
+    "abilities": {
+      "razor_plasma_field": {
+        "name": "Plasma Field",
+        "phrases": [
+          "плазма",
+          "плазменное поле",
+          "plasma field"
+        ]
+      },
+      "razor_static_link": {
+        "name": "Static Link",
+        "phrases": [
+          "линк",
+          "связь",
+          "static link",
+          "присоска"
+        ]
+      },
+      "razor_eye_of_the_storm": {
+        "name": "Eye of the Storm",
+        "phrases": [
+          "глаз бури",
+          "eye of the storm"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_sand_king": {
+    "name": "сэнд кинг",
+    "abilities": {
+      "sandking_burrowstrike": {
+        "name": "Burrowstrike",
+        "phrases": [
+          "подкоп",
+          "барроу страйк",
+          "burrowstrike"
+        ]
+      },
+      "sandking_sand_storm": {
+        "name": "Sand Storm",
+        "phrases": [
+          "песчаная буря",
+          "сэнд шторм",
+          "sand storm",
+          "пески",
+          "песочек"
+        ]
+      },
+      "sandking_epicenter": {
+        "name": "Epicenter",
+        "phrases": [
+          "эпицентр",
+          "epicenter",
+          "эпи"
+        ]
+      },
+      "sandking_scorpion_strike": {
+        "name": "Stinger",
+        "phrases": [
+          "стингер",
+          "жало",
+          "stinger",
+          "стингэр"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_storm_spirit": {
+    "name": "шторм",
+    "abilities": {
+      "storm_spirit_static_remnant": {
+        "name": "Static Remnant",
+        "phrases": [
+          "ремнант",
+          "static remnant"
+        ]
+      },
+      "storm_spirit_electric_vortex": {
+        "name": "Electric Vortex",
+        "phrases": [
+          "вортекс",
+          "стяжка",
+          "electric vortex"
+        ]
+      },
+      "storm_spirit_ball_lightning": {
+        "name": "Ball Lightning",
+        "phrases": [
+          "шаровая молния",
+          "балл лайтнинг",
+          "ball lightning",
+          "шар",
+          "полет"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_sven": {
+    "name": "свен",
+    "abilities": {
+      "sven_storm_bolt": {
+        "name": "Storm Hammer",
+        "phrases": [
+          "молот",
+          "стан",
+          "storm hammer"
+        ]
+      },
+      "sven_warcry": {
+        "name": "Warcry",
+        "phrases": [
+          "боевой клич",
+          "варкрай",
+          "warcry"
+        ]
+      },
+      "sven_gods_strength": {
+        "name": "God's Strength",
+        "phrases": [
+          "сила бога",
+          "god's strength"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_tiny": {
+    "name": "тини",
+    "abilities": {
+      "tiny_avalanche": {
+        "name": "Avalanche",
+        "phrases": [
+          "аваланч",
+          "лавина",
+          "avalanche"
+        ]
+      },
+      "tiny_toss": {
+        "name": "Toss",
+        "phrases": [
+          "тосс",
+          "бросок",
+          "toss",
+          "подброс"
+        ]
+      },
+      "tiny_tree_grab": {
+        "name": "Tree Grab",
+        "phrases": [
+          "дерево",
+          "tree grab"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_vengefulspirit": {
+    "name": "венга",
+    "abilities": {
+      "vengefulspirit_magic_missile": {
+        "name": "Magic Missile",
+        "phrases": [
+          "стан",
+          "магическая ракета",
+          "magic missile"
+        ]
+      },
+      "vengefulspirit_wave_of_terror": {
+        "name": "Wave of Terror",
+        "phrases": [
+          "волна ужаса",
+          "wave of terror"
+        ]
+      },
+      "vengefulspirit_nether_swap": {
+        "name": "Nether Swap",
+        "phrases": [
+          "свап",
+          "обмен",
+          "nether swap",
+          "своп"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_windrunner": {
+    "name": "вр",
+    "abilities": {
+      "windrunner_shackleshot": {
+        "name": "Shackleshot",
+        "phrases": [
+          "связка",
+          "шакл",
+          "shackleshot",
+          "шеклшот",
+          "шакл шот",
+          "шаклшот"
+        ]
+      },
+      "windrunner_powershot": {
+        "name": "Powershot",
+        "phrases": [
+          "пауэршот",
+          "мощный выстрел",
+          "powershot",
+          "павершот"
+        ]
+      },
+      "windrunner_windrun": {
+        "name": "Windrun",
+        "phrases": [
+          "виндран",
+          "windrun"
+        ]
+      },
+      "windrunner_focusfire": {
+        "name": "Focus Fire",
+        "phrases": [
+          "фокус файр",
+          "focus fire"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_zuus": {
+    "name": "зевс",
+    "abilities": {
+      "zuus_arc_lightning": {
+        "name": "Arc Lightning",
+        "phrases": [
+          "дуговая молния",
+          "арк лайтнинг",
+          "arc lightning"
+        ]
+      },
+      "zuus_lightning_bolt": {
+        "name": "Lightning Bolt",
+        "phrases": [
+          "болт",
+          "лайтнинг болт",
+          "lightning bolt"
+        ]
+      },
+      "zuus_heavenly_jump": {
+        "name": "Heavenly Jump",
+        "phrases": [
+          "прыжок",
+          "heavenly jump"
+        ]
+      },
+      "zuus_thundergods_wrath": {
+        "name": "Thundergod's Wrath",
+        "phrases": [
+          "гнев бога грома",
+          "thundergod's wrath"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_kunkka": {
+    "name": "кунка",
+    "abilities": {
+      "kunkka_torrent": {
+        "name": "Torrent",
+        "phrases": [
+          "торрент",
+          "фонтан",
+          "torrent"
+        ]
+      },
+      "kunkka_x_marks_the_spot": {
+        "name": "X Marks the Spot",
+        "phrases": [
+          "крест",
+          "метка",
+          "x marks the spot",
+          "крестик",
+          "икс"
+        ]
+      },
+      "kunkka_ghostship": {
+        "name": "Ghostship",
+        "phrases": [
+          "корабль",
+          "ghostship",
+          "кораблик"
+        ]
+      },
+      "kunkka_tidebringer": {
+        "name": "Tidebringer",
+        "phrases": [
+          "тайдбрингер",
+          "удар прилива",
+          "tidebringer"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_lina": {
+    "name": "лина",
+    "abilities": {
+      "lina_dragon_slave": {
+        "name": "Dragon Slave",
+        "phrases": [
+          "драгон слейв",
+          "волна огня",
+          "dragon slave"
+        ]
+      },
+      "lina_light_strike_array": {
+        "name": "Light Strike Array",
+        "phrases": [
+          "стан",
+          "лайт страйк",
+          "light strike array",
+          "лайтстрайк",
+          "лайт страйк эрэй"
+        ]
+      },
+      "lina_laguna_blade": {
+        "name": "Laguna Blade",
+        "phrases": [
+          "лагуна",
+          "лагуна блейд",
+          "laguna blade",
+          "лагуна блейт"
+        ]
+      },
+      "lina_flame_cloak": {
+        "name": "Flame Cloak",
+        "phrases": [
+          "флейм клоак",
+          "огненный плащ",
+          "flame cloak",
+          "флейм клок",
+          "флэйм клоук"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_lion": {
+    "name": "лион",
+    "abilities": {
+      "lion_impale": {
+        "name": "Earth Spike",
+        "phrases": [
+          "шипы",
+          "импейл",
+          "earth spike"
+        ]
+      },
+      "lion_voodoo": {
+        "name": "Hex",
+        "phrases": [
+          "хекс",
+          "превращение",
+          "hex",
+          "овца"
+        ]
+      },
+      "lion_mana_drain": {
+        "name": "Mana Drain",
+        "phrases": [
+          "мана дрейн",
+          "выкачай ману",
+          "mana drain"
+        ]
+      },
+      "lion_finger_of_death": {
+        "name": "Finger of Death",
+        "phrases": [
+          "палец",
+          "палец смерти",
+          "finger of death",
+          "пальчик"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_shadow_shaman": {
+    "name": "шаман",
+    "abilities": {
+      "shadow_shaman_ether_shock": {
+        "name": "Ether Shock",
+        "phrases": [
+          "эфирный шок",
+          "ether shock"
+        ]
+      },
+      "shadow_shaman_voodoo": {
+        "name": "Hex",
+        "phrases": [
+          "хекс",
+          "hex"
+        ]
+      },
+      "shadow_shaman_shackles": {
+        "name": "Shackles",
+        "phrases": [
+          "шаклы",
+          "связать",
+          "shackles",
+          "шеклы",
+          "шаклс",
+          "связка",
+          "сетка"
+        ]
+      },
+      "shadow_shaman_mass_serpent_ward": {
+        "name": "Mass Serpent Ward",
+        "phrases": [
+          "змейки",
+          "змеи",
+          "mass serpent ward",
+          "варды",
+          "змеек"
+        ]
+      },
+      "shadow_shaman_urnaconda": {
+        "name": "Urnaconda",
+        "phrases": [
+          "урнаконда",
+          "урна конда",
+          "urnaconda"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_slardar": {
+    "name": "слардар",
+    "abilities": {
+      "slardar_sprint": {
+        "name": "Guardian Sprint",
+        "phrases": [
+          "спринт",
+          "guardian sprint"
+        ]
+      },
+      "slardar_slithereen_crush": {
+        "name": "Slithereen Crush",
+        "phrases": [
+          "краш",
+          "стан",
+          "slithereen crush"
+        ]
+      },
+      "slardar_amplify_damage": {
+        "name": "Corrosive Haze",
+        "phrases": [
+          "метка",
+          "амплифай",
+          "corrosive haze",
+          "трек",
+          "трэка"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_tidehunter": {
+    "name": "тайд",
+    "abilities": {
+      "tidehunter_gush": {
+        "name": "Gush",
+        "phrases": [
+          "гаш",
+          "gush"
+        ]
+      },
+      "tidehunter_anchor_smash": {
+        "name": "Anchor Smash",
+        "phrases": [
+          "якорь",
+          "anchor smash"
+        ]
+      },
+      "tidehunter_ravage": {
+        "name": "Ravage",
+        "phrases": [
+          "равага",
+          "равейдж",
+          "ravage",
+          "ревага"
+        ]
+      },
+      "tidehunter_kraken_shell": {
+        "name": "Kraken Shell",
+        "phrases": [
+          "кракен шелл",
+          "панцирь кракена",
+          "kraken shell"
+        ]
+      },
+      "tidehunter_dead_in_the_water": {
+        "name": "Dead in the Water",
+        "phrases": [
+          "дэд ин зе вотер",
+          "мертвец в воде",
+          "dead in the water"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_witch_doctor": {
+    "name": "вич доктор",
+    "abilities": {
+      "witch_doctor_paralyzing_cask": {
+        "name": "Paralyzing Cask",
+        "phrases": [
+          "бочка",
+          "каска",
+          "paralyzing cask",
+          "бочонок"
+        ]
+      },
+      "witch_doctor_voodoo_restoration": {
+        "name": "Voodoo Restoration",
+        "phrases": [
+          "лечение",
+          "хилка",
+          "voodoo restoration"
+        ]
+      },
+      "witch_doctor_maledict": {
+        "name": "Maledict",
+        "phrases": [
+          "маледикт",
+          "maledict"
+        ]
+      },
+      "witch_doctor_death_ward": {
+        "name": "Death Ward",
+        "phrases": [
+          "дез вард",
+          "смертельный вард",
+          "death ward",
+          "вард"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_lich": {
+    "name": "лич",
+    "abilities": {
+      "lich_frost_nova": {
+        "name": "Frost Blast",
+        "phrases": [
+          "фрост бласт",
+          "frost blast"
+        ]
+      },
+      "lich_frost_shield": {
+        "name": "Frost Shield",
+        "phrases": [
+          "ледяной щит",
+          "frost shield"
+        ]
+      },
+      "lich_sinister_gaze": {
+        "name": "Sinister Gaze",
+        "phrases": [
+          "взгляд",
+          "sinister gaze"
+        ]
+      },
+      "lich_chain_frost": {
+        "name": "Chain Frost",
+        "phrases": [
+          "чайник",
+          "чейн фрост",
+          "chain frost",
+          "чайничек"
+        ]
+      },
+      "lich_death_charge": {
+        "name": "Sacrifice",
+        "phrases": [
+          "сакрифайс",
+          "жертвоприношение",
+          "sacrifice"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_riki": {
+    "name": "рики",
+    "abilities": {
+      "riki_smoke_screen": {
+        "name": "Smoke Screen",
+        "phrases": [
+          "дым",
+          "смок",
+          "smoke screen",
+          "тучка",
+          "тучку",
+          "туча",
+          "сало"
+        ]
+      },
+      "riki_blink_strike": {
+        "name": "Blink Strike",
+        "phrases": [
+          "блинк страйк",
+          "blink strike",
+          "блинкстрайк"
+        ]
+      },
+      "riki_tricks_of_the_trade": {
+        "name": "Tricks of the Trade",
+        "phrases": [
+          "триксы",
+          "tricks of the trade"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_enigma": {
+    "name": "энигма",
+    "abilities": {
+      "enigma_malefice": {
+        "name": "Malefice",
+        "phrases": [
+          "малефис",
+          "malefice"
+        ]
+      },
+      "enigma_demonic_conversion": {
+        "name": "Demonic Summoning",
+        "phrases": [
+          "эйдолоны",
+          "demonic summoning"
+        ]
+      },
+      "enigma_midnight_pulse": {
+        "name": "Midnight Pulse",
+        "phrases": [
+          "миднайт пульс",
+          "midnight pulse"
+        ]
+      },
+      "enigma_black_hole": {
+        "name": "Black Hole",
+        "phrases": [
+          "блекхол",
+          "черная дыра",
+          "black hole",
+          "блек хол",
+          "блэкхол",
+          "блэк хол",
+          "бх"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_tinker": {
+    "name": "тинкер",
+    "abilities": {
+      "tinker_laser": {
+        "name": "Laser",
+        "phrases": [
+          "лазер",
+          "laser",
+          "лейзер",
+          "лэйзер"
+        ]
+      },
+      "tinker_march_of_the_machines": {
+        "name": "March of the Machines",
+        "phrases": [
+          "марш",
+          "машинки",
+          "march of the machines"
+        ]
+      },
+      "tinker_rearm": {
+        "name": "Rearm",
+        "phrases": [
+          "реарм",
+          "rearm",
+          "реармить",
+          "риарм"
+        ]
+      },
+      "tinker_keen_teleport": {
+        "name": "Keen Conveyance",
+        "phrases": [
+          "телепортация",
+          "keen conveyance"
+        ]
+      },
+      "tinker_deploy_turrets": {
+        "name": "Deploy Turrets",
+        "phrases": [
+          "деплой турретс",
+          "поставь турели",
+          "deploy turrets"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_sniper": {
+    "name": "снайпер",
+    "abilities": {
+      "sniper_shrapnel": {
+        "name": "Shrapnel",
+        "phrases": [
+          "шрапнель",
+          "shrapnel"
+        ]
+      },
+      "sniper_take_aim": {
+        "name": "Take Aim",
+        "phrases": [
+          "прицел",
+          "take aim"
+        ]
+      },
+      "sniper_assassinate": {
+        "name": "Assassinate",
+        "phrases": [
+          "ассасинейт",
+          "выстрел",
+          "assassinate"
+        ]
+      },
+      "sniper_concussive_grenade": {
+        "name": "Concussive Grenade",
+        "phrases": [
+          "граната",
+          "concussive grenade"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_necrolyte": {
+    "name": "некр",
+    "abilities": {
+      "necrolyte_death_pulse": {
+        "name": "Death Pulse",
+        "phrases": [
+          "пульс смерти",
+          "пульс",
+          "death pulse"
+        ]
+      },
+      "necrolyte_ghost_shroud": {
+        "name": "Ghost Shroud",
+        "phrases": [
+          "гост шрауд",
+          "ghost shroud"
+        ]
+      },
+      "necrolyte_reapers_scythe": {
+        "name": "Reaper's Scythe",
+        "phrases": [
+          "коса",
+          "коса смерти",
+          "reaper's scythe",
+          "косу"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_warlock": {
+    "name": "варлок",
+    "abilities": {
+      "warlock_fatal_bonds": {
+        "name": "Fatal Bonds",
+        "phrases": [
+          "бонды",
+          "связи",
+          "fatal bonds"
+        ]
+      },
+      "warlock_shadow_word": {
+        "name": "Shadow Word",
+        "phrases": [
+          "слово тьмы",
+          "shadow word"
+        ]
+      },
+      "warlock_upheaval": {
+        "name": "Upheaval",
+        "phrases": [
+          "апхивал",
+          "upheaval"
+        ]
+      },
+      "warlock_rain_of_chaos": {
+        "name": "Chaotic Offering",
+        "phrases": [
+          "голем",
+          "chaotic offering",
+          "голема"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_beastmaster": {
+    "name": "бистмастер",
+    "abilities": {
+      "beastmaster_wild_axes": {
+        "name": "Wild Axes",
+        "phrases": [
+          "топоры",
+          "wild axes"
+        ]
+      },
+      "beastmaster_primal_roar": {
+        "name": "Primal Roar",
+        "phrases": [
+          "рёв",
+          "роар",
+          "primal roar",
+          "рор",
+          "рев"
+        ]
+      },
+      "beastmaster_summon_razorback": {
+        "name": "Summon Razorback",
+        "phrases": [
+          "саммон рейзорбек",
+          "призови кабана",
+          "summon razorback"
+        ]
+      },
+      "beastmaster_summon_raptor": {
+        "name": "Summon Raptors",
+        "phrases": [
+          "саммон рапторс",
+          "призови рапторов",
+          "summon raptors"
+        ]
+      },
+      "beastmaster_summon_thunderhide": {
+        "name": "Summon Ancient Thunderhide",
+        "phrases": [
+          "саммон тандерхайд",
+          "призови громозавра",
+          "summon ancient thunderhide"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_queenofpain": {
+    "name": "квопа",
+    "abilities": {
+      "queenofpain_shadow_strike": {
+        "name": "Shadow Strike",
+        "phrases": [
+          "дагер",
+          "шадоу страйк",
+          "shadow strike",
+          "даггер"
+        ]
+      },
+      "queenofpain_blink": {
+        "name": "Blink",
+        "phrases": [
+          "блинк",
+          "blink"
+        ]
+      },
+      "queenofpain_scream_of_pain": {
+        "name": "Scream Of Pain",
+        "phrases": [
+          "крик",
+          "scream of pain",
+          "скрим",
+          "скрим оф пейн",
+          "скрим оф пэйн"
+        ]
+      },
+      "queenofpain_sonic_wave": {
+        "name": "Sonic Wave",
+        "phrases": [
+          "соник вейв",
+          "sonic wave",
+          "сониквейв",
+          "соник вэйв",
+          "соник"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_venomancer": {
+    "name": "веномансер",
+    "abilities": {
+      "venomancer_venomous_gale": {
+        "name": "Venomous Gale",
+        "phrases": [
+          "гейл",
+          "venomous gale"
+        ]
+      },
+      "venomancer_plague_ward": {
+        "name": "Plague Ward",
+        "phrases": [
+          "чумной вард",
+          "plague ward",
+          "змейка",
+          "змейку"
+        ]
+      },
+      "venomancer_snakebite": {
+        "name": "Snakebite",
+        "phrases": [
+          "укус змеи",
+          "snakebite"
+        ]
+      },
+      "venomancer_noxious_plague": {
+        "name": "Noxious Plague",
+        "phrases": [
+          "чума",
+          "noxious plague"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_faceless_void": {
+    "name": "войд",
+    "abilities": {
+      "faceless_void_time_walk": {
+        "name": "Time Walk",
+        "phrases": [
+          "тайм волк",
+          "прыжок",
+          "time walk"
+        ]
+      },
+      "faceless_void_time_dilation": {
+        "name": "Time Dilation",
+        "phrases": [
+          "тайм дилэйшн",
+          "time dilation"
+        ]
+      },
+      "faceless_void_chronosphere": {
+        "name": "Chronosphere",
+        "phrases": [
+          "купол",
+          "хроносфера",
+          "chronosphere",
+          "кроносфера",
+          "хроно",
+          "куполчик"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_skeleton_king": {
+    "name": "вк",
+    "abilities": {
+      "skeleton_king_hellfire_blast": {
+        "name": "Wraithfire Blast",
+        "phrases": [
+          "стан",
+          "хеллфаер бласт",
+          "wraithfire blast"
+        ]
+      },
+      "skeleton_king_bone_guard": {
+        "name": "Bone Guard",
+        "phrases": [
+          "скелеты",
+          "bone guard"
+        ]
+      },
+      "skeleton_king_reincarnation": {
+        "name": "Reincarnation",
+        "phrases": [
+          "реинкарнация",
+          "reincarnation"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_death_prophet": {
+    "name": "дп",
+    "abilities": {
+      "death_prophet_carrion_swarm": {
+        "name": "Crypt Swarm",
+        "phrases": [
+          "рой",
+          "crypt swarm"
+        ]
+      },
+      "death_prophet_silence": {
+        "name": "Silence",
+        "phrases": [
+          "сайленс",
+          "silence"
+        ]
+      },
+      "death_prophet_spirit_siphon": {
+        "name": "Spirit Siphon",
+        "phrases": [
+          "сифон",
+          "spirit siphon"
+        ]
+      },
+      "death_prophet_exorcism": {
+        "name": "Exorcism",
+        "phrases": [
+          "экзорцизм",
+          "духи",
+          "exorcism",
+          "призраки"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_phantom_assassin": {
+    "name": "фантомка",
+    "abilities": {
+      "phantom_assassin_stifling_dagger": {
+        "name": "Stifling Dagger",
+        "phrases": [
+          "даггер",
+          "кинжал",
+          "stifling dagger",
+          "стайфлинг дагер",
+          "стифлинг дагер"
+        ]
+      },
+      "phantom_assassin_phantom_strike": {
+        "name": "Phantom Strike",
+        "phrases": [
+          "фантом страйк",
+          "прыжок",
+          "phantom strike"
+        ]
+      },
+      "phantom_assassin_blur": {
+        "name": "Blur",
+        "phrases": [
+          "блур",
+          "blur"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_pugna": {
+    "name": "пугна",
+    "abilities": {
+      "pugna_nether_blast": {
+        "name": "Nether Blast",
+        "phrases": [
+          "бласт",
+          "nether blast"
+        ]
+      },
+      "pugna_decrepify": {
+        "name": "Decrepify",
+        "phrases": [
+          "декрепифай",
+          "астрал",
+          "decrepify"
+        ]
+      },
+      "pugna_nether_ward": {
+        "name": "Nether Ward",
+        "phrases": [
+          "вард",
+          "nether ward"
+        ]
+      },
+      "pugna_life_drain": {
+        "name": "Life Drain",
+        "phrases": [
+          "лайф дрейн",
+          "выкачка жизни",
+          "life drain",
+          "отсос"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_templar_assassin": {
+    "name": "темпларка",
+    "abilities": {
+      "templar_assassin_refraction": {
+        "name": "Refraction",
+        "phrases": [
+          "рефракшн",
+          "refraction"
+        ]
+      },
+      "templar_assassin_meld": {
+        "name": "Meld",
+        "phrases": [
+          "мелд",
+          "meld"
+        ]
+      },
+      "templar_assassin_psionic_trap": {
+        "name": "Psionic Trap",
+        "phrases": [
+          "ловушка",
+          "psionic trap"
+        ]
+      },
+      "templar_assassin_trap": {
+        "name": "Trap",
+        "phrases": [
+          "взорви ловушку",
+          "trap"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_viper": {
+    "name": "вайпер",
+    "abilities": {
+      "viper_poison_attack": {
+        "name": "Poison Attack",
+        "phrases": [
+          "ядовитая атака",
+          "poison attack"
+        ]
+      },
+      "viper_nethertoxin": {
+        "name": "Nethertoxin",
+        "phrases": [
+          "токсин",
+          "nethertoxin"
+        ]
+      },
+      "viper_viper_strike": {
+        "name": "Viper Strike",
+        "phrases": [
+          "вайпер страйк",
+          "viper strike"
+        ]
+      },
+      "viper_nose_dive": {
+        "name": "Nosedive",
+        "phrases": [
+          "ноуздайв",
+          "нырок",
+          "nosedive"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_luna": {
+    "name": "луна",
+    "abilities": {
+      "luna_lucent_beam": {
+        "name": "Lucent Beam",
+        "phrases": [
+          "луч",
+          "lucent beam"
+        ]
+      },
+      "luna_lunar_orbit": {
+        "name": "Lunar Orbit",
+        "phrases": [
+          "лунная орбита",
+          "lunar orbit"
+        ]
+      },
+      "luna_eclipse": {
+        "name": "Eclipse",
+        "phrases": [
+          "эклипс",
+          "затмение",
+          "eclipse"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_dragon_knight": {
+    "name": "дк",
+    "abilities": {
+      "dragon_knight_breathe_fire": {
+        "name": "Breathe Fire",
+        "phrases": [
+          "огненное дыхание",
+          "breathe fire"
+        ]
+      },
+      "dragon_knight_dragon_tail": {
+        "name": "Dragon Tail",
+        "phrases": [
+          "хвост",
+          "стан",
+          "dragon tail"
+        ]
+      },
+      "dragon_knight_elder_dragon_form": {
+        "name": "Elder Dragon Form",
+        "phrases": [
+          "форма дракона",
+          "elder dragon form"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_dazzle": {
+    "name": "дазл",
+    "abilities": {
+      "dazzle_poison_touch": {
+        "name": "Poison Touch",
+        "phrases": [
+          "яд",
+          "poison touch"
+        ]
+      },
+      "dazzle_shallow_grave": {
+        "name": "Shallow Grave",
+        "phrases": [
+          "грейв",
+          "крест",
+          "shallow grave",
+          "шалоу грейв",
+          "шэллоу грейв",
+          "крестик"
+        ]
+      },
+      "dazzle_shadow_wave": {
+        "name": "Shadow Wave",
+        "phrases": [
+          "шадоу вейв",
+          "хил",
+          "shadow wave"
+        ]
+      },
+      "dazzle_nothl_projection": {
+        "name": "Nothl Projection",
+        "phrases": [
+          "проекция",
+          "nothl projection"
+        ]
+      },
+      "dazzle_through_the_realm": {
+        "name": "Through the Realm",
+        "phrases": [
+          "тру зе реалм",
+          "сквозь мир",
+          "through the realm"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_rattletrap": {
+    "name": "клок",
+    "abilities": {
+      "rattletrap_battery_assault": {
+        "name": "Battery Assault",
+        "phrases": [
+          "батарея",
+          "battery assault"
+        ]
+      },
+      "rattletrap_power_cogs": {
+        "name": "Power Cogs",
+        "phrases": [
+          "когсы",
+          "шестерёнки",
+          "power cogs",
+          "коги"
+        ]
+      },
+      "rattletrap_rocket_flare": {
+        "name": "Rocket Flare",
+        "phrases": [
+          "ракета",
+          "rocket flare"
+        ]
+      },
+      "rattletrap_hookshot": {
+        "name": "Hookshot",
+        "phrases": [
+          "хукшот",
+          "hookshot"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_leshrac": {
+    "name": "лешрак",
+    "abilities": {
+      "leshrac_split_earth": {
+        "name": "Split Earth",
+        "phrases": [
+          "стан",
+          "сплит эрс",
+          "split earth"
+        ]
+      },
+      "leshrac_diabolic_edict": {
+        "name": "Diabolic Edict",
+        "phrases": [
+          "эдикт",
+          "diabolic edict"
+        ]
+      },
+      "leshrac_lightning_storm": {
+        "name": "Lightning Storm",
+        "phrases": [
+          "молния",
+          "lightning storm"
+        ]
+      },
+      "leshrac_pulse_nova": {
+        "name": "Pulse Nova",
+        "phrases": [
+          "пульс нова",
+          "pulse nova"
+        ]
+      },
+      "leshrac_greater_lightning_storm": {
+        "name": "Nihilism",
+        "phrases": [
+          "нигилизм",
+          "нихилизм",
+          "nihilism"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_furion": {
+    "name": "фурион",
+    "abilities": {
+      "furion_sprout": {
+        "name": "Sprout",
+        "phrases": [
+          "деревья",
+          "спраут",
+          "sprout"
+        ]
+      },
+      "furion_teleportation": {
+        "name": "Teleportation",
+        "phrases": [
+          "телепортация",
+          "teleportation"
+        ]
+      },
+      "furion_force_of_nature": {
+        "name": "Nature's Call",
+        "phrases": [
+          "тренты",
+          "nature's call"
+        ]
+      },
+      "furion_wrath_of_nature": {
+        "name": "Wrath of Nature",
+        "phrases": [
+          "гнев природы",
+          "wrath of nature"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_life_stealer": {
+    "name": "гуля",
+    "abilities": {
+      "life_stealer_rage": {
+        "name": "Rage",
+        "phrases": [
+          "рейдж",
+          "ярость",
+          "rage"
+        ]
+      },
+      "life_stealer_open_wounds": {
+        "name": "Open Wounds",
+        "phrases": [
+          "раны",
+          "open wounds"
+        ]
+      },
+      "life_stealer_infest": {
+        "name": "Infest",
+        "phrases": [
+          "инфест",
+          "infest",
+          "залезть"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_dark_seer": {
+    "name": "дарк сир",
+    "abilities": {
+      "dark_seer_vacuum": {
+        "name": "Vacuum",
+        "phrases": [
+          "вакуум",
+          "vacuum",
+          "стяжка"
+        ]
+      },
+      "dark_seer_ion_shell": {
+        "name": "Ion Shell",
+        "phrases": [
+          "ион шелл",
+          "щит",
+          "ion shell",
+          "щиток"
+        ]
+      },
+      "dark_seer_surge": {
+        "name": "Surge",
+        "phrases": [
+          "сёрдж",
+          "ускорение",
+          "surge"
+        ]
+      },
+      "dark_seer_wall_of_replica": {
+        "name": "Wall of Replica",
+        "phrases": [
+          "стена",
+          "wall of replica",
+          "стенка"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_clinkz": {
+    "name": "клинкз",
+    "abilities": {
+      "clinkz_strafe": {
+        "name": "Strafe",
+        "phrases": [
+          "стрейф",
+          "strafe"
+        ]
+      },
+      "clinkz_death_pact": {
+        "name": "Death Pact",
+        "phrases": [
+          "дез пакт",
+          "death pact"
+        ]
+      },
+      "clinkz_wind_walk": {
+        "name": "Skeleton Walk",
+        "phrases": [
+          "инвиз",
+          "skeleton walk"
+        ]
+      },
+      "clinkz_burning_barrage": {
+        "name": "Burning Barrage",
+        "phrases": [
+          "огненный залп",
+          "burning barrage"
+        ]
+      },
+      "clinkz_searing_arrows": {
+        "name": "Searing Arrows",
+        "phrases": [
+          "сиринг эрроус",
+          "огненные стрелы",
+          "searing arrows"
+        ]
+      },
+      "clinkz_burning_army": {
+        "name": "Burning Army",
+        "phrases": [
+          "бернинг арми",
+          "горящая армия",
+          "burning army"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_omniknight": {
+    "name": "омник",
+    "abilities": {
+      "omniknight_purification": {
+        "name": "Purification",
+        "phrases": [
+          "пурификейшн",
+          "хил",
+          "purification"
+        ]
+      },
+      "omniknight_martyr": {
+        "name": "Repel",
+        "phrases": [
+          "репел",
+          "repel"
+        ]
+      },
+      "omniknight_hammer_of_purity": {
+        "name": "Hammer of Purity",
+        "phrases": [
+          "молот",
+          "hammer of purity"
+        ]
+      },
+      "omniknight_guardian_angel": {
+        "name": "Guardian Angel",
+        "phrases": [
+          "ангел",
+          "guardian angel"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_enchantress": {
+    "name": "энча",
+    "abilities": {
+      "enchantress_impetus": {
+        "name": "Impetus",
+        "phrases": [
+          "импетус",
+          "impetus"
+        ]
+      },
+      "enchantress_enchant": {
+        "name": "Enchant",
+        "phrases": [
+          "энчант",
+          "приручи",
+          "enchant"
+        ]
+      },
+      "enchantress_natures_attendants": {
+        "name": "Nature's Attendants",
+        "phrases": [
+          "хилка",
+          "nature's attendants"
+        ]
+      },
+      "enchantress_little_friends": {
+        "name": "Little Friends",
+        "phrases": [
+          "литл френдс",
+          "маленькие друзья",
+          "little friends"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_huskar": {
+    "name": "хускар",
+    "abilities": {
+      "huskar_inner_fire": {
+        "name": "Inner Fire",
+        "phrases": [
+          "внутренний огонь",
+          "inner fire"
+        ]
+      },
+      "huskar_burning_spear": {
+        "name": "Burning Spear",
+        "phrases": [
+          "копьё",
+          "burning spear"
+        ]
+      },
+      "huskar_life_break": {
+        "name": "Life Break",
+        "phrases": [
+          "лайф брейк",
+          "прыжок",
+          "life break"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_night_stalker": {
+    "name": "баланар",
+    "abilities": {
+      "night_stalker_void": {
+        "name": "Void",
+        "phrases": [
+          "войд",
+          "void"
+        ]
+      },
+      "night_stalker_crippling_fear": {
+        "name": "Crippling Fear",
+        "phrases": [
+          "страх",
+          "сайленс",
+          "crippling fear"
+        ]
+      },
+      "night_stalker_darkness": {
+        "name": "Dark Ascension",
+        "phrases": [
+          "тьма",
+          "dark ascension"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_broodmother": {
+    "name": "бруда",
+    "abilities": {
+      "broodmother_insatiable_hunger": {
+        "name": "Insatiable Hunger",
+        "phrases": [
+          "голод",
+          "insatiable hunger"
+        ]
+      },
+      "broodmother_spin_web": {
+        "name": "Spin Web",
+        "phrases": [
+          "паутина",
+          "spin web"
+        ]
+      },
+      "broodmother_spawn_spiderlings": {
+        "name": "Spawn Spiderlings",
+        "phrases": [
+          "паучки",
+          "spawn spiderlings"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_bounty_hunter": {
+    "name": "баунти хантер",
+    "abilities": {
+      "bounty_hunter_shuriken_toss": {
+        "name": "Shuriken Toss",
+        "phrases": [
+          "сюрикен",
+          "shuriken toss"
+        ]
+      },
+      "bounty_hunter_wind_walk": {
+        "name": "Shadow Walk",
+        "phrases": [
+          "инвиз",
+          "shadow walk"
+        ]
+      },
+      "bounty_hunter_track": {
+        "name": "Track",
+        "phrases": [
+          "трек",
+          "метка",
+          "track",
+          "трак",
+          "трэки"
+        ]
+      },
+      "bounty_hunter_jinada": {
+        "name": "Jinada",
+        "phrases": [
+          "джинада",
+          "jinada"
+        ]
+      },
+      "bounty_hunter_wind_walk_ally": {
+        "name": "Friendly Shadow",
+        "phrases": [
+          "френдли шадоу",
+          "дружеская тень",
+          "friendly shadow"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_weaver": {
+    "name": "вивер",
+    "abilities": {
+      "weaver_the_swarm": {
+        "name": "The Swarm",
+        "phrases": [
+          "жуки",
+          "the swarm"
+        ]
+      },
+      "weaver_shukuchi": {
+        "name": "Shukuchi",
+        "phrases": [
+          "шукучи",
+          "shukuchi"
+        ]
+      },
+      "weaver_time_lapse": {
+        "name": "Time Lapse",
+        "phrases": [
+          "таймлапс",
+          "откат",
+          "time lapse"
+        ]
+      },
+      "weaver_geminate_attack": {
+        "name": "Geminate Attack",
+        "phrases": [
+          "джеминейт атак",
+          "двойная атака",
+          "geminate attack"
+        ]
+      },
+      "weaver_time_lapse_ally": {
+        "name": "Time Lapse (Ally)",
+        "phrases": [
+          "таймлапс союзнику",
+          "откат союзнику",
+          "time lapse (ally)"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_jakiro": {
+    "name": "джакиро",
+    "abilities": {
+      "jakiro_dual_breath": {
+        "name": "Dual Breath",
+        "phrases": [
+          "двойное дыхание",
+          "dual breath"
+        ]
+      },
+      "jakiro_ice_path": {
+        "name": "Ice Path",
+        "phrases": [
+          "ледяная дорожка",
+          "ice path",
+          "айс пат",
+          "айс пас",
+          "айспат",
+          "айспас"
+        ]
+      },
+      "jakiro_liquid_fire": {
+        "name": "Liquid Fire",
+        "phrases": [
+          "жидкий огонь",
+          "liquid fire"
+        ]
+      },
+      "jakiro_macropyre": {
+        "name": "Macropyre",
+        "phrases": [
+          "макропайр",
+          "macropyre"
+        ]
+      },
+      "jakiro_liquid_ice": {
+        "name": "Liquid Frost",
+        "phrases": [
+          "ликвид фрост",
+          "жидкий лед",
+          "liquid frost"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_batrider": {
+    "name": "бэтрайдер",
+    "abilities": {
+      "batrider_sticky_napalm": {
+        "name": "Sticky Napalm",
+        "phrases": [
+          "напалм",
+          "sticky napalm"
+        ]
+      },
+      "batrider_flamebreak": {
+        "name": "Flamebreak",
+        "phrases": [
+          "флеймбрейк",
+          "flamebreak"
+        ]
+      },
+      "batrider_firefly": {
+        "name": "Firefly",
+        "phrases": [
+          "файрфлай",
+          "firefly"
+        ]
+      },
+      "batrider_flaming_lasso": {
+        "name": "Flaming Lasso",
+        "phrases": [
+          "лассо",
+          "flaming lasso"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_chen": {
+    "name": "чен",
+    "abilities": {
+      "chen_penitence": {
+        "name": "Penitence",
+        "phrases": [
+          "пенитенс",
+          "penitence"
+        ]
+      },
+      "chen_holy_persuasion": {
+        "name": "Holy Persuasion",
+        "phrases": [
+          "приручи",
+          "holy persuasion"
+        ]
+      },
+      "chen_divine_favor": {
+        "name": "Divine Favor",
+        "phrases": [
+          "дивайн фейвор",
+          "divine favor"
+        ]
+      },
+      "chen_hand_of_god": {
+        "name": "Hand of God",
+        "phrases": [
+          "рука бога",
+          "hand of god"
+        ]
+      },
+      "chen_zealot": {
+        "name": "Zealot",
+        "phrases": [
+          "зелот",
+          "фанатик",
+          "zealot"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_spectre": {
+    "name": "спектра",
+    "abilities": {
+      "spectre_spectral_dagger": {
+        "name": "Spectral Dagger",
+        "phrases": [
+          "даггер",
+          "spectral dagger"
+        ]
+      },
+      "spectre_shadow_step": {
+        "name": "Shadow Step",
+        "phrases": [
+          "шадоу степ",
+          "shadow step"
+        ]
+      },
+      "spectre_reality": {
+        "name": "Reality",
+        "phrases": [
+          "реальность",
+          "reality"
+        ]
+      },
+      "spectre_haunt": {
+        "name": "Haunt",
+        "phrases": [
+          "хаунт",
+          "haunt"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_ancient_apparition": {
+    "name": "аппарат",
+    "abilities": {
+      "ancient_apparition_cold_feet": {
+        "name": "Cold Feet",
+        "phrases": [
+          "колд фит",
+          "cold feet"
+        ]
+      },
+      "ancient_apparition_ice_vortex": {
+        "name": "Ice Vortex",
+        "phrases": [
+          "ледяной вихрь",
+          "ice vortex"
+        ]
+      },
+      "ancient_apparition_chilling_touch": {
+        "name": "Chilling Touch",
+        "phrases": [
+          "ледяное касание",
+          "chilling touch"
+        ]
+      },
+      "ancient_apparition_ice_blast": {
+        "name": "Ice Blast",
+        "phrases": [
+          "айс бласт",
+          "ульт",
+          "ice blast"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_doom_bringer": {
+    "name": "дум",
+    "abilities": {
+      "doom_bringer_devour": {
+        "name": "Devour",
+        "phrases": [
+          "сожри",
+          "devour"
+        ]
+      },
+      "doom_bringer_scorched_earth": {
+        "name": "Scorched Earth",
+        "phrases": [
+          "выжженная земля",
+          "scorched earth"
+        ]
+      },
+      "doom_bringer_infernal_blade": {
+        "name": "Infernal Blade",
+        "phrases": [
+          "инфернальный клинок",
+          "infernal blade"
+        ]
+      },
+      "doom_bringer_doom": {
+        "name": "Doom",
+        "phrases": [
+          "дум",
+          "doom"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_ursa": {
+    "name": "урса",
+    "abilities": {
+      "ursa_earthshock": {
+        "name": "Earthshock",
+        "phrases": [
+          "землетрясение",
+          "earthshock"
+        ]
+      },
+      "ursa_overpower": {
+        "name": "Overpower",
+        "phrases": [
+          "оверпауэр",
+          "overpower"
+        ]
+      },
+      "ursa_enrage": {
+        "name": "Enrage",
+        "phrases": [
+          "ярость",
+          "энрейдж",
+          "enrage"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_spirit_breaker": {
+    "name": "бара",
+    "abilities": {
+      "spirit_breaker_charge_of_darkness": {
+        "name": "Charge of Darkness",
+        "phrases": [
+          "чардж",
+          "разгон",
+          "charge of darkness",
+          "разбег",
+          "чарджик"
+        ]
+      },
+      "spirit_breaker_bulldoze": {
+        "name": "Bulldoze",
+        "phrases": [
+          "буллдоз",
+          "bulldoze"
+        ]
+      },
+      "spirit_breaker_nether_strike": {
+        "name": "Nether Strike",
+        "phrases": [
+          "незер страйк",
+          "nether strike"
+        ]
+      },
+      "spirit_breaker_planar_pocket": {
+        "name": "Planar Pocket",
+        "phrases": [
+          "планар покет",
+          "пространственный карман",
+          "planar pocket"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_gyrocopter": {
+    "name": "гирокоптер",
+    "abilities": {
+      "gyrocopter_rocket_barrage": {
+        "name": "Rocket Barrage",
+        "phrases": [
+          "ракетный залп",
+          "rocket barrage"
+        ]
+      },
+      "gyrocopter_homing_missile": {
+        "name": "Homing Missile",
+        "phrases": [
+          "ракета",
+          "homing missile"
+        ]
+      },
+      "gyrocopter_flak_cannon": {
+        "name": "Flak Cannon",
+        "phrases": [
+          "флак кэннон",
+          "flak cannon"
+        ]
+      },
+      "gyrocopter_call_down": {
+        "name": "Call Down",
+        "phrases": [
+          "колл даун",
+          "call down"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_alchemist": {
+    "name": "алхимик",
+    "abilities": {
+      "alchemist_acid_spray": {
+        "name": "Acid Spray",
+        "phrases": [
+          "кислота",
+          "acid spray"
+        ]
+      },
+      "alchemist_unstable_concoction": {
+        "name": "Unstable Concoction",
+        "phrases": [
+          "колба",
+          "unstable concoction"
+        ]
+      },
+      "alchemist_chemical_rage": {
+        "name": "Chemical Rage",
+        "phrases": [
+          "химическая ярость",
+          "chemical rage"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_invoker": {
+    "name": "инвокер",
+    "abilities": {
+      "invoker_quas": {
+        "name": "Quas",
+        "phrases": [
+          "квас",
+          "quas"
+        ]
+      },
+      "invoker_wex": {
+        "name": "Wex",
+        "phrases": [
+          "векс",
+          "wex"
+        ]
+      },
+      "invoker_exort": {
+        "name": "Exort",
+        "phrases": [
+          "эксорт",
+          "exort"
+        ]
+      },
+      "invoker_invoke": {
+        "name": "Invoke",
+        "phrases": [
+          "инвок",
+          "invoke"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_silencer": {
+    "name": "сайленсер",
+    "abilities": {
+      "silencer_curse_of_the_silent": {
+        "name": "Arcane Curse",
+        "phrases": [
+          "проклятие",
+          "arcane curse"
+        ]
+      },
+      "silencer_global_silence": {
+        "name": "Global Silence",
+        "phrases": [
+          "глобал",
+          "глобальный сайленс",
+          "global silence"
+        ]
+      },
+      "silencer_glaives_of_wisdom": {
+        "name": "Glaives of Wisdom",
+        "phrases": [
+          "глейвы",
+          "глейвы мудрости",
+          "glaives of wisdom"
+        ]
+      },
+      "silencer_last_word": {
+        "name": "Last Word",
+        "phrases": [
+          "ласт ворд",
+          "последнее слово",
+          "last word"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_obsidian_destroyer": {
+    "name": "од",
+    "abilities": {
+      "obsidian_destroyer_arcane_orb": {
+        "name": "Arcane Orb",
+        "phrases": [
+          "орб",
+          "arcane orb"
+        ]
+      },
+      "obsidian_destroyer_astral_imprisonment": {
+        "name": "Astral Imprisonment",
+        "phrases": [
+          "астрал",
+          "astral imprisonment"
+        ]
+      },
+      "obsidian_destroyer_sanity_eclipse": {
+        "name": "Sanity's Eclipse",
+        "phrases": [
+          "затмение",
+          "sanity's eclipse"
+        ]
+      },
+      "obsidian_destroyer_objurgation": {
+        "name": "Objurgation",
+        "phrases": [
+          "обджургейшен",
+          "порицание",
+          "objurgation"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_lycan": {
+    "name": "ликан",
+    "abilities": {
+      "lycan_summon_wolves": {
+        "name": "Summon Wolves",
+        "phrases": [
+          "волки",
+          "summon wolves"
+        ]
+      },
+      "lycan_howl": {
+        "name": "Howl",
+        "phrases": [
+          "вой",
+          "howl"
+        ]
+      },
+      "lycan_shapeshift": {
+        "name": "Shapeshift",
+        "phrases": [
+          "оборотень",
+          "shapeshift"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_brewmaster": {
+    "name": "брюмастер",
+    "abilities": {
+      "brewmaster_thunder_clap": {
+        "name": "Thunder Clap",
+        "phrases": [
+          "клэп",
+          "thunder clap"
+        ]
+      },
+      "brewmaster_cinder_brew": {
+        "name": "Cinder Brew",
+        "phrases": [
+          "пиво",
+          "cinder brew"
+        ]
+      },
+      "brewmaster_primal_split": {
+        "name": "Primal Split",
+        "phrases": [
+          "сплит",
+          "primal split"
+        ]
+      },
+      "brewmaster_drunken_brawler": {
+        "name": "Drunken Brawler",
+        "phrases": [
+          "дранкен бравлер",
+          "пьяная стойка",
+          "drunken brawler"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_shadow_demon": {
+    "name": "шадоу демон",
+    "abilities": {
+      "shadow_demon_disruption": {
+        "name": "Disruption",
+        "phrases": [
+          "дизрапшн",
+          "disruption"
+        ]
+      },
+      "shadow_demon_shadow_poison": {
+        "name": "Shadow Poison",
+        "phrases": [
+          "яд",
+          "shadow poison"
+        ]
+      },
+      "shadow_demon_shadow_poison_release": {
+        "name": "Shadow Poison Release",
+        "phrases": [
+          "взорви яд",
+          "shadow poison release"
+        ]
+      },
+      "shadow_demon_demonic_purge": {
+        "name": "Demonic Purge",
+        "phrases": [
+          "пурж",
+          "demonic purge"
+        ]
+      },
+      "shadow_demon_disseminate": {
+        "name": "Disseminate",
+        "phrases": [
+          "диссеминейт",
+          "распространение",
+          "disseminate"
+        ]
+      },
+      "shadow_demon_demonic_cleanse": {
+        "name": "Demonic Cleanse",
+        "phrases": [
+          "демоник клинз",
+          "демоническое очищение",
+          "demonic cleanse"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_lone_druid": {
+    "name": "лон друид",
+    "abilities": {
+      "lone_druid_spirit_bear": {
+        "name": "Summon Spirit Bear",
+        "phrases": [
+          "медведь",
+          "summon spirit bear"
+        ]
+      },
+      "lone_druid_savage_roar": {
+        "name": "Savage Roar",
+        "phrases": [
+          "рёв",
+          "savage roar"
+        ]
+      },
+      "lone_druid_true_form": {
+        "name": "True Form",
+        "phrases": [
+          "истинная форма",
+          "true form"
+        ]
+      },
+      "lone_druid_entangle": {
+        "name": "Entangle",
+        "phrases": [
+          "энтангл",
+          "опутывание",
+          "entangle"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_chaos_knight": {
+    "name": "цк",
+    "abilities": {
+      "chaos_knight_chaos_bolt": {
+        "name": "Chaos Bolt",
+        "phrases": [
+          "хаос болт",
+          "стан",
+          "chaos bolt"
+        ]
+      },
+      "chaos_knight_reality_rift": {
+        "name": "Reality Rift",
+        "phrases": [
+          "рифтом",
+          "стяжка",
+          "reality rift"
+        ]
+      },
+      "chaos_knight_phantasm": {
+        "name": "Phantasm",
+        "phrases": [
+          "фантазм",
+          "phantasm"
+        ]
+      },
+      "chaos_knight_armageddon": {
+        "name": "Ahead, Armageddon",
+        "phrases": [
+          "вперед армагеддон",
+          "эхед армагеддон",
+          "ahead armageddon"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_meepo": {
+    "name": "мипо",
+    "abilities": {
+      "meepo_earthbind": {
+        "name": "Earthbind",
+        "phrases": [
+          "сетка",
+          "сеть",
+          "earthbind",
+          "сетку"
+        ]
+      },
+      "meepo_poof": {
+        "name": "Poof",
+        "phrases": [
+          "пуф",
+          "poof"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_treant": {
+    "name": "трент",
+    "abilities": {
+      "treant_natures_grasp": {
+        "name": "Nature's Grasp",
+        "phrases": [
+          "корни",
+          "nature's grasp"
+        ]
+      },
+      "treant_leech_seed": {
+        "name": "Leech Seed",
+        "phrases": [
+          "семя",
+          "leech seed"
+        ]
+      },
+      "treant_living_armor": {
+        "name": "Living Armor",
+        "phrases": [
+          "броня",
+          "living armor"
+        ]
+      },
+      "treant_overgrowth": {
+        "name": "Overgrowth",
+        "phrases": [
+          "овергроус",
+          "overgrowth"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_ogre_magi": {
+    "name": "огр",
+    "abilities": {
+      "ogre_magi_fireblast": {
+        "name": "Fireblast",
+        "phrases": [
+          "фаербласт",
+          "стан",
+          "fireblast"
+        ]
+      },
+      "ogre_magi_ignite": {
+        "name": "Ignite",
+        "phrases": [
+          "игнайт",
+          "поджог",
+          "ignite"
+        ]
+      },
+      "ogre_magi_bloodlust": {
+        "name": "Bloodlust",
+        "phrases": [
+          "бладласт",
+          "bloodlust"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_undying": {
+    "name": "андаинг",
+    "abilities": {
+      "undying_decay": {
+        "name": "Decay",
+        "phrases": [
+          "дикей",
+          "decay"
+        ]
+      },
+      "undying_soul_rip": {
+        "name": "Soul Rip",
+        "phrases": [
+          "соул рип",
+          "soul rip"
+        ]
+      },
+      "undying_tombstone": {
+        "name": "Tombstone",
+        "phrases": [
+          "томба",
+          "могила",
+          "tombstone",
+          "томбу"
+        ]
+      },
+      "undying_flesh_golem": {
+        "name": "Flesh Golem",
+        "phrases": [
+          "голем",
+          "flesh golem"
+        ]
+      },
+      "undying_bite": {
+        "name": "Zombie Bite",
+        "phrases": [
+          "зомби байт",
+          "укус зомби",
+          "zombie bite"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_rubick": {
+    "name": "рубик",
+    "abilities": {
+      "rubick_telekinesis": {
+        "name": "Telekinesis",
+        "phrases": [
+          "телекинез",
+          "подними",
+          "telekinesis",
+          "подъем",
+          "подъём"
+        ]
+      },
+      "rubick_fade_bolt": {
+        "name": "Fade Bolt",
+        "phrases": [
+          "фейд болт",
+          "fade bolt"
+        ]
+      },
+      "rubick_spell_steal": {
+        "name": "Spell Steal",
+        "phrases": [
+          "укради заклинание",
+          "спелл стил",
+          "spell steal",
+          "спелстил",
+          "спэл стил"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_disruptor": {
+    "name": "дизраптор",
+    "abilities": {
+      "disruptor_thunder_strike": {
+        "name": "Thunder Strike",
+        "phrases": [
+          "тандер страйк",
+          "thunder strike"
+        ]
+      },
+      "disruptor_glimpse": {
+        "name": "Glimpse",
+        "phrases": [
+          "глимпс",
+          "возврат",
+          "glimpse",
+          "глимс",
+          "глимпсик"
+        ]
+      },
+      "disruptor_kinetic_field": {
+        "name": "Kinetic Field",
+        "phrases": [
+          "поле",
+          "кинетическое поле",
+          "kinetic field",
+          "кинетик филд",
+          "кинетикфилд",
+          "клетка"
+        ]
+      },
+      "disruptor_static_storm": {
+        "name": "Static Storm",
+        "phrases": [
+          "статик шторм",
+          "static storm",
+          "статиксторм"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_nyx_assassin": {
+    "name": "никс",
+    "abilities": {
+      "nyx_assassin_impale": {
+        "name": "Impale",
+        "phrases": [
+          "импейл",
+          "стан",
+          "impale"
+        ]
+      },
+      "nyx_assassin_jolt": {
+        "name": "Mind Flare",
+        "phrases": [
+          "майнд флейр",
+          "mind flare"
+        ]
+      },
+      "nyx_assassin_spiked_carapace": {
+        "name": "Spiked Carapace",
+        "phrases": [
+          "карапас",
+          "spiked carapace"
+        ]
+      },
+      "nyx_assassin_vendetta": {
+        "name": "Vendetta",
+        "phrases": [
+          "вендетта",
+          "vendetta"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_naga_siren": {
+    "name": "нага",
+    "abilities": {
+      "naga_siren_mirror_image": {
+        "name": "Mirror Image",
+        "phrases": [
+          "иллюзии",
+          "mirror image"
+        ]
+      },
+      "naga_siren_ensnare": {
+        "name": "Ensnare",
+        "phrases": [
+          "сеть",
+          "ensnare",
+          "сетку"
+        ]
+      },
+      "naga_siren_song_of_the_siren": {
+        "name": "Song of the Siren",
+        "phrases": [
+          "песня",
+          "сон",
+          "song of the siren"
+        ]
+      },
+      "naga_siren_reel_in": {
+        "name": "Reel In",
+        "phrases": [
+          "рил ин",
+          "подтяни сеть",
+          "reel in"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_keeper_of_the_light": {
+    "name": "котл",
+    "abilities": {
+      "keeper_of_the_light_illuminate": {
+        "name": "Illuminate",
+        "phrases": [
+          "иллюминейт",
+          "волна",
+          "illuminate"
+        ]
+      },
+      "keeper_of_the_light_blinding_light": {
+        "name": "Blinding Light",
+        "phrases": [
+          "слепящий свет",
+          "blinding light"
+        ]
+      },
+      "keeper_of_the_light_chakra_magic": {
+        "name": "Chakra Magic",
+        "phrases": [
+          "чакра",
+          "chakra magic"
+        ]
+      },
+      "keeper_of_the_light_spirit_form": {
+        "name": "Spirit Form",
+        "phrases": [
+          "форма духа",
+          "spirit form"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_wisp": {
+    "name": "висп",
+    "abilities": {
+      "wisp_tether": {
+        "name": "Tether",
+        "phrases": [
+          "тезер",
+          "связь",
+          "tether",
+          "привязка"
+        ]
+      },
+      "wisp_spirits": {
+        "name": "Spirits",
+        "phrases": [
+          "духи",
+          "spirits"
+        ]
+      },
+      "wisp_overcharge": {
+        "name": "Overcharge",
+        "phrases": [
+          "оверчардж",
+          "overcharge"
+        ]
+      },
+      "wisp_relocate": {
+        "name": "Relocate",
+        "phrases": [
+          "релокейт",
+          "relocate",
+          "релок"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_visage": {
+    "name": "визаж",
+    "abilities": {
+      "visage_grave_chill": {
+        "name": "Grave Chill",
+        "phrases": [
+          "грейв чилл",
+          "grave chill"
+        ]
+      },
+      "visage_soul_assumption": {
+        "name": "Soul Assumption",
+        "phrases": [
+          "соул ассампшн",
+          "soul assumption"
+        ]
+      },
+      "visage_summon_familiars": {
+        "name": "Summon Familiars",
+        "phrases": [
+          "фамильяры",
+          "птички",
+          "summon familiars"
+        ]
+      },
+      "visage_stone_form_self_cast": {
+        "name": "Stone Form",
+        "phrases": [
+          "каменная форма героя",
+          "стоун форм себе"
+        ]
+      },
+      "visage_silent_as_the_grave": {
+        "name": "Silent as the Grave",
+        "phrases": [
+          "сайлент эз зе грейв",
+          "тише могилы",
+          "silent as the grave"
+        ]
+      },
+      "visage_summon_familiars_stone_form": {
+        "name": "Stone Form",
+        "phrases": [
+          "каменная форма гаргулий",
+          "стоун форм фамильяров"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_slark": {
+    "name": "сларк",
+    "abilities": {
+      "slark_dark_pact": {
+        "name": "Dark Pact",
+        "phrases": [
+          "пакт",
+          "dark pact"
+        ]
+      },
+      "slark_pounce": {
+        "name": "Pounce",
+        "phrases": [
+          "паунс",
+          "прыжок",
+          "pounce",
+          "паунц"
+        ]
+      },
+      "slark_shadow_dance": {
+        "name": "Shadow Dance",
+        "phrases": [
+          "шадоу дэнс",
+          "shadow dance"
+        ]
+      },
+      "slark_saltwater_shiv": {
+        "name": "Saltwater Shiv",
+        "phrases": [
+          "солт вотер шив",
+          "соленый нож",
+          "saltwater shiv"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_medusa": {
+    "name": "медуза",
+    "abilities": {
+      "medusa_split_shot": {
+        "name": "Split Shot",
+        "phrases": [
+          "сплит шот",
+          "split shot"
+        ]
+      },
+      "medusa_mystic_snake": {
+        "name": "Mystic Snake",
+        "phrases": [
+          "змейка",
+          "mystic snake"
+        ]
+      },
+      "medusa_gorgon_grasp": {
+        "name": "Gorgon's Grasp",
+        "phrases": [
+          "хватка горгоны",
+          "gorgon's grasp"
+        ]
+      },
+      "medusa_stone_gaze": {
+        "name": "Stone Gaze",
+        "phrases": [
+          "каменный взгляд",
+          "stone gaze"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_troll_warlord": {
+    "name": "тролль",
+    "abilities": {
+      "troll_warlord_switch_stance": {
+        "name": "Battle Stance",
+        "phrases": [
+          "стойка",
+          "battle stance"
+        ]
+      },
+      "troll_warlord_whirling_axes_ranged": {
+        "name": "Whirling Axes (Ranged)",
+        "phrases": [
+          "дальние топоры",
+          "whirling axes (ranged)"
+        ]
+      },
+      "troll_warlord_whirling_axes_melee": {
+        "name": "Whirling Axes (Melee)",
+        "phrases": [
+          "ближние топоры",
+          "whirling axes (melee)"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_centaur": {
+    "name": "кентавр",
+    "abilities": {
+      "centaur_hoof_stomp": {
+        "name": "Hoof Stomp",
+        "phrases": [
+          "стомп",
+          "hoof stomp"
+        ]
+      },
+      "centaur_double_edge": {
+        "name": "Double Edge",
+        "phrases": [
+          "дабл эдж",
+          "double edge"
+        ]
+      },
+      "centaur_stampede": {
+        "name": "Stampede",
+        "phrases": [
+          "стампид",
+          "stampede"
+        ]
+      },
+      "centaur_work_horse": {
+        "name": "Work Horse",
+        "phrases": [
+          "ворк хорс",
+          "рабочая лошадь",
+          "work horse"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_magnataur": {
+    "name": "магнус",
+    "abilities": {
+      "magnataur_shockwave": {
+        "name": "Shockwave",
+        "phrases": [
+          "шоквейв",
+          "shockwave"
+        ]
+      },
+      "magnataur_empower": {
+        "name": "Empower",
+        "phrases": [
+          "эмпауэр",
+          "empower"
+        ]
+      },
+      "magnataur_skewer": {
+        "name": "Skewer",
+        "phrases": [
+          "скьюер",
+          "рога",
+          "skewer",
+          "скюер",
+          "скьюэр",
+          "скьювер",
+          "шампур"
+        ]
+      },
+      "magnataur_reverse_polarity": {
+        "name": "Reverse Polarity",
+        "phrases": [
+          "рп",
+          "реверс поларити",
+          "reverse polarity",
+          "эр пэ",
+          "рпшка"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_shredder": {
+    "name": "тимбер",
+    "abilities": {
+      "shredder_whirling_death": {
+        "name": "Whirling Death",
+        "phrases": [
+          "вихрь",
+          "whirling death"
+        ]
+      },
+      "shredder_timber_chain": {
+        "name": "Timber Chain",
+        "phrases": [
+          "цепь",
+          "timber chain"
+        ]
+      },
+      "shredder_chakram": {
+        "name": "Chakram",
+        "phrases": [
+          "чакрам",
+          "chakram"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_bristleback": {
+    "name": "бристлбек",
+    "abilities": {
+      "bristleback_viscous_nasal_goo": {
+        "name": "Viscous Nasal Goo",
+        "phrases": [
+          "сопля",
+          "viscous nasal goo",
+          "сопли"
+        ]
+      },
+      "bristleback_quill_spray": {
+        "name": "Quill Spray",
+        "phrases": [
+          "иглы",
+          "quill spray",
+          "иголки"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_tusk": {
+    "name": "таск",
+    "abilities": {
+      "tusk_ice_shards": {
+        "name": "Ice Shards",
+        "phrases": [
+          "шарды",
+          "ice shards"
+        ]
+      },
+      "tusk_snowball": {
+        "name": "Snowball",
+        "phrases": [
+          "снежок",
+          "сноубол",
+          "snowball",
+          "снежный шар"
+        ]
+      },
+      "tusk_tag_team": {
+        "name": "Tag Team",
+        "phrases": [
+          "тег тим",
+          "tag team"
+        ]
+      },
+      "tusk_walrus_punch": {
+        "name": "Walrus PUNCH!",
+        "phrases": [
+          "панч",
+          "walrus punch"
+        ]
+      },
+      "tusk_drinking_buddies": {
+        "name": "Drinking Buddies",
+        "phrases": [
+          "дринкинг баддис",
+          "собутыльники",
+          "drinking buddies"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_skywrath_mage": {
+    "name": "скаймаг",
+    "abilities": {
+      "skywrath_mage_arcane_bolt": {
+        "name": "Arcane Bolt",
+        "phrases": [
+          "аркан болт",
+          "arcane bolt",
+          "аркейн болт",
+          "арканболт"
+        ]
+      },
+      "skywrath_mage_concussive_shot": {
+        "name": "Concussive Shot",
+        "phrases": [
+          "замедление",
+          "concussive shot"
+        ]
+      },
+      "skywrath_mage_ancient_seal": {
+        "name": "Ancient Seal",
+        "phrases": [
+          "сало",
+          "сайленс",
+          "ancient seal",
+          "печать"
+        ]
+      },
+      "skywrath_mage_mystic_flare": {
+        "name": "Mystic Flare",
+        "phrases": [
+          "мистик флейр",
+          "mystic flare",
+          "флейр",
+          "мистик флэр"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_abaddon": {
+    "name": "абаддон",
+    "abilities": {
+      "abaddon_death_coil": {
+        "name": "Mist Coil",
+        "phrases": [
+          "койл",
+          "mist coil"
+        ]
+      },
+      "abaddon_aphotic_shield": {
+        "name": "Aphotic Shield",
+        "phrases": [
+          "щит",
+          "aphotic shield"
+        ]
+      },
+      "abaddon_borrowed_time": {
+        "name": "Borrowed Time",
+        "phrases": [
+          "борроуд тайм",
+          "borrowed time"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_elder_titan": {
+    "name": "элдер титан",
+    "abilities": {
+      "elder_titan_echo_stomp": {
+        "name": "Echo Stomp",
+        "phrases": [
+          "стомп",
+          "echo stomp"
+        ]
+      },
+      "elder_titan_ancestral_spirit": {
+        "name": "Astral Spirit",
+        "phrases": [
+          "дух",
+          "astral spirit"
+        ]
+      },
+      "elder_titan_earth_splitter": {
+        "name": "Earth Splitter",
+        "phrases": [
+          "раскол земли",
+          "earth splitter"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_legion_commander": {
+    "name": "легионка",
+    "abilities": {
+      "legion_commander_overwhelming_odds": {
+        "name": "Overwhelming Odds",
+        "phrases": [
+          "оддсы",
+          "overwhelming odds"
+        ]
+      },
+      "legion_commander_press_the_attack": {
+        "name": "Press The Attack",
+        "phrases": [
+          "пресс зе атак",
+          "диспел",
+          "press the attack"
+        ]
+      },
+      "legion_commander_duel": {
+        "name": "Duel",
+        "phrases": [
+          "дуэль",
+          "duel"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_techies": {
+    "name": "течис",
+    "abilities": {
+      "techies_sticky_bomb": {
+        "name": "Sticky Bomb",
+        "phrases": [
+          "липкая бомба",
+          "sticky bomb"
+        ]
+      },
+      "techies_reactive_tazer": {
+        "name": "Reactive Tazer",
+        "phrases": [
+          "тазер",
+          "reactive tazer"
+        ]
+      },
+      "techies_suicide": {
+        "name": "Blast Off!",
+        "phrases": [
+          "бласт офф",
+          "blast off"
+        ]
+      },
+      "techies_land_mines": {
+        "name": "Proximity Mines",
+        "phrases": [
+          "мины",
+          "proximity mines",
+          "минка",
+          "минку"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_ember_spirit": {
+    "name": "эмбер",
+    "abilities": {
+      "ember_spirit_searing_chains": {
+        "name": "Searing Chains",
+        "phrases": [
+          "цепи",
+          "searing chains"
+        ]
+      },
+      "ember_spirit_sleight_of_fist": {
+        "name": "Sleight of Fist",
+        "phrases": [
+          "фисты",
+          "sleight of fist"
+        ]
+      },
+      "ember_spirit_flame_guard": {
+        "name": "Flame Guard",
+        "phrases": [
+          "щит",
+          "flame guard"
+        ]
+      },
+      "ember_spirit_fire_remnant": {
+        "name": "Fire Remnant",
+        "phrases": [
+          "ремнант",
+          "fire remnant"
+        ]
+      },
+      "ember_spirit_activate_fire_remnant": {
+        "name": "Activate Fire Remnant",
+        "phrases": [
+          "активируй ремнант",
+          "activate fire remnant"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_earth_spirit": {
+    "name": "земеля",
+    "abilities": {
+      "earth_spirit_boulder_smash": {
+        "name": "Boulder Smash",
+        "phrases": [
+          "кик",
+          "boulder smash"
+        ]
+      },
+      "earth_spirit_rolling_boulder": {
+        "name": "Rolling Boulder",
+        "phrases": [
+          "ролл",
+          "rolling boulder"
+        ]
+      },
+      "earth_spirit_geomagnetic_grip": {
+        "name": "Geomagnetic Grip",
+        "phrases": [
+          "грип",
+          "geomagnetic grip"
+        ]
+      },
+      "earth_spirit_stone_caller": {
+        "name": "Stone Remnant",
+        "phrases": [
+          "камень",
+          "stone remnant"
+        ]
+      },
+      "earth_spirit_magnetize": {
+        "name": "Magnetize",
+        "phrases": [
+          "магнетайз",
+          "magnetize"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_abyssal_underlord": {
+    "name": "андерлорд",
+    "abilities": {
+      "abyssal_underlord_firestorm": {
+        "name": "Firestorm",
+        "phrases": [
+          "фаершторм",
+          "firestorm"
+        ]
+      },
+      "abyssal_underlord_pit_of_malice": {
+        "name": "Pit of Malice",
+        "phrases": [
+          "яма",
+          "pit of malice"
+        ]
+      },
+      "abyssal_underlord_dark_portal": {
+        "name": "Fiend's Gate",
+        "phrases": [
+          "портал",
+          "fiend's gate"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_terrorblade": {
+    "name": "террорблейд",
+    "abilities": {
+      "terrorblade_reflection": {
+        "name": "Reflection",
+        "phrases": [
+          "рефлекшн",
+          "reflection"
+        ]
+      },
+      "terrorblade_conjure_image": {
+        "name": "Conjure Image",
+        "phrases": [
+          "иллюзия",
+          "conjure image"
+        ]
+      },
+      "terrorblade_metamorphosis": {
+        "name": "Metamorphosis",
+        "phrases": [
+          "мета",
+          "metamorphosis"
+        ]
+      },
+      "terrorblade_sunder": {
+        "name": "Sunder",
+        "phrases": [
+          "сандер",
+          "sunder",
+          "обмен хп"
+        ]
+      },
+      "terrorblade_terror_wave": {
+        "name": "Terror Wave",
+        "phrases": [
+          "террор вейв",
+          "волна ужаса",
+          "terror wave"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_phoenix": {
+    "name": "феникс",
+    "abilities": {
+      "phoenix_icarus_dive": {
+        "name": "Icarus Dive",
+        "phrases": [
+          "дайв",
+          "icarus dive"
+        ]
+      },
+      "phoenix_fire_spirits": {
+        "name": "Fire Spirits",
+        "phrases": [
+          "духи огня",
+          "fire spirits"
+        ]
+      },
+      "phoenix_sun_ray": {
+        "name": "Sun Ray",
+        "phrases": [
+          "луч",
+          "sun ray"
+        ]
+      },
+      "phoenix_supernova": {
+        "name": "Supernova",
+        "phrases": [
+          "яйцо",
+          "supernova",
+          "яичко"
+        ]
+      },
+      "phoenix_sun_ray_toggle_move": {
+        "name": "Toggle Movement",
+        "phrases": [
+          "движение луча",
+          "тогл мувмент",
+          "toggle movement"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_oracle": {
+    "name": "оракл",
+    "abilities": {
+      "oracle_fortunes_end": {
+        "name": "Fortune's End",
+        "phrases": [
+          "форчунс энд",
+          "fortune's end"
+        ]
+      },
+      "oracle_fates_edict": {
+        "name": "Fate's Edict",
+        "phrases": [
+          "эдикт",
+          "fate's edict"
+        ]
+      },
+      "oracle_purifying_flames": {
+        "name": "Purifying Flames",
+        "phrases": [
+          "пламя",
+          "purifying flames"
+        ]
+      },
+      "oracle_false_promise": {
+        "name": "False Promise",
+        "phrases": [
+          "ложное обещание",
+          "false promise"
+        ]
+      },
+      "oracle_rain_of_destiny": {
+        "name": "Rain of Destiny",
+        "phrases": [
+          "рейн оф дестини",
+          "дождь судьбы",
+          "rain of destiny"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_winter_wyvern": {
+    "name": "виверна",
+    "abilities": {
+      "winter_wyvern_arctic_burn": {
+        "name": "Arctic Burn",
+        "phrases": [
+          "арктик бёрн",
+          "arctic burn"
+        ]
+      },
+      "winter_wyvern_splinter_blast": {
+        "name": "Splinter Blast",
+        "phrases": [
+          "сплинтер бласт",
+          "splinter blast"
+        ]
+      },
+      "winter_wyvern_cold_embrace": {
+        "name": "Cold Embrace",
+        "phrases": [
+          "холодные объятия",
+          "хилка",
+          "cold embrace"
+        ]
+      },
+      "winter_wyvern_winters_curse": {
+        "name": "Winter's Curse",
+        "phrases": [
+          "проклятие",
+          "winter's curse",
+          "курса",
+          "проклятье"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_arc_warden": {
+    "name": "арк варден",
+    "abilities": {
+      "arc_warden_flux": {
+        "name": "Flux",
+        "phrases": [
+          "флакс",
+          "flux"
+        ]
+      },
+      "arc_warden_magnetic_field": {
+        "name": "Magnetic Field",
+        "phrases": [
+          "поле",
+          "magnetic field"
+        ]
+      },
+      "arc_warden_spark_wraith": {
+        "name": "Spark Wraith",
+        "phrases": [
+          "спарк",
+          "spark wraith"
+        ]
+      },
+      "arc_warden_tempest_double": {
+        "name": "Tempest Double",
+        "phrases": [
+          "копия",
+          "дабл",
+          "tempest double"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_monkey_king": {
+    "name": "манки кинг",
+    "abilities": {
+      "monkey_king_boundless_strike": {
+        "name": "Boundless Strike",
+        "phrases": [
+          "палка",
+          "стан",
+          "boundless strike"
+        ]
+      },
+      "monkey_king_tree_dance": {
+        "name": "Tree Dance",
+        "phrases": [
+          "прыжок на дерево",
+          "tree dance"
+        ]
+      },
+      "monkey_king_primal_spring": {
+        "name": "Primal Spring",
+        "phrases": [
+          "спрыгни",
+          "primal spring"
+        ]
+      },
+      "monkey_king_mischief": {
+        "name": "Mischief",
+        "phrases": [
+          "маскировка",
+          "mischief"
+        ]
+      },
+      "monkey_king_wukongs_command": {
+        "name": "Wukong's Command",
+        "phrases": [
+          "арена",
+          "wukong's command"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_dark_willow": {
+    "name": "дарк виллоу",
+    "abilities": {
+      "dark_willow_bramble_maze": {
+        "name": "Bramble Maze",
+        "phrases": [
+          "корни",
+          "bramble maze"
+        ]
+      },
+      "dark_willow_shadow_realm": {
+        "name": "Shadow Realm",
+        "phrases": [
+          "шадоу реалм",
+          "shadow realm"
+        ]
+      },
+      "dark_willow_cursed_crown": {
+        "name": "Cursed Crown",
+        "phrases": [
+          "корона",
+          "cursed crown"
+        ]
+      },
+      "dark_willow_bedlam": {
+        "name": "Bedlam",
+        "phrases": [
+          "бедлам",
+          "bedlam"
+        ]
+      },
+      "dark_willow_terrorize": {
+        "name": "Terrorize",
+        "phrases": [
+          "страх",
+          "terrorize"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_pangolier": {
+    "name": "пангольер",
+    "abilities": {
+      "pangolier_swashbuckle": {
+        "name": "Swashbuckle",
+        "phrases": [
+          "свошбакл",
+          "swashbuckle"
+        ]
+      },
+      "pangolier_shield_crash": {
+        "name": "Shield Crash",
+        "phrases": [
+          "краш",
+          "shield crash"
+        ]
+      },
+      "pangolier_gyroshell": {
+        "name": "Rolling Thunder",
+        "phrases": [
+          "ролл",
+          "шар",
+          "rolling thunder",
+          "каток"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_grimstroke": {
+    "name": "гримстроук",
+    "abilities": {
+      "grimstroke_dark_artistry": {
+        "name": "Stroke of Fate",
+        "phrases": [
+          "штрих",
+          "stroke of fate"
+        ]
+      },
+      "grimstroke_ink_creature": {
+        "name": "Phantom's Embrace",
+        "phrases": [
+          "призрак",
+          "phantom's embrace"
+        ]
+      },
+      "grimstroke_spirit_walk": {
+        "name": "Ink Swell",
+        "phrases": [
+          "инк свелл",
+          "ink swell"
+        ]
+      },
+      "grimstroke_soul_chain": {
+        "name": "Soulbind",
+        "phrases": [
+          "соулбайнд",
+          "soulbind"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_hoodwink": {
+    "name": "худвинк",
+    "abilities": {
+      "hoodwink_acorn_shot": {
+        "name": "Acorn Shot",
+        "phrases": [
+          "жёлудь",
+          "acorn shot"
+        ]
+      },
+      "hoodwink_bushwhack": {
+        "name": "Bushwhack",
+        "phrases": [
+          "сетка",
+          "bushwhack"
+        ]
+      },
+      "hoodwink_scurry": {
+        "name": "Scurry",
+        "phrases": [
+          "скарри",
+          "scurry"
+        ]
+      },
+      "hoodwink_sharpshooter": {
+        "name": "Sharpshooter",
+        "phrases": [
+          "снайперский выстрел",
+          "sharpshooter",
+          "шарпшутер",
+          "шарп шутер"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_void_spirit": {
+    "name": "войд спирит",
+    "abilities": {
+      "void_spirit_aether_remnant": {
+        "name": "Aether Remnant",
+        "phrases": [
+          "ремнант",
+          "aether remnant"
+        ]
+      },
+      "void_spirit_dissimilate": {
+        "name": "Dissimilate",
+        "phrases": [
+          "диссимиляция",
+          "dissimilate"
+        ]
+      },
+      "void_spirit_resonant_pulse": {
+        "name": "Resonant Pulse",
+        "phrases": [
+          "резонанс",
+          "resonant pulse"
+        ]
+      },
+      "void_spirit_astral_step": {
+        "name": "Astral Step",
+        "phrases": [
+          "астральный шаг",
+          "astral step"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_snapfire": {
+    "name": "снэпфаер",
+    "abilities": {
+      "snapfire_scatterblast": {
+        "name": "Scatterblast",
+        "phrases": [
+          "скаттербласт",
+          "scatterblast",
+          "скатербласт",
+          "скэттер бласт"
+        ]
+      },
+      "snapfire_firesnap_cookie": {
+        "name": "Firesnap Cookie",
+        "phrases": [
+          "печенька",
+          "firesnap cookie",
+          "печеньку"
+        ]
+      },
+      "snapfire_lil_shredder": {
+        "name": "Lil' Shredder",
+        "phrases": [
+          "шреддер",
+          "lil' shredder"
+        ]
+      },
+      "snapfire_mortimer_kisses": {
+        "name": "Mortimer Kisses",
+        "phrases": [
+          "плевки",
+          "mortimer kisses"
+        ]
+      },
+      "snapfire_spit_creep": {
+        "name": "Spit Out",
+        "phrases": [
+          "спит аут",
+          "выплюнь",
+          "spit out"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_mars": {
+    "name": "марс",
+    "abilities": {
+      "mars_spear": {
+        "name": "Spear of Mars",
+        "phrases": [
+          "копьё",
+          "spear of mars",
+          "копье"
+        ]
+      },
+      "mars_gods_rebuke": {
+        "name": "God's Rebuke",
+        "phrases": [
+          "щит",
+          "god's rebuke"
+        ]
+      },
+      "mars_arena_of_blood": {
+        "name": "Arena Of Blood",
+        "phrases": [
+          "арена",
+          "arena of blood",
+          "арену"
+        ]
+      },
+      "mars_bulwark": {
+        "name": "Bulwark",
+        "phrases": [
+          "булварк",
+          "бастион",
+          "bulwark"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_ringmaster": {
+    "name": "рингмастер",
+    "abilities": {
+      "ringmaster_tame_the_beasts": {
+        "name": "Tame the Beasts",
+        "phrases": [
+          "кнут",
+          "tame the beasts"
+        ]
+      },
+      "ringmaster_the_box": {
+        "name": "Escape Act",
+        "phrases": [
+          "коробка",
+          "escape act"
+        ]
+      },
+      "ringmaster_impalement": {
+        "name": "Impalement Arts",
+        "phrases": [
+          "нож",
+          "impalement arts"
+        ]
+      },
+      "ringmaster_wheel": {
+        "name": "Wheel of Wonder",
+        "phrases": [
+          "колесо",
+          "wheel of wonder"
+        ]
+      },
+      "ringmaster_spotlight": {
+        "name": "Spotlight",
+        "phrases": [
+          "спотлайт",
+          "прожектор",
+          "spotlight"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_dawnbreaker": {
+    "name": "донбрейкер",
+    "abilities": {
+      "dawnbreaker_fire_wreath": {
+        "name": "Starbreaker",
+        "phrases": [
+          "старбрейкер",
+          "starbreaker"
+        ]
+      },
+      "dawnbreaker_celestial_hammer": {
+        "name": "Celestial Hammer",
+        "phrases": [
+          "молот",
+          "celestial hammer"
+        ]
+      },
+      "dawnbreaker_solar_guardian": {
+        "name": "Solar Guardian",
+        "phrases": [
+          "солар гардиан",
+          "solar guardian"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_marci": {
+    "name": "марси",
+    "abilities": {
+      "marci_grapple": {
+        "name": "Dispose",
+        "phrases": [
+          "бросок",
+          "dispose"
+        ]
+      },
+      "marci_companion_run": {
+        "name": "Rebound",
+        "phrases": [
+          "отскок",
+          "rebound"
+        ]
+      },
+      "marci_bodyguard": {
+        "name": "Bodyguard",
+        "phrases": [
+          "бодигард",
+          "bodyguard"
+        ]
+      },
+      "marci_unleash": {
+        "name": "Unleash",
+        "phrases": [
+          "анлиш",
+          "unleash"
+        ]
+      },
+      "marci_special_delivery": {
+        "name": "Special Delivery",
+        "phrases": [
+          "спешл деливери",
+          "особая доставка",
+          "special delivery"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_primal_beast": {
+    "name": "праймал бист",
+    "abilities": {
+      "primal_beast_onslaught": {
+        "name": "Onslaught",
+        "phrases": [
+          "разбег",
+          "onslaught"
+        ]
+      },
+      "primal_beast_trample": {
+        "name": "Trample",
+        "phrases": [
+          "топот",
+          "trample"
+        ]
+      },
+      "primal_beast_uproar": {
+        "name": "Uproar",
+        "phrases": [
+          "рёв",
+          "uproar"
+        ]
+      },
+      "primal_beast_pulverize": {
+        "name": "Pulverize",
+        "phrases": [
+          "пульверайз",
+          "pulverize",
+          "тряска"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_muerta": {
+    "name": "муэрта",
+    "abilities": {
+      "muerta_dead_shot": {
+        "name": "Dead Shot",
+        "phrases": [
+          "дед шот",
+          "dead shot"
+        ]
+      },
+      "muerta_the_calling": {
+        "name": "The Calling",
+        "phrases": [
+          "коллинг",
+          "the calling"
+        ]
+      },
+      "muerta_pierce_the_veil": {
+        "name": "Pierce the Veil",
+        "phrases": [
+          "пронзи завесу",
+          "pierce the veil"
+        ]
+      },
+      "muerta_gunslinger": {
+        "name": "Gunslinger",
+        "phrases": [
+          "ганслингер",
+          "стрелок",
+          "gunslinger"
+        ]
+      },
+      "muerta_spectral_slug": {
+        "name": "Spectral Slug",
+        "phrases": [
+          "спектрал слаг",
+          "спектральная пуля",
+          "spectral slug"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_kez": {
+    "name": "кез",
+    "abilities": {
+      "kez_echo_slash": {
+        "name": "Echo Slash",
+        "phrases": [
+          "эхо слэш",
+          "echo slash"
+        ]
+      },
+      "kez_grappling_claw": {
+        "name": "Grappling Claw",
+        "phrases": [
+          "коготь",
+          "grappling claw"
+        ]
+      },
+      "kez_switch_weapons": {
+        "name": "Switch Discipline",
+        "phrases": [
+          "смени оружие",
+          "switch discipline"
+        ]
+      },
+      "kez_raptor_dance": {
+        "name": "Raptor Dance",
+        "phrases": [
+          "танец раптора",
+          "raptor dance"
+        ]
+      },
+      "kez_kazurai_katana": {
+        "name": "Kazurai Katana",
+        "phrases": [
+          "казурай катана",
+          "катана казурай",
+          "kazurai katana"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_bex": {
+    "name": "бекс",
+    "abilities": {
+      "bex_eldritch_grasp": {
+        "name": "Eldritch Grasp",
+        "phrases": [
+          "элдрич грасп",
+          "eldritch grasp"
+        ]
+      },
+      "bex_shriek": {
+        "name": "Shriek of Shuggoth",
+        "phrases": [
+          "вопль",
+          "shriek of shuggoth"
+        ]
+      },
+      "bex_howling_mass": {
+        "name": "The Howling Mass",
+        "phrases": [
+          "хаулинг масс",
+          "the howling mass"
+        ]
+      },
+      "bex_cosmic_horrors": {
+        "name": "Cosmic Horrors",
+        "phrases": [
+          "космик хоррорс",
+          "космические ужасы",
+          "cosmic horrors"
+        ]
+      }
+    }
+  },
+  "npc_dota_hero_largo": {
+    "name": "ларго",
+    "abilities": {
+      "largo_catchy_lick": {
+        "name": "Catchy Lick",
+        "phrases": [
+          "язык",
+          "catchy lick"
+        ]
+      },
+      "largo_frogstomp": {
+        "name": "Frogstomp",
+        "phrases": [
+          "лягушачий топот",
+          "frogstomp"
+        ]
+      },
+      "largo_croak_of_genius": {
+        "name": "Croak of Genius",
+        "phrases": [
+          "кваканье",
+          "croak of genius"
+        ]
+      },
+      "largo_amphibian_rhapsody": {
+        "name": "Amphibian Rhapsody",
+        "phrases": [
+          "рапсодия",
+          "amphibian rhapsody"
+        ]
+      }
+    }
+  }
+}
