@@ -32,5 +32,5 @@
     return { push, reset };
   }
   if (typeof module !== 'undefined') module.exports = { createScreamDetector };
-  else root.createScreamDetector = createScreamDetector;
+  else Object.assign(root, { createScreamDetector });
 })(globalThis);

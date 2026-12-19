@@ -36,3 +36,12 @@ test('candidate detector requires sustained signal and quiet before repeat',()=>
   assert.equal(detector.push(loud,rate),false);
   assert.equal(detector.push(loud,rate),true);
 });
+test('silence, DC and short transient cannot trigger scream preview',()=>{
+  const detector=createScreamDetector(), rate=16000;
+  for(let i=0;i<5;i++){
+    assert.equal(detector.push(new Float32Array(1600),rate),false);
+    assert.equal(detector.push(new Float32Array(1600).fill(0.9),rate),false);
+  }
+  const impulse=new Float32Array(1600);impulse[50]=1;
+  assert.equal(detector.push(impulse,rate),false);
+});

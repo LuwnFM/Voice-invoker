@@ -196,7 +196,7 @@
 
   let model;
   let legacyGrammar = [], currentProfile = null;
-  const screamDetector = globalThis.createScreamDetector();
+  const screamDetector = createScreamDetector();
   function sendHeroPreview(phrase, scream=false, finalFlush=false){
     if(testMode||currentProfile?.mode!=='preview'||(!wantListening&&!finalFlush))return;
     fetch('/hero-preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hero:currentProfile.hero,revision:currentProfile.revision,phrase,scream})}).then(checkedResponse).catch(e=>logOverlayProblem('hero-preview',e));
