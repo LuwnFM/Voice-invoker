@@ -1,1 +1,0 @@
-{"ok":false,"step":"zero","extra":{"id":"pickDota","width":0,"height":0}}
