@@ -16,22 +16,39 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm ci --ignore-scripts
-      - run: node scripts/ensure-runtime.js
-      - run: node scripts/fetch-model.js model
-      - name: Run lifecycle check with log capture
+      - name: npm ci
+        continue-on-error: true
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path audit -Force | Out-Null
-          $env:ELECTRON_RUN_AS_NODE=$null
-          node scripts/lifecycle-check.js *> audit/lifecycle.log
-          "EXIT:$LASTEXITCODE" | Out-File -FilePath audit/lifecycle.log -Append -Encoding utf8
-          exit 0
+          npm ci --ignore-scripts *> audit/step-ci.log
+          "EXIT:$LASTEXITCODE" | Out-File -FilePath audit/step-ci.log -Append -Encoding utf8
+      - name: runtime
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          node scripts/ensure-runtime.js *> audit/step-runtime.log
+          "EXIT:$LASTEXITCODE" | Out-File -FilePath audit/step-runtime.log -Append -Encoding utf8
+      - name: model
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          node scripts/fetch-model.js model *> audit/step-model.log
+          "EXIT:$LASTEXITCODE" | Out-File -FilePath audit/step-model.log -Append -Encoding utf8
+      - name: lifecycle
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          node scripts/lifecycle-check.js *> audit/step-lifecycle.log
+          "EXIT:$LASTEXITCODE" | Out-File -FilePath audit/step-lifecycle.log -Append -Encoding utf8
       - name: Commit lifecycle log
         if: always()
+        shell: pwsh
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add audit 2>/dev/null || true
-          git commit -m "Add temporary Windows lifecycle debug log" || echo "nothing to commit"
-          git push origin HEAD:universal-heroes-v3 || echo "push skipped or failed"
+          git status --porcelain *> audit/git-status.log 2>&1
+          git add audit
+          git diff --cached --quiet
+          if ($LASTEXITCODE -ne 0) { git commit -m "Add temporary Windows lifecycle debug log" }
+          git push origin HEAD:universal-heroes-v3
