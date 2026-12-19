@@ -120,3 +120,7 @@ test('explicit toggle and desired form are intents, never blind key presses',()=
   const k=resolve(g('kez',['kez_switch_weapons','kez_falcon_rush']),'катана',1000);
   assert.equal(k.desiredForm,'katana');assert.equal(k.previewOnly,true);
 });
+test('unknown or prototype-like acquired IDs cannot enter grammar',()=>{
+  const d=g('doom_bringer',['__proto__','constructor','not_a_spell']);
+  assert.deepEqual(snapshot(d,1000).grammar,[]);
+});

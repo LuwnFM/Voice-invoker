@@ -36,7 +36,7 @@ function liveAbilities(gsi,p) {
   if(copying||gsi.hero===DOOM){
     for(const id of Object.keys(gsi.abilities || {})){
       if(!visible(gsi,id)||result.has(id)||Object.hasOwn(p.abilities,id))continue;
-      const a=gsi.hero===DOOM?neutral[id]:globalAbilities.get(id);
+      const a=gsi.hero===DOOM?(Object.hasOwn(neutral,id)?neutral[id]:null):globalAbilities.get(id);
       if(!a||a.mechanics?.includes('unit-selection'))continue;
       result.set(id,{...a,origin:gsi.hero===DOOM?'devoured':gsi.hero===RUBICK?'stolen':'copied'});
     }
