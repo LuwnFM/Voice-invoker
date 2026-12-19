@@ -20,8 +20,10 @@ if (app.hasSingleInstanceLock()) {
           const ids=['copyReport','exportLogs','openLogs','supportTelegram','supportIssues','resetVoiceCache','safeGraphics'];
           if(!ids.every(id=>document.querySelectorAll('#'+id).length===1&&support.contains(q('#'+id))))return false;
           if(!(q('#supportTelegram').compareDocumentPosition(q('#supportIssues'))&Node.DOCUMENT_POSITION_FOLLOWING))return false;
-          const clickable=[...document.querySelectorAll('button')].filter(b=>!support.contains(b)&&!(b.closest('details')&&!b.closest('details').open));
-          for(const b of clickable){
+          const clickTargets=['save','restart','supportNav','importV3Model','resetHotkeys','refreshReport','repairGsi','pickDota','restartDota','restartVoice','previewSun'];
+          for(const id of clickTargets){
+            const b=q('#'+id);
+            if(!b)return false;
             b.scrollIntoView({block:'center'});
             const r=b.getBoundingClientRect();
             if(r.width<=0||r.height<=0)return false;
