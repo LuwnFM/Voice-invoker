@@ -16,10 +16,18 @@ if (app.hasSingleInstanceLock()) {
         checking=true;
         settings.webContents.executeJavaScript(`(()=>{
           const q=s=>document.querySelector(s),main=q('#settingsPage'),support=q('#supportPage'),nav=q('#supportNav');
-          if(!main||!support||!nav||main.hidden||!support.hidden||document.querySelectorAll('#diagnostics .diag-row').length<7||!q('#diagSummary')||!q('#pickDota')||!q('#restartDota')||!q('#restartVoice')||!q('#previewSun')||!q('.brand-header img')?.naturalWidth)return false;
+          if(!main||!support||!nav||main.hidden||!support.hidden||document.querySelectorAll('#diagnostics .diag-row').length<7||!q('#diagSummary')||!q('#pickDota')||!q('#restartDota')||!q('#restartVoice')||!q('#previewSun')||!q('#useV3Preview')||!q('#importV3Model')||!q('#v3ModelHint')||!q('.brand-header img')?.naturalWidth)return false;
           const ids=['copyReport','exportLogs','openLogs','supportTelegram','supportIssues','resetVoiceCache','safeGraphics'];
           if(!ids.every(id=>document.querySelectorAll('#'+id).length===1&&support.contains(q('#'+id))))return false;
           if(!(q('#supportTelegram').compareDocumentPosition(q('#supportIssues'))&Node.DOCUMENT_POSITION_FOLLOWING))return false;
+          const clickable=[...document.querySelectorAll('button')].filter(b=>!support.contains(b)&&!(b.closest('details')&&!b.closest('details').open));
+          for(const b of clickable){
+            b.scrollIntoView({block:'center'});
+            const r=b.getBoundingClientRect();
+            if(r.width<=0||r.height<=0)return false;
+            const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+            if(!hit||!(hit===b||b.contains(hit)))return false;
+          }
           const previous=q('#mic').value;
           nav.click();
           const opened=main.hidden&&!support.hidden&&q('#save').hidden&&q('#restart').hidden&&nav.getAttribute('aria-expanded')==='true';

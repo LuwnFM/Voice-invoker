@@ -104,6 +104,10 @@
   .control:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   .diag-row button{letter-spacing:.03em;max-width:min(152px,38%);overflow-wrap:anywhere}
   @media(max-width:520px){.diag-row button{max-width:calc(100% - 35px)}}
+  .opts label:hover{box-shadow:0 0 0 1px var(--accent)}
+  .opts button.control{padding:7px 12px;background:#05070a;border:1px solid #000;box-shadow:0 0 0 1px var(--edge)}
+  .opts button.control:hover{box-shadow:0 0 0 1px var(--accent)}
+  #hotkeyFields>button.control{margin-top:8px;padding:8px 12px}
 </style>
 </head>
 <body>
@@ -143,7 +147,7 @@
 <label style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0">Обычный профиль<span>Ctrl+Shift+ <select data-hotkey="normal"><option value="F1">F1</option><option value="F2">F2</option><option value="F3">F3</option><option value="F4">F4</option><option value="F5">F5</option><option value="F6">F6</option><option value="F7">F7</option><option value="F8">F8</option><option value="F9">F9</option><option value="F10" selected>F10</option><option value="F11">F11</option><option value="F12">F12</option></select></span></label>
 <label style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0">Ускоренный профиль<span>Ctrl+Shift+ <select data-hotkey="fast"><option value="F1">F1</option><option value="F2">F2</option><option value="F3">F3</option><option value="F4">F4</option><option value="F5">F5</option><option value="F6">F6</option><option value="F7">F7</option><option value="F8">F8</option><option value="F9">F9</option><option value="F10">F10</option><option value="F11" selected>F11</option><option value="F12">F12</option></select></span></label>
 <label style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0">Турбо-профиль<span>Ctrl+Shift+ <select data-hotkey="turbo"><option value="F1">F1</option><option value="F2">F2</option><option value="F3">F3</option><option value="F4">F4</option><option value="F5">F5</option><option value="F6">F6</option><option value="F7">F7</option><option value="F8">F8</option><option value="F9">F9</option><option value="F10">F10</option><option value="F11">F11</option><option value="F12" selected>F12</option></select></span></label>
-<button id="resetHotkeys" type="button">Сбросить горячие клавиши</button>
+<button id="resetHotkeys" type="button" class="control">Сбросить горячие клавиши</button>
 </div>
 
 <h2>Микрофон</h2>
@@ -182,7 +186,7 @@
 <div class="opts"><label>Удержание клавиши (0 = прежний ввод) <select id="inputHoldMs"><option value="0">0 мс</option><option value="20">20 мс</option><option value="30">30 мс</option><option value="40">40 мс</option><option value="50">50 мс</option><option value="75">75 мс</option><option value="100">100 мс</option></select></label><label><input id="debugSteps" type="checkbox"> Подробный журнал ввода</label></div>
 <p class="hint">Для диагностики выбери 40 мс и включи журнал. Сохрани и перезапусти. При запуске через диагностический BAT удержание 40 мс, журнал и безопасная графика включены до отключения диагностического режима через BAT.</p>
 <h2>Дополнительно</h2>
-<div class="opts"><label><input id="useV3Preview" type="checkbox"> Vosk V3 preview (после перезапуска)</label><button id="importV3Model" type="button">Импорт архива V3</button></div><p class="hint" id="v3ModelHint">V2 остаётся основным вариантом. V3 экспериментальная; принимается только проверенный архив.</p>
+<div class="opts"><label><input id="useV3Preview" type="checkbox"> Vosk V3 preview (после перезапуска)</label><button id="importV3Model" type="button" class="control">Импорт архива V3</button></div><p class="hint" id="v3ModelHint">V2 остаётся основным вариантом. V3 экспериментальная; принимается только проверенный архив.</p>
 <div class="opts"><label><input id="experimentalFrames" type="checkbox"> Экспериментально: frames-per-chunk=3 (выключено по умолчанию)</label>
 <label><input id="testOnly" type="checkbox"> Тест распознавания без нажатий (после перезапуска)</label></div>
 <p class="hint">Тест слушает микрофон постоянно, показывает совпадения в диагностике, не применяет способности и не блокирует клавиши. Чтобы вернуться к игре, отключи тест и перезапусти.</p>

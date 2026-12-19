@@ -1,0 +1,9 @@
+OK settings.html: <button id="resetHotkeys" type="button">
+OK settings.html: <button id="importV3Model" type="button">
+OK settings.html:   @media(max-width:520px){.diag-row button{max-width:calc(100% - 35px)
+OK overlay.html:     background: transparent; color: var(--text); user-select: none;
+OK overlay.html:     display: none; align-items: center; gap: 12px; min-width: 300px;
+OK overlay.html:     position: absolute; top: 12px; left: 12px; display: none;
+OK overlay.html:     opacity: 0; white-space: nowrap;
+OK scripts/lifecycle-entry.js: ||!q('#previewSun')||!q('.brand-header img')?.naturalWidth
+OK scripts/lifecycle-entry.js:           const previous=q('#mic').value;
