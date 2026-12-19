@@ -1,13 +1,13 @@
-Initial launcher exited, detached supervisor PID 6680
+Initial launcher exited, detached supervisor PID 5116
 PASS: offline real V2 in renderer and simulated audio input
 PASS: recognition restart preserves full errors and ignores stale attempt state
-Initial Electron PID 8808 processes [
-  8808, 7096,
-  3212, 1488,
-  8816, 6200,
-  6228
+Initial Electron PID 2064 processes [
+  2064, 9776,
+  8044, 9812,
+  6032, 3168,
+  5648
 ]
-Error: Timeout: original-style diagnostic controls rendered; Electron PIDs: 8808,7096,3212,1488,8816,6200,6228
+Error: Timeout: original-style diagnostic controls rendered; Electron PIDs: 2064,9776,8044,9812,6032,3168,5648
     at waitFor (D:\a\Voice-invoker\Voice-invoker\scripts\lifecycle-check.js:33:9)
     at async D:\a\Voice-invoker\Voice-invoker\scripts\lifecycle-check.js:91:3
 EXIT:1
