@@ -1037,7 +1037,7 @@ async function handleRequest(req,res){
   if(p==='/hero-preview' && req.method==='POST'){
     const body=await readJson(req);
     if(shutdown||restartingDota||!voiceReady||!last?.state.enabled||last.state.chat||body.revision!==heroProfileRevision||body.hero!==gsi?.hero)return done();
-    const spell=body.scream===true?heroProfiles.resolveScream(gsi):typeof body.phrase==='string'&&body.phrase.length<=200?heroProfiles.resolve(gsi,body.phrase):null;
+    const spell=(body.scream==='quiet'||body.scream==='loud')?heroProfiles.resolveScream(gsi,body.scream):typeof body.phrase==='string'&&body.phrase.length<=200?heroProfiles.resolve(gsi,body.phrase):null;
     if(spell){log('Hero preview:',spell.id);broadcast({...last,event:'hero-preview',spell});}
     return done();
   }

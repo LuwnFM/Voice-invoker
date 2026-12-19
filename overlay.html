@@ -197,7 +197,7 @@
   let model;
   let legacyGrammar = [], currentProfile = null;
   const screamDetector = createScreamDetector();
-  function sendHeroPreview(phrase, scream=false, finalFlush=false){
+  function sendHeroPreview(phrase, scream=null, finalFlush=false){
     if(testMode||currentProfile?.mode!=='preview'||(!wantListening&&!finalFlush))return;
     fetch('/hero-preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hero:currentProfile.hero,revision:currentProfile.revision,phrase,scream})}).then(checkedResponse).catch(e=>logOverlayProblem('hero-preview',e));
   }
@@ -371,7 +371,7 @@
           for (let i = 0; i < data.length; i++) sum += data[i] * data[i];
           $('level').style.width = Math.min(100, Math.sqrt(sum / data.length) * 400) + '%';
         }
-        if (listening && !testMode && currentProfile?.scream && screamDetector.push(data,audioCtx.sampleRate)) sendHeroPreview('',true);
+        if (listening && !testMode && currentProfile?.scream) {const kind=screamDetector.push(data,audioCtx.sampleRate);if(kind)sendHeroPreview('',kind);}
         if (listening) feed(data);
         else {
           preroll.push(data);
@@ -485,7 +485,7 @@
     r.on('result', (m) => {
       if (rec !== r && !flushing.includes(r)) return;
       const text = m.result.text || '';
-      if(currentProfile?.mode==='preview'&&!testMode){sendHeroPreview(text.toLowerCase().replace(/ё/g,'е').trim(),false,flushing.includes(r));}
+      if(currentProfile?.mode==='preview'&&!testMode){sendHeroPreview(text.toLowerCase().replace(/ё/g,'е').trim(),null,flushing.includes(r));}
       done = (done + ' ' + text).trim();
       if(testMode&&text)fetch('/voice-test-result',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({transcript:text})}).then(checkedResponse).catch(e=>logOverlayProblem('send-test-result',e));
       part = '';

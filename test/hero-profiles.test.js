@@ -17,31 +17,32 @@ test('GSI-filtered slang and cross-hero isolation',()=>{
   assert.equal(resolve(pudge,'вонючки',6000),null);
   assert.equal(resolve({...pudge,alive:false},'вонючки',1001),null);
 });
-test('scream route applies to QoP with live Sonic Wave only',()=>{
-  const q=g('queenofpain',['queenofpain_sonic_wave']);
-  assert.equal(resolveScream(q,1000).id,'queenofpain_sonic_wave');
-  assert.equal(resolveScream(g('queenofpain',[]),1000),null);
-  assert.equal(resolveScream(g('pudge',['queenofpain_sonic_wave']),1000),null);
-  assert.equal(resolveScream(q,6000),null);
+test('two scream routes apply to QoP with live respective abilities only',()=>{
+  const q=g('queenofpain',['queenofpain_sonic_wave','queenofpain_scream_of_pain']);
+  assert.equal(resolveScream(q,'loud',1000).id,'queenofpain_sonic_wave');
+  assert.equal(resolveScream(q,'quiet',1000).id,'queenofpain_scream_of_pain');
+  assert.equal(resolveScream(g('queenofpain',['queenofpain_scream_of_pain']),'loud',1000),null);
+  assert.equal(resolveScream(g('pudge',['queenofpain_sonic_wave']),'loud',1000),null);
+  assert.equal(resolveScream(q,'loud',6000),null);
 });
-test('candidate detector requires sustained signal and quiet before repeat',()=>{
-  const detector=createScreamDetector();
-  const rate=16000, loud=Float32Array.from({length:1600},(_,i)=>0.5*Math.sin(i*2*Math.PI*440/rate)), quiet=new Float32Array(1600);
-  assert.equal(detector.push(loud,rate),false);
-  assert.equal(detector.push(loud,rate),false);
-  assert.equal(detector.push(loud,rate),true);
-  assert.equal(detector.push(loud,rate),false);
-  for(let i=0;i<3;i++)detector.push(quiet,rate);
-  assert.equal(detector.push(loud,rate),false);
-  assert.equal(detector.push(loud,rate),false);
-  assert.equal(detector.push(loud,rate),true);
+test('two levels require sustained signal and silence to rearm',()=>{
+  const detector=createScreamDetector(), rate=16000;
+  const tone=amplitude=>Float32Array.from({length:1600},(_,i)=>amplitude*Math.sin(i*2*Math.PI*440/rate));
+  const loud=tone(0.7), quiet=tone(0.13), zero=new Float32Array(1600);
+  for(let i=0;i<4;i++)assert.equal(detector.push(loud,rate),null);
+  assert.equal(detector.push(loud,rate),'loud');
+  assert.equal(detector.push(quiet,rate),null);
+  for(let i=0;i<3;i++)detector.push(zero,rate);
+  for(let i=0;i<2;i++)assert.equal(detector.push(quiet,rate),null);
+  assert.equal(detector.push(quiet,rate),'quiet');
+  assert.equal(detector.push(loud,rate),null);
 });
 test('silence, DC and short transient cannot trigger scream preview',()=>{
   const detector=createScreamDetector(), rate=16000;
   for(let i=0;i<5;i++){
-    assert.equal(detector.push(new Float32Array(1600),rate),false);
-    assert.equal(detector.push(new Float32Array(1600).fill(0.9),rate),false);
+    assert.equal(detector.push(new Float32Array(1600),rate),null);
+    assert.equal(detector.push(new Float32Array(1600).fill(0.9),rate),null);
   }
   const impulse=new Float32Array(1600);impulse[50]=1;
-  assert.equal(detector.push(impulse,rate),false);
+  assert.equal(detector.push(impulse,rate),null);
 });

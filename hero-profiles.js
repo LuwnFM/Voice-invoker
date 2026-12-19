@@ -23,7 +23,7 @@ function snapshot(gsi, now = Date.now()) {
   }
   const grammar = [...variants].filter(([, ids]) => ids.size === 1).map(([phrase]) => phrase).sort();
   return { hero, mode: 'preview', name: p.name, grammar,
-    scream: hero === QOP && Object.hasOwn(gsi.abilities || {}, 'queenofpain_sonic_wave') };
+    scream: hero === QOP && ['queenofpain_scream_of_pain','queenofpain_sonic_wave'].some(id=>Object.hasOwn(gsi.abilities||{},id)) };
 }
 function resolve(gsi, phrase, now = Date.now()) {
   const profile = snapshot(gsi, now);
@@ -35,9 +35,11 @@ function resolve(gsi, phrase, now = Date.now()) {
     Object.hasOwn(gsi.abilities || {}, id) && a.phrases.some(x => norm(x) === key));
   return candidates.length === 1 ? { id: candidates[0][0], name: candidates[0][1].name } : null;
 }
-function resolveScream(gsi, now = Date.now()) {
+function resolveScream(gsi, kind, now = Date.now()) {
   const p = snapshot(gsi, now);
   if (!p.scream || !gsi.alive || gsi.selected === false) return null;
-  return { id: 'queenofpain_sonic_wave', name: 'Sonic Wave' };
+  const id=kind==='loud'?'queenofpain_sonic_wave':kind==='quiet'?'queenofpain_scream_of_pain':null;
+  if(!id||!Object.hasOwn(gsi.abilities||{},id))return null;
+  return {id,name:catalog[QOP].abilities[id].name};
 }
 module.exports = { snapshot, resolve, resolveScream, INVOKER };
