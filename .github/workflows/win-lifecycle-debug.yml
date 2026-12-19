@@ -41,13 +41,14 @@ jobs:
         run: |
           node scripts/lifecycle-check.js *> audit/step-lifecycle.log
           "EXIT:$LASTEXITCODE" | Out-File -FilePath audit/step-lifecycle.log -Append -Encoding utf8
+          if (Test-Path lifecycle-ui-reason.txt) { Copy-Item lifecycle-ui-reason.txt audit/ui-reason.txt }
       - name: Commit lifecycle log
         if: always()
         shell: pwsh
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git status --porcelain *> audit/git-status.log 2>&1
+          if (Test-Path lifecycle-ui-reason.txt) { Copy-Item lifecycle-ui-reason.txt audit/ui-reason.txt }
           git add audit
           git diff --cached --quiet
           if ($LASTEXITCODE -ne 0) { git commit -m "Add temporary Windows lifecycle debug log" }

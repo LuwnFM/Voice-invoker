@@ -15,27 +15,34 @@ if (app.hasSingleInstanceLock()) {
       if(!checking&&!fs.existsSync(marker)){
         checking=true;
         settings.webContents.executeJavaScript(`(()=>{
-          const q=s=>document.querySelector(s),main=q('#settingsPage'),support=q('#supportPage'),nav=q('#supportNav');
-          if(!main||!support||!nav||main.hidden||!support.hidden||document.querySelectorAll('#diagnostics .diag-row').length<7||!q('#diagSummary')||!q('#pickDota')||!q('#restartDota')||!q('#restartVoice')||!q('#previewSun')||!q('#useV3Preview')||!q('#importV3Model')||!q('#v3ModelHint')||!q('.brand-header img')?.naturalWidth)return false;
-          const ids=['copyReport','exportLogs','openLogs','supportTelegram','supportIssues','resetVoiceCache','safeGraphics'];
-          if(!ids.every(id=>document.querySelectorAll('#'+id).length===1&&support.contains(q('#'+id))))return false;
-          if(!(q('#supportTelegram').compareDocumentPosition(q('#supportIssues'))&Node.DOCUMENT_POSITION_FOLLOWING))return false;
-          const clickTargets=['save','restart','supportNav','importV3Model','resetHotkeys','refreshReport','repairGsi','pickDota','restartDota','restartVoice','previewSun'];
-          for(const id of clickTargets){
-            const b=q('#'+id);
-            if(!b)return false;
-            b.scrollIntoView({block:'center'});
-            const r=b.getBoundingClientRect();
-            if(r.width<=0||r.height<=0)return false;
-            const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
-            if(!hit||!(hit===b||b.contains(hit)))return false;
-          }
-          const previous=q('#mic').value;
-          nav.click();
-          const opened=main.hidden&&!support.hidden&&q('#save').hidden&&q('#restart').hidden&&nav.getAttribute('aria-expanded')==='true';
-          nav.click();
-          return opened&&!main.hidden&&support.hidden&&!q('#save').hidden&&!q('#restart').hidden&&q('#mic').value===previous&&nav.getAttribute('aria-expanded')==='false';
-        })()`).then(ok=>{if(ok)fs.writeFileSync(marker,'ready');}).catch(()=>{}).finally(()=>{checking=false;});
+          const fail=(step,extra)=>({ok:false,step,extra});
+          try{
+            const q=s=>document.querySelector(s),main=q('#settingsPage'),support=q('#supportPage'),nav=q('#supportNav');
+            if(!main||!support||!nav||main.hidden||!support.hidden||document.querySelectorAll('#diagnostics .diag-row').length<7||!q('#diagSummary')||!q('#pickDota')||!q('#restartDota')||!q('#restartVoice')||!q('#previewSun')||!q('#useV3Preview')||!q('#importV3Model')||!q('#v3ModelHint')||!q('.brand-header img')?.naturalWidth)return fail('initial',{main:!!main,support:!!support,nav:!!nav,mainHidden:main?.hidden,supportHidden:support?.hidden,rows:document.querySelectorAll('#diagnostics .diag-row').length,diagSummary:!!q('#diagSummary'),pick:!!q('#pickDota'),restartDota:!!q('#restartDota'),restartVoice:!!q('#restartVoice'),previewSun:!!q('#previewSun'),useV3Preview:!!q('#useV3Preview'),importV3Model:!!q('#importV3Model'),v3ModelHint:!!q('#v3ModelHint'),img:q('.brand-header img')?.naturalWidth});
+            const ids=['copyReport','exportLogs','openLogs','supportTelegram','supportIssues','resetVoiceCache','safeGraphics'];
+            if(!ids.every(id=>document.querySelectorAll('#'+id).length===1&&support.contains(q('#'+id))))return fail('support-ids');
+            if(!(q('#supportTelegram').compareDocumentPosition(q('#supportIssues'))&Node.DOCUMENT_POSITION_FOLLOWING))return fail('support-order');
+            const clickTargets=['save','restart','supportNav','importV3Model','resetHotkeys','refreshReport','repairGsi','pickDota','restartDota','restartVoice','previewSun'];
+            const hits=[];
+            for(const id of clickTargets){
+              const b=q('#'+id);
+              if(!b)return fail('missing',id);
+              b.scrollIntoView({block:'center'});
+              const r=b.getBoundingClientRect();
+              if(r.width<=0||r.height<=0)return fail('zero',{id,width:r.width,height:r.height});
+              const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+              const ok=!!hit&&(hit===b||b.contains(hit));
+              hits.push(id+':'+ok+':'+(hit?hit.id||hit.tagName:'null'));
+              if(!ok)return fail('hit',{id,hit:hit?hit.id||hit.tagName:null,hits});
+            }
+            const previous=q('#mic').value;
+            nav.click();
+            const opened=main.hidden&&!support.hidden&&q('#save').hidden&&q('#restart').hidden&&nav.getAttribute('aria-expanded')==='true';
+            nav.click();
+            const closed=!main.hidden&&support.hidden&&!q('#save').hidden&&!q('#restart').hidden&&q('#mic').value===previous&&nav.getAttribute('aria-expanded')==='false';
+            return {ok:opened&&closed,hits};
+          }catch(e){return fail('exception',String(e&&e.stack||e));}
+        })()`).then(result=>{if(result&&result.ok)fs.writeFileSync(marker,'ready');fs.writeFileSync(path.join(__dirname,'..','lifecycle-ui-reason.txt'),JSON.stringify(result));}).catch(e=>{fs.writeFileSync(path.join(__dirname,'..','lifecycle-ui-reason.txt'),'REJECT '+String(e&&e.stack||e));}).finally(()=>{checking=false;});
       }
       const dictionaryMarker=path.join(dir,'dictionary-ui-'+process.pid);
       if(!checkingDictionary&&!fs.existsSync(dictionaryMarker)){
