@@ -1,0 +1,37 @@
+name: Windows lifecycle debug
+on:
+  push:
+    branches: [universal-heroes-v3]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  lifecycle:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: universal-heroes-v3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: node scripts/ensure-runtime.js
+      - run: node scripts/fetch-model.js model
+      - name: Run lifecycle check with log capture
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path audit -Force | Out-Null
+          $env:ELECTRON_RUN_AS_NODE=$null
+          node scripts/lifecycle-check.js *> audit/lifecycle.log
+          "EXIT:$LASTEXITCODE" | Out-File -FilePath audit/lifecycle.log -Append -Encoding utf8
+          exit 0
+      - name: Commit lifecycle log
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add audit 2>/dev/null || true
+          git commit -m "Add temporary Windows lifecycle debug log" || echo "nothing to commit"
+          git push origin HEAD:universal-heroes-v3 || echo "push skipped or failed"
