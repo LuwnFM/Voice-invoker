@@ -270,9 +270,9 @@ let gsiWarned = false;
 let gsiRejectedAt = null;
 let lastHookReadiness=null;
 let heroProfileRevision=0, heroProfileKey='';
-function currentHeroProfile(){return {...heroProfiles.snapshot(gsi),revision:heroProfileRevision,speechReady:voiceReady};}
+function currentHeroProfile(){return {...heroProfiles.snapshot(gsi,Date.now(),modelWords),revision:heroProfileRevision,speechReady:voiceReady};}
 function refreshHeroProfile(){
- const p=heroProfiles.snapshot(gsi), key=JSON.stringify([p.hero,p.mode,p.grammar,p.scream]);
+ const p=heroProfiles.snapshot(gsi,Date.now(),modelWords), key=JSON.stringify([p.hero,p.mode,p.grammar,p.scream,p.form]);
  if(key===heroProfileKey)return;
  heroProfileKey=key;heroProfileRevision++;
  if(last)broadcast({...last,event:'hero-profile'});
@@ -1048,7 +1048,7 @@ async function handleRequest(req,res){
   if(p==='/hero-preview' && req.method==='POST'){
     const body=await readJson(req);
     if(shutdown||restartingDota||!voiceReady||!last?.state.enabled||last.state.chat||body.revision!==heroProfileRevision||body.hero!==gsi?.hero)return done();
-    const spell=(body.scream==='quiet'||body.scream==='loud')?heroProfiles.resolveScream(gsi,body.scream):typeof body.phrase==='string'&&body.phrase.length<=200?heroProfiles.resolve(gsi,body.phrase):null;
+    const spell=(body.scream==='quiet'||body.scream==='loud')?heroProfiles.resolveScream(gsi,body.scream):typeof body.phrase==='string'&&body.phrase.length<=200?heroProfiles.resolve(gsi,body.phrase,Date.now(),modelWords):null;
     if(spell){log('Hero preview:',spell.id);broadcast({...last,event:'hero-preview',spell});}
     return done();
   }
