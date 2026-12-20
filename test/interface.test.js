@@ -56,6 +56,9 @@ test('settings UI: hero phrases and generic ability preview are wired',()=>{
   assert.match(html,/\/preview-ability/);
   assert.match(html,/heroAbilities/);
   assert.match(html,/buildHeroPhrases/);
+  assert.match(html,/disabledHeroPhrases/);
+  assert.match(html,/data-hero-spell/);
+  assert.match(html,/heroPhrase/);
   assert.ok(!html.includes('Проверить анимацию Sun Strike'));
   assert.ok(!html.includes('относится к Инвокеру'));
   assert.ok(!html.includes('своего Инвокера'));
