@@ -48,6 +48,25 @@ test('settings UI: V3.1, hero profile and autorun controls are present and colle
   assert.match(html,/data-key-label/);
 });
 
+test('settings UI: hero phrases and generic ability preview are wired',()=>{
+  const html=read('settings.html');
+  assert.match(html,/id="heroPhrases"/);
+  assert.match(html,/id="phrasesHint"/);
+  assert.match(html,/id="previewAbility"/);
+  assert.match(html,/\/preview-ability/);
+  assert.match(html,/heroAbilities/);
+  assert.match(html,/buildHeroPhrases/);
+  assert.ok(!html.includes('Проверить анимацию Sun Strike'));
+  assert.ok(!html.includes('относится к Инвокеру'));
+  assert.ok(!html.includes('своего Инвокера'));
+});
+test('main process: profile identity event and generic preview endpoint',()=>{
+  const main=read('main.js');
+  assert.match(main,/hero-profile-update/);
+  assert.match(main,/profileIdentity/);
+  assert.match(main,/\/preview-ability/);
+  assert.match(main,/heroAbilities/);
+});
 test('overlay HUD: click-through and no interactive controls',()=>{
   const html=read('overlay.html');
   const markup=html.slice(0,html.indexOf('<script'));

@@ -117,7 +117,7 @@
 <h2>Проверка</h2>
 <div class="panel" id="diagnostics">Загрузка...</div>
 <div id="diagSummary" class="diag-summary" role="status">Проверка…</div>
-<div class="actions diag-actions" id="diagnosticActions"><button id="refreshReport">Обновить статус</button><button id="repairGsi">Проверить GSI</button><button id="pickDota">Указать папку Dota</button><button id="restartDota">Восстановить GSI и перезапустить Dota</button><button id="restartVoice">Перезапустить распознавание</button><button id="previewSun">Проверить анимацию Sun Strike</button></div>
+<div class="actions diag-actions" id="diagnosticActions"><button id="refreshReport">Обновить статус</button><button id="repairGsi">Проверить GSI</button><button id="pickDota">Указать папку Dota</button><button id="restartDota">Восстановить GSI и перезапустить Dota</button><button id="restartVoice">Перезапустить распознавание</button><button id="previewAbility">Проверить анимацию способности</button></div>
 <h2>Клавиши в Dota</h2>
 <p class="hint">Нажми на поле клавиши, затем нужную клавишу или кнопку мыши (колёсико, 4, 5). Esc — отмена. Красный цвет — конфликт. Бинды должны совпадать с Dota; Steam не редактируется.</p>
 <div class="actions"><button id="importBinds">Импортировать клавиши Dota</button><button id="copyLaunchFlag">Скопировать параметр запуска Steam</button></div>
@@ -170,9 +170,10 @@
 </div>
 
 <h2>Голосовые фразы</h2>
-<p class="hint">Выбирай только нужные фразы. Снятая галочка исключает фразу из грамматики после перезапуска. Встроенные фразы нельзя удалить, только отключить. Добавляй свои слова и фразы из словаря модели. Пользовательские фразы можно отключить или удалить. Распознавание похожих слов всё равно может ошибаться.</p>
+<p class="hint" id="phrasesHint">Выбирай только нужные фразы. Снятая галочка исключает фразу из грамматики после перезапуска. Встроенные фразы нельзя удалить, только отключить. Добавляй свои слова и фразы из словаря модели. Пользовательские фразы можно отключить или удалить. Распознавание похожих слов всё равно может ошибаться.</p>
 <div class="actions"><input id="wordSearch" class="control" placeholder="Поиск слова в словаре"><button id="wordFind">Найти слова</button></div><p id="wordResults" class="hint" style="user-select:text"></p>
 <div id="phrases"></div>
+<div id="heroPhrases" hidden></div>
 <h2>Фразы для слотов предметов</h2>
 <p class="hint">Введи любое слово или фразу из словаря модели, по одной на строку. Пустой список отключает голосовой слот. Фразы отключённых способностей можно использовать здесь; одинаковые активные команды не допускаются. Команда применяет предмет, который находится в этом слоте сейчас. Без свежего GSI предметы не применяются.</p>
 <div id="itemPhrases"></div>
@@ -186,7 +187,7 @@
 <div class="opts"><label>Удержание клавиши (0 = прежний ввод) <select id="inputHoldMs"><option value="0">0 мс</option><option value="20">20 мс</option><option value="30">30 мс</option><option value="40">40 мс</option><option value="50">50 мс</option><option value="75">75 мс</option><option value="100">100 мс</option></select></label><label><input id="debugSteps" type="checkbox"> Подробный журнал ввода</label></div>
 <p class="hint">Для диагностики выбери 40 мс и включи журнал. Сохрани и перезапусти. При запуске через диагностический BAT удержание 40 мс, журнал и безопасная графика включены до отключения диагностического режима через BAT.</p>
 <h2>Профиль героя</h2>
-<p class="hint">Авто — профиль выбирается по герою из GSI. Вручную — выбери героя для теста или если GSI не сообщает героя; нажатия работают только при совпадении свежего GSI. Все варианты способностей, форм, переключателей и особых ситуаций описаны в профиле. Раздел «Голосовые фразы» ниже относится к Инвокеру; фразы других героев встроены в профили.</p>
+<p class="hint">Авто — профиль выбирается по герою из GSI. Вручную — выбери героя для теста или если GSI не сообщает героя; нажатия работают только при совпадении свежего GSI. Все варианты способностей, форм, переключателей и особых ситуаций описаны в профиле. Раздел «Голосовые фразы» ниже показывает фразы текущего профиля: для Инвокера их можно включать и отключать, для других героев фразы встроены в профиль.</p>
 <div class="opts">
   <label><input type="radio" name="heroProfileMode" value="auto"> Авто (по GSI)</label>
   <label><input type="radio" name="heroProfileMode" value="manual"> Вручную</label>
@@ -244,7 +245,7 @@
   const DOTA = [
     ['quas', 'Quas', 'сфера льда'], ['wex', 'Wex', 'сфера молний'], ['exort', 'Exort', 'сфера огня'],
     ['invoke', 'Invoke', ''], ['slot1', 'Слот 1', 'первая собранная способность'], ['slot2', 'Слот 2', 'вторая собранная способность'],
-    ['selectHero','Выбрать героя','Клавиша Dota для восстановления выбора своего Инвокера'],
+    ['selectHero','Выбрать героя','Клавиша Dota для восстановления выбора своего героя'],
     ['voice', 'Голосовой чат', 'зажимаешь — плагин слушает'],
     ...Array.from({length:6},(_,i)=>['item'+(i+1),'Предмет '+(i+1),'Необязательно']),
     ['neutral','Нейтральный предмет','Необязательно'],['teleport','Телепорт','Необязательно'],
@@ -465,6 +466,7 @@
   }
 
   const spellNames={cold_snap:'Cold Snap',ghost_walk:'Ghost Walk',ice_wall:'Ice Wall',emp:'EMP',tornado:'Tornado',alacrity:'Alacrity',sun_strike:'Sun Strike',forge_spirit:'Forge Spirit',chaos_meteor:'Chaos Meteor',deafening_blast:'Deafening Blast',cataclysm:'Cataclysm'};
+  const INVOKER_PHRASES_HINT='Выбирай только нужные фразы. Снятая галочка исключает фразу из грамматики после перезапуска. Встроенные фразы нельзя удалить, только отключить. Добавляй свои слова и фразы из словаря модели. Пользовательские фразы можно отключить или удалить. Распознавание похожих слов всё равно может ошибаться.';
   // Debounced per-field dictionary lookup. Ignore superseded responses.
   function bindDictionary(input,feedback,onValid){
     let timer=null,serial=0,validValue=null;
@@ -516,7 +518,7 @@
     schedule();
     return {valid:()=>validValue===input.value,reset:schedule};
   }
-  function buildPhrases(c) {
+  function buildInvokerPhrases(c) {
     const host=$('#phrases');host.replaceChildren();
     for(const [id,phrases] of Object.entries(c.phraseCatalog||{})) {
       const details=document.createElement('details'), summary=document.createElement('summary'), list=document.createElement('div'), actions=document.createElement('div');
@@ -552,10 +554,33 @@
       addRow.append(input,add);update();details.append(summary,actions,list,addRow,feedback);host.append(details);
     }
   }
+  function buildHeroPhrases(c) {
+    const profile=c.heroProfile||{};
+    const invoker=!profile.hero||profile.mode==='invoker'||profile.hero==='npc_dota_hero_invoker';
+    const host=$('#heroPhrases');host.replaceChildren();
+    if(!invoker){
+      for(const ability of c.heroAbilities||[]){
+        const details=document.createElement('details'),summary=document.createElement('summary'),list=document.createElement('div');
+        list.className='phrase-list';
+        summary.textContent=(ability.name||ability.id)+' — '+(ability.phrases?.length||0)+' фраз';
+        for(const phrase of ability.phrases||[]){
+          const label=document.createElement('label'),box=document.createElement('input');
+          box.type='checkbox';box.checked=true;box.disabled=true;
+          label.append(box,document.createTextNode(phrase));list.append(label);
+        }
+        details.append(summary,list);host.append(details);
+      }
+    }
+    $('#phrases').hidden=!invoker;host.hidden=invoker;
+    const hint=$('#phrasesHint');
+    if(hint)hint.textContent=invoker?INVOKER_PHRASES_HINT:'Профиль «'+(profile.name||profile.hero||'герой')+'»: фразы встроены в профиль и показаны для справки. Переключение профиля меняет список. Для Инвокера доступно включение и отключение фраз.';
+  }
+  function buildPhrases(c){buildInvokerPhrases(c);buildHeroPhrases(c);}
   function selectedExclusions(){
     const out={};for(const b of /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('#phrases input[data-spell]'))){out[b.dataset.spell]??=[];if(!b.checked)out[b.dataset.spell].push(b.dataset.phrase);}return out;
   }
   let report=null, diagnosticsBusy=false, lastDiagKey='';
+  let settingsConfig=null,lastPhrasesProfileKey='';
   let voiceRestartRequest=false;
   const voiceLoading=()=>['starting','grammar','model','microphone','audio'].includes(report?.voicePhase);
   function updateVoiceButtons(){
@@ -595,6 +620,10 @@
       if(d.launchOptionsIssue==='unreadable')rows.push({title:'Не удалось проверить сохранённые параметры Steam',detail:'Открой свойства Dota в Steam и проверь параметры запуска. Неизвестные или повреждённые настройки не перезаписываются.',status:'wait'});
       if(d.running===true)rows.push({title:'Оконный режим Dota без рамки',detail:d.windowedLaunch===true?'Параметры -windowed и -noborder присутствуют. Фактический режим окна проверь в настройках видео Dota.':d.windowedLaunch===false?'Нет полного набора параметров или есть -fullscreen. Если оверлей не виден, выбери окно без рамки в Dota или перезапусти игру.':'Параметры процесса недоступны. Если оверлей не виден, выбери окно без рамки в настройках видео Dota.',status:d.windowedLaunch===true?'good':'wait',...(d.windowedLaunch!==true?{action:'Перезапустить Dota',target:'#restartDota'}:{})});
       const hp=d.heroProfile||{};
+      if(settingsConfig){
+        const profileKey=JSON.stringify([hp.hero,hp.mode,hp.manual,hp.gsiHero,hp.form,(d.heroAbilities||[]).length]);
+        if(profileKey!==lastPhrasesProfileKey){lastPhrasesProfileKey=profileKey;settingsConfig.heroProfile=hp;settingsConfig.heroAbilities=d.heroAbilities||[];buildHeroPhrases(settingsConfig);}
+      }
       const hpMode=hp.mode==='active'?'активен':hp.mode==='preview'?'предпросмотр':hp.mode==='mismatch'?'не совпадает с GSI':hp.mode==='invoker'?'Инвокер':hp.mode==='unavailable'?'недоступен':'ожидание';
       const invokerProfile=!hp.hero||hp.mode==='invoker'||hp.hero==='npc_dota_hero_invoker';
       const profileActive=hp.mode==='active'||hp.mode==='invoker';
@@ -672,7 +701,7 @@
   $('#supportIssues').onclick=async()=>{try{const r=await fetch('/support-issues',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(!r.ok)throw Error('HTTP '+r.status);}catch(e){status(e.message,'bad');}};
   $('#openLogs').onclick=async()=>{try{const r=await fetch('/open-logs',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(!r.ok)throw Error('HTTP '+r.status);}catch(e){status(e.message,'bad');}};
   $('#copyReport').onclick=async()=>{try{const r=await fetch('/copy-report',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(!r.ok)throw Error('HTTP '+r.status);status('Отчёт скопирован','ok');}catch(e){status(e.message,'bad');}};
-  $('#previewSun').onclick=async()=>{try{const r=await fetch('/preview-sun-strike',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(!r.ok)throw Error('Оверлей не готов: '+r.status);status('Показана только анимация, без игровых нажатий','ok');}catch(e){status(e.message,'bad');}};
+  $('#previewAbility').onclick=async()=>{try{const r=await fetch('/preview-ability',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(!r.ok)throw Error('Оверлей не готов: '+r.status);status('Показана только анимация, без игровых нажатий','ok');}catch(e){status(e.message,'bad');}};
   refreshDiagnostics();setInterval(refreshDiagnostics,2000);
   function buildItemPhrases(c){
     const host=$('#itemPhrases');host.replaceChildren();
@@ -794,6 +823,7 @@
   document.addEventListener('change', () => status('Есть несохранённые изменения'));
 
   fetch('/config').then((r) => r.json()).then((c) => {
+    settingsConfig=c;
     state.keys = { ...c.keys };
     for(const el of /** @type {NodeListOf<HTMLSelectElement>} */(document.querySelectorAll('[data-hotkey]'))){if(c.hotkeys?.[el.dataset.hotkey])el.value=c.hotkeys[el.dataset.hotkey];}
     state.slotModes=c.slotCastModes||{};buildItemPhrases(c);
@@ -806,6 +836,7 @@
     pick('listen', c.listen);
     for (const n of c.blockKeys) pick('block', n);
     buildPhrases(c);
+    lastPhrasesProfileKey=JSON.stringify([c.heroProfile?.hero,c.heroProfile?.mode,c.heroProfile?.manual,c.heroProfile?.gsiHero,c.heroProfile?.form,(c.heroAbilities||[]).length]);
     $('#inputHoldMs').value=String(c.inputHoldMs||0);$('#debugSteps').checked=c.debugSteps===true;
     $('#inputHoldMs').disabled=$('#debugSteps').disabled=c.diagnosticInput===true;
     pick('experimentalModel',c.experimentalModel||(c.experimentalFrames?'frames3':''));

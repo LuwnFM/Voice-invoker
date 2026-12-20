@@ -24,10 +24,17 @@ function formOf(gsi, p) {
   // Never infer a stance by cooldown or key index. Conflicting visibility is unknown.
   return forms.length === 1 ? forms[0][0] : 'unknown';
 }
-function slotIndexOf(gsi, id) {
-  const order = Object.keys(gsi?.abilities || {});
-  const index = order.indexOf(id);
-  return index >= 0 && index < KEY_BY_SLOT.length ? index : null;
+function slotIndexOf(gsi, id, p) {
+  const a = gsi?.abilities?.[id];
+  if (!a) return null;
+  if (a.ultimate === true) return 3;
+  const slot = Number.isInteger(a.slot) ? a.slot : Object.keys(gsi.abilities).indexOf(id);
+  if (slot < 0 || slot >= KEY_BY_SLOT.length) return null;
+  const switchId = p?.formGroup?.switch;
+  if (switchId && id === switchId && slot === 3) return 4;
+  if (a.ultimate === false && slot === 3) return 4;
+  if (slot === 4 && a.ultimate === undefined && switchId && gsi.abilities[switchId]?.slot === 3) return 3;
+  return slot;
 }
 function keyNameForSlot(index) {
   return index === null || index === undefined ? null : KEY_BY_SLOT[index] || null;
@@ -40,7 +47,7 @@ function liveAbilities(gsi, p) {
   for (const [id, a] of Object.entries(p.abilities)) {
     if (!visible(gsi, id)) continue;
     if (formIds.has(id) && !allowed.has(id)) continue;
-    const slotIndex = slotIndexOf(gsi, id);
+    const slotIndex = slotIndexOf(gsi, id, p);
     result.set(id, { ...a, origin: 'own', slotIndex, keyName: keyNameForSlot(slotIndex) });
   }
   // Foreign abilities are accepted only from concrete live IDs, never from arbitrary
@@ -51,7 +58,7 @@ function liveAbilities(gsi, p) {
       if (!visible(gsi, id) || result.has(id) || Object.hasOwn(p.abilities, id)) continue;
       const a = gsi.hero === DOOM ? (Object.hasOwn(neutral, id) ? neutral[id] : null) : globalAbilities.get(id);
       if (!a || a.mechanics?.includes('unit-selection')) continue;
-      const slotIndex = slotIndexOf(gsi, id);
+      const slotIndex = slotIndexOf(gsi, id, p);
       result.set(id, {
         ...a, origin: gsi.hero === DOOM ? 'devoured' : gsi.hero === RUBICK ? 'stolen' : 'copied',
         slotIndex, keyName: keyNameForSlot(slotIndex),
@@ -229,7 +236,29 @@ function planHero(gsi, spell, config, now = Date.now()) {
 function heroList() {
   return Object.entries(catalog).map(([id, p]) => ({ id, name: p.name })).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
 }
+function profileAbilities(hero, form) {
+  const p = catalog[hero];
+  if (!p) return [];
+  const formIds = new Set(Object.values(p.formGroup?.forms || {}).flat());
+  const allowed = form && p.formGroup?.forms?.[form] ? new Set(p.formGroup.forms[form]) : null;
+  return Object.entries(p.abilities)
+    .filter(([id]) => !allowed || allowed.has(id) || id === p.formGroup?.switch || !formIds.has(id))
+    .map(([id, a]) => ({
+      id, name: a.name, phrases: a.phrases, mechanics: a.mechanics || [], behavior: a.behavior || [],
+      phaseOf: a.phaseOf || null, intents: a.intents || null,
+    }));
+}
+function previewAbility(hero, form, gsi) {
+  const abilities = profileAbilities(hero, form);
+  const live = gsi?.abilities || {};
+  const visible = abilities.find(a => live[a.id] && live[a.id].hidden !== true && live[a.id].is_hidden !== true && live[a.id].passive !== true);
+  return visible || abilities[0] || null;
+}
+function profileIdentity(p) {
+  return JSON.stringify([p?.hero, p?.mode, p?.manual, p?.gsiHero]);
+}
 module.exports = {
   snapshot, resolve, resolveScream, planHero, heroList, effectiveAbilityMode,
+  profileAbilities, previewAbility, profileIdentity,
   INVOKER, KEY_BY_SLOT, keyNameForSlot, formOf, visible,
 };
