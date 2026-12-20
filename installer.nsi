@@ -89,10 +89,18 @@ Section "Voice Invoker (обязательно)" SecMain
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\VoiceInvoker" "UninstallString" '"$INSTDIR\Uninstall.exe"'
 SectionEnd
 Section /o "Автозапуск Voice Invoker с Windows (без запуска Dota)" SecAuto
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "VoiceInvoker" '"$INSTDIR\VoiceInvoker-Launcher.exe" --no-dota'
+  nsExec::ExecToStack /TIMEOUT=15000 '"$INSTDIR\VoiceInvoker-Launcher.exe" --autorun-enable "$INSTDIR\VoiceInvoker-Launcher.exe"'
+  Pop $0
+  Pop $1
+  ${If} $0 != "0"
+    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "VoiceInvoker" '"$INSTDIR\VoiceInvoker-Launcher.exe" --no-dota'
+  ${EndIf}
 SectionEnd
 Section "-Autostart cleanup"
   ${IfNot} ${SectionIsSelected} ${SecAuto}
+    nsExec::ExecToStack /TIMEOUT=15000 '"$INSTDIR\VoiceInvoker-Launcher.exe" --autorun-disable'
+    Pop $0
+    Pop $1
     DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "VoiceInvoker"
   ${EndIf}
 SectionEnd
@@ -150,6 +158,9 @@ Section "Uninstall"
     Abort
   ${EndIf}
   skipGsi:
+  nsExec::ExecToStack /TIMEOUT=15000 '"$INSTDIR\VoiceInvoker-Launcher.exe" --autorun-disable'
+  Pop $0
+  Pop $1
   !include "${REMOVEFILES}"
   Delete "$INSTDIR\install-manifest.json"
   Delete "$SMPROGRAMS\Voice Invoker\Voice Invoker.lnk"

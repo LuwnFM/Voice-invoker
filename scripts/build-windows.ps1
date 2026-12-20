@@ -9,6 +9,10 @@ $version = if ($package.releaseVersion) { $package.releaseVersion } else { $pack
 $model = Join-Path $root 'model\vosk-model-small-ru-invoker.tar.gz'
 $manifest = Get-Content (Join-Path $root 'model-manifest.json') -Raw | ConvertFrom-Json
 if ((Get-FileHash -LiteralPath $model -Algorithm SHA256).Hash -ne $manifest.sha256) { throw 'Invalid V2 archive' }
+$modelV3 = Join-Path $root 'model\vosk-model-small-ru-dota-v3.tar.gz'
+$manifestV3 = Get-Content (Join-Path $root 'model-manifest-v3.json') -Raw | ConvertFrom-Json
+if (-not (Test-Path -LiteralPath $modelV3)) { throw 'V3 archive missing' }
+if ((Get-FileHash -LiteralPath $modelV3 -Algorithm SHA256).Hash -ne $manifestV3.sha256) { throw 'Invalid V3 archive' }
 if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
 New-Item -ItemType Directory -Path $stage,$app | Out-Null
 Copy-Item -Path (Join-Path $root 'node_modules\electron\dist\*') -Destination $stage -Recurse -Force
@@ -20,6 +24,7 @@ foreach ($dir in @('scripts','docs')) { Copy-Item -LiteralPath (Join-Path $root 
 New-Item -ItemType Directory -Path (Join-Path $app 'node_modules'),(Join-Path $app 'model') | Out-Null
 Get-ChildItem -LiteralPath (Join-Path $root 'node_modules') -Force | Where-Object { $_.Name -notin @('electron','.bin','.package-lock.json') } | Copy-Item -Destination (Join-Path $app 'node_modules') -Recurse -Force
 Copy-Item -LiteralPath $model -Destination (Join-Path $app 'model')
+Copy-Item -LiteralPath $modelV3 -Destination (Join-Path $app 'model')
 $csc=Join-Path $env:SystemRoot 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 if(-not (Test-Path -LiteralPath $csc)){throw 'Windows .NET Framework C# compiler missing'}
 $launcher=Join-Path $stage 'VoiceInvoker-Launcher.exe'
@@ -90,5 +95,6 @@ if ($Installer) {
 }
 $packages=if($Installer){@($exe)}else{@($zip)}
 $checksums=@(foreach($package in $packages){(Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash.ToLowerInvariant()+'  '+[IO.Path]::GetFileName($package)})
+$checksums+=(Get-FileHash -LiteralPath $modelV3 -Algorithm SHA256).Hash.ToLowerInvariant()+'  vosk-model-small-ru-dota-v3.tar.gz'
 [IO.File]::WriteAllLines((Join-Path $out 'SHA256SUMS.txt'),[string[]]$checksums,[Text.UTF8Encoding]::new($false))
 Write-Host "Windows packages: $out"

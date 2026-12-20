@@ -1,8 +1,0 @@
-{
-  "filename": "Vosk-Dota-RU-V3-preview.tar.gz",
-  "version": "v3-preview",
-  "size": 47687518,
-  "sha256": "df1f174d354795f3b804de82ea6cc70971e39887328dcb6d15f0fbe854d1bf35",
-  "source": "https://github.com/LuwnFM/Voice-invoker-but-rusty/actions/runs/50509908377",
-  "acousticValidation": "provisional recording benchmark; not a stable model"
-}

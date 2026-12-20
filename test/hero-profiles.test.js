@@ -1,8 +1,11 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {snapshot,resolve,resolveScream}=require('../hero-profiles');
+const {snapshot,resolve,resolveScream,planHero,heroList}=require('../hero-profiles');
+const {createVoiceCast,ACTION}=require('../logic');
+const {readBindings}=require('../dota-bindings');
+const {bindingUpdate}=require('../binding-sync');
 const {createScreamDetector}=require('../scream-detector');
-const g=(hero,ids,extra={})=>({hero:'npc_dota_hero_'+hero,at:1000,alive:true,abilities:Object.fromEntries(ids.map(id=>[id,{}])),...extra});
+const g=(hero,ids,extra={})=>({hero:'npc_dota_hero_'+hero,at:1000,alive:true,abilities:Object.fromEntries(ids.map(id=>[id,{}])),selected:null,...extra});
 test('default, known, stale and unknown heroes',()=>{
   assert.equal(snapshot(null).mode,'default');
   assert.equal(snapshot(g('invoker',[]),1000).mode,'invoker');
@@ -84,7 +87,8 @@ test('Rubick, Morphling and Doom accept only concrete known acquired live IDs',(
 test('recast, channel, toggle, units and souvenirs retain mechanics metadata',()=>{
   const a=resolve(g('alchemist',['alchemist_unstable_concoction_throw']),'кинь банку',1000);
   assert.equal(a.phaseOf,'alchemist_unstable_concoction');
-  assert.equal(a.previewOnly,true);
+  assert.equal(a.previewOnly,false);
+  assert.equal(a.dispatch,true);
   assert.ok(resolve(g('pudge',['pudge_rot']),'вонючки',1000).mechanics.includes('toggle'));
   assert.ok(resolve(g('brewmaster',['brewmaster_earth_hurl_boulder']),'камень земляного',1000).mechanics.includes('unit-selection'));
   assert.ok(resolve(g('ringmaster',['ringmaster_summon_unicycle']),'велосипед',1000).mechanics.includes('souvenir'));
@@ -119,7 +123,7 @@ test('explicit toggle and desired form are intents, never blind key presses',()=
   const p=resolve(g('pudge',['pudge_rot']),'выключи вонючки',1000);
   assert.equal(p.intent,'disable');assert.equal(p.requiresState,true);
   const k=resolve(g('kez',['kez_switch_weapons','kez_falcon_rush']),'катана',1000);
-  assert.equal(k.desiredForm,'katana');assert.equal(k.previewOnly,true);
+  assert.equal(k.desiredForm,'katana');assert.equal(k.previewOnly,false);assert.equal(k.dispatch,true);
 });
 test('unknown or prototype-like acquired IDs cannot enter grammar',()=>{
   const d=g('doom_bringer',['__proto__','constructor','not_a_spell']);
@@ -129,4 +133,86 @@ test('unknown or prototype-like acquired IDs cannot enter grammar',()=>{
 test('removed Pudge Eject cannot resolve, Snapfire Spit Out can',()=>{
   assert.equal(resolve(g('pudge',['pudge_eject']),'выплюнь союзника',1000),null);
   assert.equal(resolve(g('snapfire',['snapfire_spit_creep']),'выплюнь союзника',1000).id,'snapfire_spit_creep');
+});
+test('manual profile selection previews without GSI and refuses a different GSI hero',()=>{
+  const options={mode:'manual',manualHero:'npc_dota_hero_pudge'};
+  const preview=snapshot(null,1000,undefined,options);
+  assert.equal(preview.mode,'preview');assert.equal(preview.hero,'npc_dota_hero_pudge');assert.equal(preview.dispatch,false);
+  assert.ok(preview.grammar.includes('хук'));
+  const spell=resolve(null,'хук',1000,undefined,options);
+  assert.equal(spell.id,'pudge_meat_hook');assert.equal(spell.previewOnly,true);
+  const mismatch=snapshot(g('axe',['axe_berserkers_call']),1000,undefined,options);
+  assert.equal(mismatch.mode,'mismatch');assert.equal(mismatch.dispatch,false);assert.equal(mismatch.gsiHero,'npc_dota_hero_axe');
+  const active=snapshot(g('pudge',['pudge_rot']),1000,undefined,options);
+  assert.equal(active.mode,'active');assert.equal(active.dispatch,true);
+});
+test('GSI ability order maps to the six Dota ability keys',()=>{
+  const pudge=g('pudge',['pudge_meat_hook','pudge_rot','pudge_flesh_heap','pudge_dismember']);
+  assert.equal(resolve(pudge,'хук',1000).keyName,'quas');
+  assert.equal(resolve(pudge,'вонючки',1000).keyName,'wex');
+  assert.equal(resolve(pudge,'мясной щит',1000).keyName,'exort');
+  assert.equal(resolve(pudge,'дисмембер',1000).keyName,'invoke');
+});
+test('planHero checks cooldown, charges, level, state, form and unit selection',()=>{
+  const config={keys:{quas:'Q',wex:'W',exort:'E',invoke:'R',slot1:'D',slot2:'F'},castMode:'click',autoSyncBindings:false,abilityCastModes:{}};
+  const pudge=g('pudge',['pudge_meat_hook','pudge_rot']);
+  const hook=resolve(pudge,'хук',1000);
+  assert.deepEqual(planHero(pudge,hook,config,1000),{action:'hero',keyName:'quas',target:true,altCast:false,mode:'click',toggle:false,intent:'cast',desiredForm:null});
+  pudge.abilities.pudge_meat_hook.cooldown=3;
+  assert.match(planHero(pudge,hook,config,1000).refuse,/перезарядке/);
+  pudge.abilities.pudge_meat_hook.cooldown=0;
+  pudge.abilities.pudge_meat_hook.charges=0;
+  assert.equal(planHero(pudge,hook,config,1000).action,'hero','non-charge ability ignores charges');
+  pudge.abilities.pudge_meat_hook.max_charges=3;
+  assert.match(planHero(pudge,hook,config,1000).refuse,/нет зарядов/);
+  pudge.abilities.pudge_meat_hook.max_charges=0;
+  pudge.abilities.pudge_meat_hook.charges=1;
+  pudge.abilities.pudge_meat_hook.level=0;
+  assert.match(planHero(pudge,hook,config,1000).refuse,/не изучена/);
+  pudge.abilities.pudge_meat_hook.level=1;
+  const rot=resolve(pudge,'выключи вонючки',1000);
+  assert.match(planHero(pudge,rot,config,1000).refuse,/не сообщает состояние/);
+  pudge.abilities.pudge_rot.ability_active=true;
+  assert.equal(planHero(pudge,rot,config,1000).action,'hero');
+  pudge.abilities.pudge_rot.ability_active=false;
+  assert.match(planHero(pudge,rot,config,1000).refuse,/уже выключено/);
+  const kez=g('kez',['kez_switch_weapons','kez_falcon_rush']);
+  const form=resolve(kez,'катана',1000);
+  assert.equal(planHero(kez,form,config,1000).action,'hero');
+  const katana=g('kez',['kez_switch_weapons','kez_echo_slash']);
+  assert.match(planHero(katana,resolve(katana,'катана',1000),config,1000).refuse,/уже выбрана/);
+  const brew=g('brewmaster',['brewmaster_earth_hurl_boulder'],{selected:null});
+  const boulder=resolve(brew,'камень земляного',1000);
+  assert.match(planHero(brew,boulder,config,1000).refuse,/выбери нужного юнита/);
+  brew.selected=true;
+  assert.equal(planHero(brew,boulder,config,1000).action,'hero');
+});
+test('alt-cast variants are explicit and never inferred from the base phrase',()=>{
+  const bane=g('bane',['bane_nightmare']);
+  assert.equal(resolve(bane,'сон',1000).altCast,false);
+  assert.equal(resolve(bane,'альт сон',1000).altCast,true);
+  assert.equal(resolve(bane,'сон на себя',1000).altCast,true);
+  assert.equal(resolve(bane,'сон себе',1000).altCast,true);
+});
+test('hero list exposes all 128 profiles for manual selection',()=>{
+  const list=heroList();
+  assert.equal(list.length,128);
+  assert.ok(list.some(h=>h.id==='npc_dota_hero_pudge'&&h.name==='пудж'));
+});
+test('imported Dota bindings expose per-ability Quickcast modes for universal heroes',()=>{
+  const bindings=readBindings('"KeyBindings" { "Keys" { "AbilityPrimary1" { "Key" "Q" "Mode" "0" } "AbilityPrimary2" { "Key" "W" "Mode" "1" } "AbilityPrimary3" { "Key" "E" "Mode" "2" } "AbilityUltimate" { "Key" "R" "Mode" "0" } "AbilitySecondary1" { "Key" "D" "Mode" "1" } "AbilitySecondary2" { "Key" "F" "Mode" "0" } } }');
+  assert.deepEqual(bindings.abilityCastModes,{quas:'click',wex:'quickcast',exort:'quickcast',invoke:'click',slot1:'quickcast',slot2:'click'});
+  const config={keys:{quas:'Q',wex:'W',exort:'E',invoke:'R',slot1:'D',slot2:'F'},slotCastModes:{},autoSyncBindings:true,syncQuickcast:true};
+  const patch=bindingUpdate(bindings,config,true);
+  assert.deepEqual(patch.abilityCastModes,bindings.abilityCastModes);
+});
+test('hero cast sequence uses the imported key, click mode and Alt for alt-cast',()=>{
+  const config={keys:{quas:'Q',wex:'W',exort:'E',invoke:'R',slot1:'D',slot2:'F'},castMode:'click',autoSyncBindings:false,abilityCastModes:{quas:'click'},timingProfile:'normal'};
+  const voice=createVoiceCast(config,{isGameActive:()=>true,emit:()=>{},quit:()=>{}});
+  const click=voice.buildSequence({keyName:'quas',target:true,altCast:false},ACTION.HERO,'normal');
+  assert.deepEqual(click.map(step=>step.type),['key','click']);
+  const quick=createVoiceCast({...config,abilityCastModes:{quas:'quickcast'}},{isGameActive:()=>true,emit:()=>{},quit:()=>{}});
+  assert.deepEqual(quick.buildSequence({keyName:'quas',target:true,altCast:false},ACTION.HERO,'normal').map(step=>step.type),['key']);
+  const alt=voice.buildSequence({keyName:'quas',target:false,altCast:true},ACTION.HERO,'normal');
+  assert.deepEqual(alt.map(step=>step.type),['down','key','up']);
 });

@@ -87,6 +87,7 @@ jobs:
           path: |
             build-output/VoiceInvoker-Installer-*.exe
             build-output/SHA256SUMS.txt
+            model/vosk-model-small-ru-dota-v3.tar.gz
           if-no-files-found: error
           retention-days: 7
 
@@ -106,7 +107,12 @@ jobs:
           name: windows-packages
           path: windows-packages
       - name: Verify Windows package checksums
-        run: cd windows-packages && sha256sum --check SHA256SUMS.txt
+        run: |
+          set -euo pipefail
+          if [ -f windows-packages/model/vosk-model-small-ru-dota-v3.tar.gz ]; then
+            cp windows-packages/model/vosk-model-small-ru-dota-v3.tar.gz windows-packages/
+          fi
+          cd windows-packages && sha256sum --check SHA256SUMS.txt
       - name: Publish single Windows installer
         env:
           GH_TOKEN: ${{ github.token }}
@@ -114,16 +120,23 @@ jobs:
         run: |
           set -euo pipefail
           tag="v$(node -p "require('./package.json').releaseVersion || require('./package.json').version")"
-          if [[ "$tag" != "v1.1.2b" ]]; then exit 0; fi
+          if [[ "$tag" != "v1.1.3" ]]; then exit 0; fi
           [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" == "$GITHUB_SHA" ]] || exit 0
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Release $tag already exists; not overwriting."
-            exit 0
-          fi
           installer="windows-packages/VoiceInvoker-Installer-${tag#v}.exe"
           test -f "$installer"
           cp RELEASE_NOTES.md release-notes.txt
           printf '\n## SHA-256\n\n```text\n' >> release-notes.txt
           cat windows-packages/SHA256SUMS.txt >> release-notes.txt
           printf '```\n' >> release-notes.txt
-          gh release create "$tag" "$installer" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Voice Invoker 1.1.2b" --notes-file release-notes.txt
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            if gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -qx "VoiceInvoker-Installer-${tag#v}.exe"; then
+              echo "Release $tag already has the installer; not overwriting."
+              exit 0
+            fi
+            echo "Release $tag exists; moving tag, uploading installer and updating notes."
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$tag" -f sha="$GITHUB_SHA" -f force=true
+            gh release upload "$tag" "$installer" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --prerelease --title "Voice Invoker 1.1.3" --notes-file release-notes.txt
+            exit 0
+          fi
+          gh release create "$tag" "$installer" "windows-packages/vosk-model-small-ru-dota-v3.tar.gz" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Voice Invoker 1.1.3" --notes-file release-notes.txt

@@ -199,7 +199,9 @@
   let legacyGrammar = [], currentProfile = null;
   const screamDetector = createScreamDetector();
   function sendHeroPreview(phrase, scream=null, finalFlush=false){
-    if(testMode||currentProfile?.mode!=='preview'||(!wantListening&&!finalFlush))return;
+    if(testMode||!currentProfile||(!wantListening&&!finalFlush))return;
+    if(scream){if(!['preview','active'].includes(currentProfile.mode))return;}
+    else if(currentProfile.mode!=='preview')return;
     fetch('/hero-preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hero:currentProfile.hero,revision:currentProfile.revision,phrase,scream})}).then(checkedResponse).catch(e=>logOverlayProblem('hero-preview',e));
   }
   let grammar = [];                     // фразы
@@ -346,7 +348,7 @@
       const response = await fetch('/grammar',{signal:AbortSignal.timeout(10000)});
       if(!response.ok)throw Object.assign(Error('HTTP '+response.status),{code:response.status});
       legacyGrammar = await response.json();
-      grammar = currentProfile?.mode==='preview'&&!testMode?currentProfile.grammar:legacyGrammar;
+      grammar = currentProfile&&['preview','active'].includes(currentProfile.mode)&&!testMode?currentProfile.grammar:legacyGrammar;
       // Длинные фразы первыми, чтобы «и эм пи» не разбиралась по частям
       grammar.sort((a, b) => b.split(' ').length - a.split(' ').length);
       parse = createPhraseParser(grammar);
@@ -533,9 +535,11 @@
     if(heroProfile && currentProfile?.revision!==heroProfile.revision){
       abortRecognition();
       currentProfile=heroProfile;
-      grammar=heroProfile.mode==='preview'&&!testMode?heroProfile.grammar:legacyGrammar;
+      grammar=heroProfile&&['preview','active'].includes(heroProfile.mode)&&!testMode?heroProfile.grammar:legacyGrammar;
       parse=createPhraseParser(grammar);
       if(event==='hero-profile'&&heroProfile.mode==='preview')toast('Профиль: '+heroProfile.name+' (тест)', '#6fbf45');
+      else if(event==='hero-profile'&&heroProfile.mode==='active')toast('Профиль: '+heroProfile.name, '#6fbf45');
+      else if(event==='hero-profile'&&heroProfile.mode==='mismatch')toast('Профиль не совпадает с GSI', '#ff9a2e');
     }else if(heroProfile){currentProfile=heroProfile;}
     const preview=currentProfile?.mode==='preview'&&!testMode;
     wantListening = s.enabled && !s.chat && (preview?currentProfile.speechReady:s.voiceReady) && (s.listening || s.testOnly);

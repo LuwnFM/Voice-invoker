@@ -13,7 +13,9 @@ function bindingUpdate(bindings,config,syncModes=true){
  validateKeys(keys,voiceChatKey);
  // Replace the synchronized modes instead of retaining a previous account's modes.
  const slotCastModes=syncModes?{...bindings.slotCastModes}:{...config.slotCastModes};
- return {keys,voiceChatKey,slotCastModes,...(syncModes&&bindings.itemCastModes!==undefined?{syncedItemCastModes:bindings.itemCastModes}:{})};
+ return {keys,voiceChatKey,slotCastModes,
+   ...(syncModes&&bindings.itemCastModes!==undefined?{syncedItemCastModes:bindings.itemCastModes}:{}),
+   ...(syncModes&&bindings.abilityCastModes!==undefined?{abilityCastModes:bindings.abilityCastModes}:{})};
 }
 function watchBindingFile(file,onRead,onError,delay=350){
  let timer=null,closed=false,watcher=null,attempts=0;

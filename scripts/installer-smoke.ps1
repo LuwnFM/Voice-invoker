@@ -30,7 +30,13 @@ try {
   [IO.File]::WriteAllText((Join-Path $app 'package.json'),'{"name":"voice-invoke","version":"1.1.1-a"}')
   [IO.File]::WriteAllText((Join-Path $dest 'Start Voice Invoker.bat'),('@echo off'+"`n"+'call "%~dp0resources\app\start.bat"'))
   [IO.File]::WriteAllText((Join-Path $app 'log.txt'),'first migration fixture')
+  $runKey='HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+  New-Item -Path $runKey -Force | Out-Null
+  Set-ItemProperty -LiteralPath $runKey -Name 'VoiceInvoker-old' -Value '"C:\Old\VoiceInvoker-Launcher.exe" --no-dota'
+  Set-ItemProperty -LiteralPath $runKey -Name 'Voice Invoker' -Value '"C:\Old2\VoiceInvoker.exe"'
   Run-Checked $installerPath @('/S',"/D=$dest")
+  if((Get-ItemProperty -LiteralPath $runKey -Name 'VoiceInvoker-old' -ErrorAction SilentlyContinue)){throw 'Old autorun duplicate remained'}
+  if((Get-ItemProperty -LiteralPath $runKey -Name 'Voice Invoker' -ErrorAction SilentlyContinue)){throw 'Old autorun duplicate remained'}
   $migrated=Join-Path $env:VI_DATA_DIR 'config.json'
   if([IO.File]::ReadAllText($migrated) -ne $prefs){throw 'Installer did not migrate old settings before update'}
   if(Test-Path -LiteralPath (Join-Path $dest 'Start Voice Invoker.bat')){throw 'Old launcher remained after upgrade'}
@@ -47,6 +53,9 @@ try {
   $model=Join-Path $app 'model\vosk-model-small-ru-invoker.tar.gz'
   $manifest=Get-Content -LiteralPath (Join-Path $app 'model-manifest.json') -Raw | ConvertFrom-Json
   if((Get-FileHash -LiteralPath $model).Hash -ne $manifest.sha256){throw 'Model hash invalid'}
+  $modelV3=Join-Path $app 'model\vosk-model-small-ru-dota-v3.tar.gz'
+  $manifestV3=Get-Content -LiteralPath (Join-Path $app 'model-manifest-v3.json') -Raw | ConvertFrom-Json
+  if((Get-FileHash -LiteralPath $modelV3).Hash -ne $manifestV3.sha256){throw 'V3 model hash invalid'}
   $shortcut=Join-Path ([Environment]::GetFolderPath('Programs')) 'Voice Invoker\Voice Invoker.lnk'
   if(-not (Test-Path -LiteralPath $shortcut)){throw 'Launch shortcut missing'}
   $link=(New-Object -ComObject WScript.Shell).CreateShortcut($shortcut)
@@ -55,8 +64,15 @@ try {
   $desktop=Join-Path ([Environment]::GetFolderPath('Desktop')) 'Voice Invoker.lnk'
   if(-not (Test-Path -LiteralPath $desktop)){throw 'Desktop shortcut missing'}
   if((New-Object -ComObject WScript.Shell).CreateShortcut($desktop).TargetPath -ne $launcher){throw 'Wrong desktop shortcut target'}
-  $runKey='HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
   if((Get-ItemProperty -LiteralPath $runKey -Name VoiceInvoker -ErrorAction SilentlyContinue).VoiceInvoker){throw 'Autostart must be off by default'}
+  Run-Checked $launcher @('--autorun-enable', $launcher)
+  $expectedAuto='"'+$launcher+'" --no-dota'
+  if((Get-ItemProperty -LiteralPath $runKey -Name VoiceInvoker).VoiceInvoker -ne $expectedAuto){throw 'Autorun enable failed'}
+  Set-ItemProperty -LiteralPath $runKey -Name 'VoiceInvoker-old' -Value '"C:\Old\VoiceInvoker-Launcher.exe" --no-dota'
+  Run-Checked $launcher @('--autorun-enable', $launcher)
+  if((Get-ItemProperty -LiteralPath $runKey -Name 'VoiceInvoker-old' -ErrorAction SilentlyContinue)){throw 'Autorun enable did not clean old duplicate'}
+  Run-Checked $launcher @('--autorun-disable')
+  if((Get-ItemProperty -LiteralPath $runKey -Name VoiceInvoker -ErrorAction SilentlyContinue)){throw 'Autorun disable failed'}
   $pkgPath=Join-Path $app 'package.json'
   $originalPkg=[IO.File]::ReadAllText($pkgPath)
   try {
@@ -107,11 +123,14 @@ try {
   $userFile=Join-Path $dest 'personal-notes.txt'
   [IO.File]::WriteAllText($userFile,'keep')
   (Get-Item -LiteralPath $model).LastWriteTimeUtc=$oldTime
+  (Get-Item -LiteralPath $modelV3).LastWriteTimeUtc=$oldTime
   (Get-Item -LiteralPath (Join-Path $dest 'VoiceInvoker.exe')).LastWriteTimeUtc=$oldTime
   $modelTime=(Get-Item -LiteralPath $model).LastWriteTimeUtc
+  $modelV3Time=(Get-Item -LiteralPath $modelV3).LastWriteTimeUtc
   $exeTime=(Get-Item -LiteralPath (Join-Path $dest 'VoiceInvoker.exe')).LastWriteTimeUtc
   Run-Checked $installerPath @('/S',"/D=$dest")
   if((Get-Item -LiteralPath $model).LastWriteTimeUtc -ne $modelTime){throw 'Valid V2 recopied'}
+  if((Get-Item -LiteralPath $modelV3).LastWriteTimeUtc -ne $modelV3Time){throw 'Valid V3 recopied'}
   if((Get-Item -LiteralPath (Join-Path $dest 'VoiceInvoker.exe')).LastWriteTimeUtc -ne $exeTime){throw 'Valid runtime recopied'}
   if(Test-Path -LiteralPath $legacyBat){throw 'Obsolete launcher not removed'}
   if(Test-Path -LiteralPath $legacyLog){throw 'Legacy log not archived'}
@@ -138,6 +157,7 @@ try {
   if([IO.File]::ReadAllText($config) -ne $prefs){throw 'Uninstall lost legacy preferences'}
   if([IO.File]::ReadAllText($migrated) -ne $newPrefs){throw 'Uninstall lost AppData preferences'}
   if((Get-FileHash -LiteralPath $model).Hash -ne $manifest.sha256){throw 'Uninstall lost model'}
+  if((Get-FileHash -LiteralPath $modelV3).Hash -ne $manifestV3.sha256){throw 'Uninstall lost V3 model'}
   Write-Host 'PASS: actual installer, installed launcher, upgrade, retained preferences, V2 repair, GSI restore and uninstall'
 } finally {
   $env:VI_DATA_DIR=$oldDataDir
