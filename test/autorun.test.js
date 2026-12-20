@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const path = require('node:path');
 const {
   AUTORUN_KEY, VALUE_NAME, isVoiceInvokerEntry, parseRegQuery,
   cleanupAutorun, setAutorun, getAutorunStatus, launcherPathFor,
@@ -83,6 +84,8 @@ test('status reports enabled state and duplicate names', () => {
 });
 
 test('launcher path prefers the installed GUI launcher', () => {
-  assert.equal(launcherPathFor('C:\\App\\VoiceInvoker.exe', (file) => file.endsWith('VoiceInvoker-Launcher.exe')), 'C:\\App\\VoiceInvoker-Launcher.exe');
-  assert.equal(launcherPathFor('C:\\App\\VoiceInvoker.exe', () => false), 'C:\\App\\VoiceInvoker.exe');
+  const exe = path.join('C:', 'App', 'VoiceInvoker.exe');
+  const launcher = path.join('C:', 'App', 'VoiceInvoker-Launcher.exe');
+  assert.equal(launcherPathFor(exe, (file) => file.endsWith('VoiceInvoker-Launcher.exe')), launcher);
+  assert.equal(launcherPathFor(exe, () => false), exe);
 });

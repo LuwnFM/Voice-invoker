@@ -65,11 +65,11 @@ try {
   if(-not (Test-Path -LiteralPath $desktop)){throw 'Desktop shortcut missing'}
   if((New-Object -ComObject WScript.Shell).CreateShortcut($desktop).TargetPath -ne $launcher){throw 'Wrong desktop shortcut target'}
   if((Get-ItemProperty -LiteralPath $runKey -Name VoiceInvoker -ErrorAction SilentlyContinue).VoiceInvoker){throw 'Autostart must be off by default'}
-  Run-Checked $launcher @('--autorun-enable', $launcher)
+  Run-Checked $launcher @('--autorun-enable', ('"'+$launcher+'"'))
   $expectedAuto='"'+$launcher+'" --no-dota'
   if((Get-ItemProperty -LiteralPath $runKey -Name VoiceInvoker).VoiceInvoker -ne $expectedAuto){throw 'Autorun enable failed'}
   Set-ItemProperty -LiteralPath $runKey -Name 'VoiceInvoker-old' -Value '"C:\Old\VoiceInvoker-Launcher.exe" --no-dota'
-  Run-Checked $launcher @('--autorun-enable', $launcher)
+  Run-Checked $launcher @('--autorun-enable', ('"'+$launcher+'"'))
   if((Get-ItemProperty -LiteralPath $runKey -Name 'VoiceInvoker-old' -ErrorAction SilentlyContinue)){throw 'Autorun enable did not clean old duplicate'}
   Run-Checked $launcher @('--autorun-disable')
   if((Get-ItemProperty -LiteralPath $runKey -Name VoiceInvoker -ErrorAction SilentlyContinue)){throw 'Autorun disable failed'}
