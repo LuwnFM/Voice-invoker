@@ -57,7 +57,10 @@ test('settings UI: hero phrases and generic ability preview are wired',()=>{
   assert.match(html,/heroAbilities/);
   assert.match(html,/buildHeroPhrases/);
   assert.match(html,/disabledHeroPhrases/);
+  assert.match(html,/customHeroPhrases/);
+  assert.match(html,/collectCustomHeroPhrases/);
   assert.match(html,/data-hero-spell/);
+  assert.match(html,/data-hero-custom/);
   assert.match(html,/heroPhrase/);
   assert.ok(!html.includes('Проверить анимацию Sun Strike'));
   assert.ok(!html.includes('относится к Инвокеру'));
@@ -69,6 +72,7 @@ test('main process: profile identity event and generic preview endpoint',()=>{
   assert.match(main,/profileIdentity/);
   assert.match(main,/\/preview-ability/);
   assert.match(main,/heroAbilities/);
+  assert.match(main,/customHeroPhrases/);
 });
 test('overlay HUD: click-through and no interactive controls',()=>{
   const html=read('overlay.html');
