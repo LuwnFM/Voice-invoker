@@ -9,13 +9,13 @@ $version = if ($package.releaseVersion) { $package.releaseVersion } else { $pack
 $model = Join-Path $root 'model\vosk-model-small-ru-invoker.tar.gz'
 $manifest = Get-Content (Join-Path $root 'model-manifest.json') -Raw | ConvertFrom-Json
 if ((Get-FileHash -LiteralPath $model -Algorithm SHA256).Hash -ne $manifest.sha256) { throw 'Invalid V2 archive' }
-$modelV3 = Join-Path $root 'model\vosk-model-small-ru-dota-v3.1.tar.gz'
+$modelV3 = Join-Path $root 'model\vosk-model-small-ru-dota-v3.1-checked.tar.gz'
 $manifestV3 = Get-Content (Join-Path $root 'model-manifest-v3.1.json') -Raw | ConvertFrom-Json
 if (-not (Test-Path -LiteralPath $modelV3)) { throw 'V3.1 archive missing' }
 if ((Get-FileHash -LiteralPath $modelV3 -Algorithm SHA256).Hash -ne $manifestV3.sha256) { throw 'Invalid V3.1 archive' }
 if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
 New-Item -ItemType Directory -Path $stage,$app | Out-Null
-Copy-Item -LiteralPath $modelV3 -Destination (Join-Path $out 'vosk-model-small-ru-dota-v3.1.tar.gz') -Force
+Copy-Item -LiteralPath $modelV3 -Destination (Join-Path $out 'vosk-model-small-ru-dota-v3.1-checked.tar.gz') -Force
 Copy-Item -Path (Join-Path $root 'node_modules\electron\dist\*') -Destination $stage -Recurse -Force
 Rename-Item -LiteralPath (Join-Path $stage 'electron.exe') -NewName 'VoiceInvoker.exe'
 $iconFile=Join-Path $out 'VoiceInvoker.ico'
@@ -96,6 +96,6 @@ if ($Installer) {
 }
 $packages=if($Installer){@($exe)}else{@($zip)}
 $checksums=@(foreach($package in $packages){(Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash.ToLowerInvariant()+'  '+[IO.Path]::GetFileName($package)})
-$checksums+=(Get-FileHash -LiteralPath $modelV3 -Algorithm SHA256).Hash.ToLowerInvariant()+'  vosk-model-small-ru-dota-v3.1.tar.gz'
+$checksums+=(Get-FileHash -LiteralPath $modelV3 -Algorithm SHA256).Hash.ToLowerInvariant()+'  vosk-model-small-ru-dota-v3.1-checked.tar.gz'
 [IO.File]::WriteAllLines((Join-Path $out 'SHA256SUMS.txt'),[string[]]$checksums,[Text.UTF8Encoding]::new($false))
 Write-Host "Windows packages: $out"

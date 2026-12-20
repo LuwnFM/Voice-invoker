@@ -87,7 +87,7 @@ jobs:
           path: |
             build-output/VoiceInvoker-Installer-*.exe
             build-output/SHA256SUMS.txt
-            build-output/vosk-model-small-ru-dota-v3.1.tar.gz
+            build-output/vosk-model-small-ru-dota-v3.1-checked.tar.gz
           if-no-files-found: error
           retention-days: 7
 

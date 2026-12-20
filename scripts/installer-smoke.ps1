@@ -53,7 +53,7 @@ try {
   $model=Join-Path $app 'model\vosk-model-small-ru-invoker.tar.gz'
   $manifest=Get-Content -LiteralPath (Join-Path $app 'model-manifest.json') -Raw | ConvertFrom-Json
   if((Get-FileHash -LiteralPath $model).Hash -ne $manifest.sha256){throw 'Model hash invalid'}
-  $modelV3=Join-Path $app 'model\vosk-model-small-ru-dota-v3.1.tar.gz'
+  $modelV3=Join-Path $app 'model\vosk-model-small-ru-dota-v3.1-checked.tar.gz'
   $manifestV3=Get-Content -LiteralPath (Join-Path $app 'model-manifest-v3.1.json') -Raw | ConvertFrom-Json
   if((Get-FileHash -LiteralPath $modelV3).Hash -ne $manifestV3.sha256){throw 'V3.1 model hash invalid'}
   $shortcut=Join-Path ([Environment]::GetFolderPath('Programs')) 'Voice Invoker\Voice Invoker.lnk'

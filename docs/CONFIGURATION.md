@@ -137,7 +137,7 @@ Ctrl+Shift+F10 включает обычный профиль, Ctrl+Shift+F11 �
 Обе модели — адаптация графов `vosk-model-small-ru-0.22`; акустическая модель и исходный словарь не переобучались.
 
 - **V2**: `vosk-model-small-ru-invoker.tar.gz` (46 102 389 байт, SHA-256 `dcba103f27b209415fae50065d420ab59f171bff7da047f60f3801c09de8ba90`). Входит в Installer; источники — Google Drive и резервный архив GitHub. Проверка размера и SHA-256 — по [manifest](../model-manifest.json). Если V2 недоступна, может использоваться штатная русская модель с 96 встроенными фразами вместо 143.
-- **V3.1 (полная)**: `vosk-model-small-ru-dota-v3.1.tar.gz` (47 699 504 байт, SHA-256 `8cb745ae63a903766fa01c08a6630e7a897be042495b3dbe3beb8a3add87133e`). Входит в Installer, включена по умолчанию и приложена к релизу `v1.1.3`. Содержит все русские фразы профилей 128 героев. Проверка размера и SHA-256 — по [manifest V3.1](../model-manifest-v3.1.json). Сборка: [Vosk V3.1 full](https://github.com/LuwnFM/Voice-invoker-but-rusty/actions/runs/50564702097).
+- **V3.1 (полная)**: `vosk-model-small-ru-dota-v3.1-checked.tar.gz` (47 707 344 байт, SHA-256 `3fd8f5bd81641ace5bbb607cd6fde923950f4b67fd5dd75072b3a095878c9c6a`). Входит в Installer, включена по умолчанию и приложена к релизу `v1.1.3`. Содержит все русские фразы профилей 128 героев. Проверка размера и SHA-256 — по [manifest V3.1](../model-manifest-v3.1.json). Сборка: [Vosk V3.1 full](https://github.com/LuwnFM/Voice-invoker-but-rusty/actions/runs/50564702097).
 
 При отсутствии или повреждении V3.1 приложение возвращается к V2. Для исходников `node scripts/fetch-model.js model` скачивает и проверяет обе модели.
 
