@@ -23,7 +23,7 @@ function namedItemTargets(raw){
 function planItem(spell,gsi,config,prepareOnly=false,now=Date.now()){
   const refuse=reason=>({refuse:spell.name+': '+reason});
   if(prepareOnly)return refuse('предмет нельзя подготовить');
-  if(!gsi||now-gsi.at>=5000||gsi.hero!=='npc_dota_hero_invoker'||gsi.alive!==true)return refuse('нет свежих данных живого Инвокера');
+  if(!gsi||now-gsi.at>=5000||!gsi.hero||gsi.alive!==true)return refuse('нет свежих данных живого героя');
   if(!Array.isArray(gsi.items))return refuse('нет данных инвентаря');
   if(spell.itemName){
     const matches=ITEM_SLOTS.filter(s=>gsi.items[s.itemSlot-1]?.name===spell.itemName);

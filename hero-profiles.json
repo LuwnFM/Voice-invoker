@@ -2652,9 +2652,7 @@
         "mechanics": []
       }
     },
-    "mechanics": [
-      "acoustic-scream"
-    ],
+    "mechanics": [],
     "review": "upstream-roster"
   },
   "npc_dota_hero_venomancer": {

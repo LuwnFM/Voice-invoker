@@ -590,7 +590,7 @@ function pump() {
       continue;
     }
     const profile=normalizeProfile(last?.state.timingProfile || config.timingProfile);
-    const selection=entry.hero?{}:ensureSelection(entry,profile,pump);
+    const selection=entry.hero||entry.item?{}:ensureSelection(entry,profile,pump);
     if(selection.wait)return;
     if(selection.refuse){queue.shift();cast(spell,phrase,selection,profile,prepareOnly);continue;}
     let p = plan(spell, prepareOnly);
@@ -1187,7 +1187,7 @@ async function handleRequest(req,res){
     const spell=Number.isFinite(body.scream)?heroProfiles.resolveScream(gsi,body.scream,Date.now(),options):typeof body.phrase==='string'&&body.phrase.length<=200?heroProfiles.resolve(gsi,body.phrase,Date.now(),modelWords,options):null;
     if(!spell)return done();
     if(spell.dispatch&&!testOnly){
-      if(queue.length<32){queue.push({spell,phrase:body.phrase||spell.name,prepareOnly:false,at:Date.now(),hero:true});pump();}
+      if(queue.length<32){queue.push({spell,phrase:body.phrase||spell.name,prepareOnly:false,at:Date.now(),hero:spell.kind!=='item',item:spell.kind==='item'});pump();}
     }else{
       log('Hero preview:',spell.id);
       broadcast({...last,event:'hero-preview',spell});

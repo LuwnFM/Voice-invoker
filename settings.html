@@ -177,6 +177,8 @@
 <h2>Фразы для слотов предметов</h2>
 <p class="hint">Введи любое слово или фразу из словаря модели, по одной на строку. Пустой список отключает голосовой слот. Фразы отключённых способностей можно использовать здесь; одинаковые активные команды не допускаются. Команда применяет предмет, который находится в этом слоте сейчас. Без свежего GSI предметы не применяются.</p>
 <div id="itemPhrases"></div>
+<p class="hint">Порог крика для слотов предметов (дБ, пусто — выключено). Работает при включённом применении криком.</p>
+<div id="screamItemThresholds" class="panel"></div>
 <h2>Фразы конкретных предметов</h2>
 <p class="hint">Предмет ищется по имени в текущем инвентаре, даже если его переложили. Например, item_rod_of_atos — «корни». Фразы слотов выше остаются независимыми. Нужна клавиша каждого используемого слота и свежий GSI.</p>
 <div id="namedItemPhrases" class="panel"></div><div class="actions"><button id="addNamedItem">Добавить фразы предмета</button></div>
@@ -184,7 +186,7 @@
 <p class="hint">Режим конкретного предмета имеет приоритет над режимом его текущего слота. Это не меняет бинды Dota. Выбирай только режим, соответствующий настройкам игры. Добавь предмет из GSI или введи его внутреннее имя (item_…). Голосовые команды назначаются выше: либо слоту, либо конкретному предмету. Здесь указывается только режим нажатия. Например: назначь слоту 2 фразу «корни» (если она есть в словаре), помести туда Rod of Atos и добавь здесь item_rod_of_atos с нужным режимом. При перестановке предмета его режим сохраняется, но фраза остаётся у прежнего слота. Без фразы слота или конкретного предмета голосовой команды нет. При успешной синхронизации режимы конкретных предметов из Dota учитываются автоматически.</p>
 <datalist id="knownItems"></datalist><div id="itemCastModes" class="panel"></div><div class="actions"><button id="addItemMode">Добавить предмет</button></div>
 <h2>Применение способностей криком</h2>
-<p class="hint">Выключено по умолчанию. При включении громкий протяжный крик применяет способность текущего героя. Порог в децибелах задаётся для каждой способности отдельно: чем выше порог (ближе к 0), тем громче нужно крикнуть. Работает для любого героя из профиля, включая Инвокера.</p>
+<p class="hint">Выключено по умолчанию. При включении громкий протяжный крик применяет способность текущего героя или предмет. Порог в децибелах задаётся для каждой способности и предмета отдельно: чем выше порог (ближе к 0), тем громче нужно крикнуть. Работает для любого героя из профиля, включая Инвокера.</p>
 <div class="opts"><label><input id="screamEnabled" type="checkbox"> Включить применение криком</label></div>
 <div id="screamThresholds" class="panel"></div>
 <h2>Совместимость ввода</h2>
@@ -640,17 +642,36 @@
       row.append(label,input);host.append(row);
     }
   }
+  function buildScreamItemThresholds(c){
+    const host=$('#screamItemThresholds');host.replaceChildren();
+    for(const slot of c.itemSlots||[]){
+      const row=document.createElement('div');row.className='row';
+      const label=document.createElement('div');label.className='label';label.textContent=slot.name;
+      const input=document.createElement('input');input.type='number';input.className='control';input.min='-60';input.max='0';input.step='0.5';input.placeholder='выкл';input.dataset.screamThreshold=slot.id;input.style.width='110px';
+      const saved=state.screamThresholds?.[slot.id];
+      input.value=Number.isFinite(saved)?String(saved):'';
+      input.addEventListener('change',()=>{const db=Number(input.value);if(input.value!==''&&Number.isFinite(db))state.screamThresholds[slot.id]=Math.round(db*10)/10;else delete state.screamThresholds[slot.id];status('Есть несохранённые изменения');});
+      row.append(label,input);host.append(row);
+    }
+  }
   function collectScreamThresholds(){
     const out={};
-    for(const input of document.querySelectorAll('#screamThresholds input[data-scream-threshold]')){
+    for(const input of document.querySelectorAll('input[data-scream-threshold]')){
       const el=/** @type {HTMLInputElement} */ (input);
       if(el.value==='')continue;
       const db=Number(el.value);
       if(Number.isFinite(db)&&db>=-60&&db<=0)out[el.dataset.screamThreshold]=Math.round(db*10)/10;
     }
+    for(const block of $('#namedItemPhrases').children){
+      const name=(/** @type {HTMLInputElement} */(block.querySelector('[data-named-item]'))).value.trim().toLowerCase();
+      const el=/** @type {HTMLInputElement} */(block.querySelector('[data-named-scream]'));
+      if(!name||!el||el.value==='')continue;
+      const db=Number(el.value);
+      if(Number.isFinite(db)&&db>=-60&&db<=0)out[name]=Math.round(db*10)/10;
+    }
     return out;
   }
-  function buildPhrases(c){buildInvokerPhrases(c);buildHeroPhrases(c);buildScreamThresholds(c);}
+  function buildPhrases(c){buildInvokerPhrases(c);buildHeroPhrases(c);buildScreamThresholds(c);buildScreamItemThresholds(c);}
   function selectedExclusions(){
     const out={};for(const b of /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('#phrases input[data-spell]'))){out[b.dataset.spell]??=[];if(!b.checked)out[b.dataset.spell].push(b.dataset.phrase);}return out;
   }
@@ -826,7 +847,13 @@
     area.className='control';area.style.width='100%';area.rows=3;area.placeholder='Одна фраза на строку';area.value=phrases.join('\n');area.dataset.namedPhrase='1';
     feedback.dataset.dictionary='named-item';bindDictionary(area,feedback,()=>{});
     area.addEventListener('input',()=>status('Есть несохранённые изменения'));input.addEventListener('input',()=>status('Есть несохранённые изменения'));
-    row.append(input,remove);block.append(row,area,feedback);$('#namedItemPhrases').append(block);
+    const screamRow=document.createElement('div'),screamLabel=document.createElement('div'),screamInput=document.createElement('input');
+    screamRow.className='row';screamLabel.className='label';screamLabel.textContent='Порог крика (дБ)';
+    screamInput.type='number';screamInput.className='control';screamInput.min='-60';screamInput.max='0';screamInput.step='0.5';screamInput.placeholder='выкл';screamInput.style.width='110px';screamInput.dataset.namedScream='1';
+    const saved=state.screamThresholds?.[name];screamInput.value=Number.isFinite(saved)?String(saved):'';
+    screamInput.addEventListener('change',()=>status('Есть несохранённые изменения'));
+    screamRow.append(screamLabel,screamInput);
+    row.append(input,remove);block.append(row,area,feedback,screamRow);$('#namedItemPhrases').append(block);
   }
   $('#addNamedItem').onclick=()=>addNamedItem();
   function collectNamedItems(){

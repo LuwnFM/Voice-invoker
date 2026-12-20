@@ -47,8 +47,27 @@ test('scream casting works for any hero and invoker',()=>{
   assert.equal(snapshot(pudge,1000,undefined,options).scream,true);
   assert.equal(snapshot(pudge,1000,undefined,{screamEnabled:false,screamThresholds:options.screamThresholds}).scream,false);
 });
-test('normalizeScreamThresholds keeps known abilities and valid dB',()=>{
+test('scream casting resolves item slots and named items for any hero',()=>{
+  const pudge=g('pudge',['pudge_meat_hook']);
+  const options={screamEnabled:true,screamThresholds:{item_slot_item1:-14,item_slot_neutral:-18,item_rod_of_atos:-10}};
+  const slot=resolveScream(pudge,-13,1000,options);
+  assert.equal(slot.id,'item_slot_item1');
+  assert.equal(slot.kind,'item');
+  assert.equal(/** @type {any} */ (slot).itemSlot,1);
+  assert.equal(slot.dispatch,true);
+  assert.equal(resolveScream(pudge,-17,1000,options).id,'item_slot_neutral');
+  assert.equal(resolveScream(pudge,-9,1000,options).id,'item_rod_of_atos');
+  assert.equal(resolveScream(pudge,-25,1000,options),null);
+  assert.equal(resolveScream(pudge,-13,1000,{screamEnabled:false,screamThresholds:options.screamThresholds}),null);
+  assert.equal(snapshot(pudge,1000,undefined,options).scream,true);
+  assert.equal(/** @type {any} */ (snapshot(pudge,1000,undefined,options).screamThresholds).item_slot_item1,-14);
+  const mixed={screamEnabled:true,screamThresholds:{pudge_meat_hook:-12,item_slot_item1:-14}};
+  assert.equal(resolveScream(pudge,-11,1000,mixed).id,'pudge_meat_hook');
+  assert.equal(resolveScream(pudge,-13,1000,mixed).id,'item_slot_item1');
+});
+test('normalizeScreamThresholds keeps known abilities, items and valid dB',()=>{
   assert.deepEqual(normalizeScreamThresholds({pudge_meat_hook:'-12.34',pudge_rot:-70,bad:-10}),{pudge_meat_hook:-12.3});
+  assert.deepEqual(normalizeScreamThresholds({item_slot_item1:'-14.2',item_rod_of_atos:-10,item_slot_bad:-10,item_empty:-10}),{item_slot_item1:-14.2,item_rod_of_atos:-10});
   assert.deepEqual(normalizeScreamThresholds(null),{});
 });
 test('scream detector emits measured dB of a sustained voiced signal and rearms after silence',()=>{
