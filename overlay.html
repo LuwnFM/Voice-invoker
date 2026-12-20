@@ -197,10 +197,20 @@
 
   let model;
   let legacyGrammar = [], currentProfile = null;
-  const screamDetector = createScreamDetector();
+  let screamDetector = createScreamDetector();
+  let screamDetectorKey = '';
+  function configureScreamDetector(profile){
+    const thresholds=profile?.screamThresholds||{};
+    const values=Object.values(thresholds).filter(Number.isFinite);
+    const minDb=values.length?Math.max(-60,Math.min(0,Math.min(...values))):-26;
+    const key=profile?.scream?String(minDb):'';
+    if(key===screamDetectorKey)return;
+    screamDetectorKey=key;
+    screamDetector=createScreamDetector({minDb});
+  }
   function sendHeroPreview(phrase, scream=null, finalFlush=false){
     if(testMode||!currentProfile||(!wantListening&&!finalFlush))return;
-    if(scream){if(!['preview','active'].includes(currentProfile.mode))return;}
+    if(scream!==null){if(!['preview','active','invoker'].includes(currentProfile.mode))return;}
     else if(currentProfile.mode!=='preview')return;
     fetch('/hero-preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hero:currentProfile.hero,revision:currentProfile.revision,phrase,scream})}).then(checkedResponse).catch(e=>logOverlayProblem('hero-preview',e));
   }
@@ -374,7 +384,7 @@
           for (let i = 0; i < data.length; i++) sum += data[i] * data[i];
           $('level').style.width = Math.min(100, Math.sqrt(sum / data.length) * 400) + '%';
         }
-        if (listening && !testMode && currentProfile?.scream) {const kind=screamDetector.push(data,audioCtx.sampleRate);if(kind)sendHeroPreview('',kind);}
+        if (listening && !testMode && currentProfile?.scream) {const kind=screamDetector.push(data,audioCtx.sampleRate);if(kind!==null)sendHeroPreview('',kind);}
         if (listening) feed(data);
         else {
           preroll.push(data);
@@ -535,12 +545,13 @@
     if(heroProfile && currentProfile?.revision!==heroProfile.revision){
       abortRecognition();
       currentProfile=heroProfile;
+      configureScreamDetector(currentProfile);
       grammar=heroProfile&&['preview','active'].includes(heroProfile.mode)&&!testMode?heroProfile.grammar:legacyGrammar;
       parse=createPhraseParser(grammar);
       if(event==='hero-profile'&&heroProfile.mode==='preview')toast('Профиль: '+heroProfile.name+' (тест)', '#6fbf45');
       else if(event==='hero-profile'&&heroProfile.mode==='active')toast('Профиль: '+heroProfile.name, '#6fbf45');
       else if(event==='hero-profile'&&heroProfile.mode==='mismatch')toast('Профиль не совпадает с GSI', '#ff9a2e');
-    }else if(heroProfile){currentProfile=heroProfile;}
+    }else if(heroProfile){currentProfile=heroProfile;configureScreamDetector(currentProfile);}
     const preview=currentProfile?.mode==='preview'&&!testMode;
     wantListening = s.enabled && !s.chat && (preview?currentProfile.speechReady:s.voiceReady) && (s.listening || s.testOnly);
     if (VOICE) {

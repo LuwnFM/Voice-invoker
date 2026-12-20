@@ -27,6 +27,12 @@ test('all eight item slots require fresh GSI, ready item and key; no preparation
    assert.equal(v.buildSequence(spell,ACTION.SLOT1).at(-1).type,'click');
  }
 });
+test('items can be planned for any live hero',()=>{
+ const item={name:'item_example',cooldown:0,can_cast:true};
+ const gsi={at:100,hero:'npc_dota_hero_pudge',alive:true,items:[item]};
+ const config={keys:{item1:'X'},castMode:'click'};
+ assert.deepEqual(planItem(ITEM_SLOTS[0],gsi,config,false,101),{itemSlot:1,action:ACTION.SLOT2});
+});
 test('custom phrases validate real dictionary tokens, empty lists disable, duplicate commands rejected',()=>{
  const [a,b]=ITEM_SLOTS,dict=new Set(['прыжок','вперёд','торнадо','готовь']);
  const raw={[a.id]:[' Прыжок ','прыжок вперёд','прыжок']};
