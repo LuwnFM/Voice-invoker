@@ -31,7 +31,7 @@ test('settings UI: static controls are visible, styled and wired',()=>{
   assert.match(html,/\.actions button,\.control\{[^}]*cursor:\s*pointer/);
 });
 
-test('settings UI: V3, hero profile and autorun controls are present and collected',()=>{
+test('settings UI: V3.1, hero profile and autorun controls are present and collected',()=>{
   const html=read('settings.html');
   for(const id of ['useV3Preview','importV3Model','v3ModelHint','autorun','manualHero'])assert.ok(html.includes('id="'+id+'"'),'missing #'+id);
   assert.match(html,/name="heroProfileMode"/);

@@ -1,9 +1,9 @@
-// Full Vosk Dota RU V3 model: verified archive selection, import and download.
+// Full Vosk Dota RU V3.1 model: verified archive selection, import and download.
 // The archive is never modified; V2 remains available as a fallback.
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const manifest = require('./model-manifest-v3.json');
+const manifest = require('./model-manifest-v3.1.json');
 
 function verifyBytes(bytes, expected) {
   return bytes.length === expected.size &&
@@ -22,20 +22,20 @@ function verifyModel(file, expected = manifest) {
 
 function selectModel(dir, enabled, expected = manifest) {
   const file = path.join(dir, expected.filename);
-  if (enabled === false) return { file, active: false, reason: 'V3 disabled' };
+  if (enabled === false) return { file, active: false, reason: 'V3.1 disabled' };
   return {
     file,
     active: verifyModel(file, expected),
-    reason: enabled === true ? 'V3 verification' : 'V3 disabled',
+    reason: enabled === true ? 'V3.1 verification' : 'V3.1 disabled',
   };
 }
 
 function importModel(source, dir, expected = manifest) {
   // Read once, validate exactly the bytes to be stored, then use an atomic rename.
   const stat = fs.statSync(source);
-  if (!stat.isFile() || stat.size !== expected.size) throw Error('Размер архива не соответствует V3');
+  if (!stat.isFile() || stat.size !== expected.size) throw Error('Размер архива не соответствует V3.1');
   const bytes = fs.readFileSync(source);
-  if (!verifyBytes(bytes, expected)) throw Error('SHA-256 архива не соответствует V3');
+  if (!verifyBytes(bytes, expected)) throw Error('SHA-256 архива не соответствует V3.1');
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, expected.filename);
   if (verifyModel(file, expected)) return file;
@@ -59,29 +59,29 @@ async function downloadModel(dir, enabled, {
   let tmp;
   try {
     fs.mkdirSync(dir, { recursive: true });
-    log('Скачиваю модель Vosk V3 (~48 МБ)...');
+    log('Скачиваю модель Vosk V3.1 (~48 МБ)...');
     const response = await fetchImpl(expected.downloadUrl, {
       redirect: 'follow', signal: AbortSignal.timeout(120000),
     });
     if (!response.ok) throw Object.assign(Error('HTTP ' + response.status + ' ' + response.statusText), { code: response.status });
     if (/text\/html|application\/json/i.test(response.headers.get('content-type') || '')) {
-      throw new Error('Сервер вернул страницу вместо архива V3');
+      throw new Error('Сервер вернул страницу вместо архива V3.1');
     }
-    if (!response.body) throw new Error('Пустой ответ V3');
+    if (!response.body) throw new Error('Пустой ответ V3.1');
     const chunks = [];
     let length = 0;
     for await (const chunk of response.body) {
       length += chunk.length;
-      if (length > expected.size) throw new Error('Размер V3 превышает manifest');
+      if (length > expected.size) throw new Error('Размер V3.1 превышает manifest');
       chunks.push(Buffer.from(chunk));
     }
     const bytes = Buffer.concat(chunks, length);
-    if (!verifyBytes(bytes, expected)) throw new Error('V3 SHA-256 или размер не совпали');
+    if (!verifyBytes(bytes, expected)) throw new Error('V3.1 SHA-256 или размер не совпали');
     tmp = current.file + '.' + crypto.randomUUID() + '.part';
     fs.writeFileSync(tmp, bytes, { flag: 'wx' });
     fs.renameSync(tmp, current.file);
-    log('Vosk V3 скачана и проверена (SHA-256 OK)');
-    return { file: current.file, active: true, reason: 'verified V3' };
+    log('Vosk V3.1 скачана и проверена (SHA-256 OK)');
+    return { file: current.file, active: true, reason: 'verified V3.1' };
   } catch (error) {
     logError?.('model', 'download-v3', error, { source: expected.downloadUrl });
     return { file: current.file, active: false, reason: 'download failed: ' + error.message };

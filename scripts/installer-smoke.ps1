@@ -53,9 +53,9 @@ try {
   $model=Join-Path $app 'model\vosk-model-small-ru-invoker.tar.gz'
   $manifest=Get-Content -LiteralPath (Join-Path $app 'model-manifest.json') -Raw | ConvertFrom-Json
   if((Get-FileHash -LiteralPath $model).Hash -ne $manifest.sha256){throw 'Model hash invalid'}
-  $modelV3=Join-Path $app 'model\vosk-model-small-ru-dota-v3.tar.gz'
-  $manifestV3=Get-Content -LiteralPath (Join-Path $app 'model-manifest-v3.json') -Raw | ConvertFrom-Json
-  if((Get-FileHash -LiteralPath $modelV3).Hash -ne $manifestV3.sha256){throw 'V3 model hash invalid'}
+  $modelV3=Join-Path $app 'model\vosk-model-small-ru-dota-v3.1.tar.gz'
+  $manifestV3=Get-Content -LiteralPath (Join-Path $app 'model-manifest-v3.1.json') -Raw | ConvertFrom-Json
+  if((Get-FileHash -LiteralPath $modelV3).Hash -ne $manifestV3.sha256){throw 'V3.1 model hash invalid'}
   $shortcut=Join-Path ([Environment]::GetFolderPath('Programs')) 'Voice Invoker\Voice Invoker.lnk'
   if(-not (Test-Path -LiteralPath $shortcut)){throw 'Launch shortcut missing'}
   $link=(New-Object -ComObject WScript.Shell).CreateShortcut($shortcut)
@@ -130,7 +130,7 @@ try {
   $exeTime=(Get-Item -LiteralPath (Join-Path $dest 'VoiceInvoker.exe')).LastWriteTimeUtc
   Run-Checked $installerPath @('/S',"/D=$dest")
   if((Get-Item -LiteralPath $model).LastWriteTimeUtc -ne $modelTime){throw 'Valid V2 recopied'}
-  if((Get-Item -LiteralPath $modelV3).LastWriteTimeUtc -ne $modelV3Time){throw 'Valid V3 recopied'}
+  if((Get-Item -LiteralPath $modelV3).LastWriteTimeUtc -ne $modelV3Time){throw 'Valid V3.1 recopied'}
   if((Get-Item -LiteralPath (Join-Path $dest 'VoiceInvoker.exe')).LastWriteTimeUtc -ne $exeTime){throw 'Valid runtime recopied'}
   if(Test-Path -LiteralPath $legacyBat){throw 'Obsolete launcher not removed'}
   if(Test-Path -LiteralPath $legacyLog){throw 'Legacy log not archived'}
@@ -157,7 +157,7 @@ try {
   if([IO.File]::ReadAllText($config) -ne $prefs){throw 'Uninstall lost legacy preferences'}
   if([IO.File]::ReadAllText($migrated) -ne $newPrefs){throw 'Uninstall lost AppData preferences'}
   if((Get-FileHash -LiteralPath $model).Hash -ne $manifest.sha256){throw 'Uninstall lost model'}
-  if((Get-FileHash -LiteralPath $modelV3).Hash -ne $manifestV3.sha256){throw 'Uninstall lost V3 model'}
+  if((Get-FileHash -LiteralPath $modelV3).Hash -ne $manifestV3.sha256){throw 'Uninstall lost V3.1 model'}
   Write-Host 'PASS: actual installer, installed launcher, upgrade, retained preferences, V2 repair, GSI restore and uninstall'
 } finally {
   $env:VI_DATA_DIR=$oldDataDir

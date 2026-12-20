@@ -1,8 +1,0 @@
-{
-  "filename": "vosk-model-small-ru-dota-v3.tar.gz",
-  "version": "v3",
-  "size": 47696475,
-  "sha256": "77bdbd71909d0b51ae8aa03a7e165dc91e5df39e02c7180c183eae5b1f80d52f",
-  "downloadUrl": "https://github.com/LuwnFM/Voice-invoker/releases/download/v1.1.3/vosk-model-small-ru-dota-v3.tar.gz",
-  "source": "https://github.com/LuwnFM/Voice-invoker-but-rusty/actions/runs/50564702097"
-}

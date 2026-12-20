@@ -196,7 +196,7 @@
 <div class="opts"><label><input id="autorun" type="checkbox"> Добавлять в автозапуск Windows (без запуска Dota)</label></div>
 <p class="hint">При включении старые записи Voice Invoker в автозапуске удаляются, чтобы не дублировались версии. Отключение удаляет все такие записи.</p>
 <h2>Дополнительно</h2>
-<div class="opts"><label><input id="useV3Preview" type="checkbox"> Vosk V3 (полная модель, после перезапуска)</label><button id="importV3Model" type="button" class="control">Импорт архива V3</button></div><p class="hint" id="v3ModelHint">V3 — полная модель с лексикой всех героев. V2 остаётся резервной; принимается только проверенный архив.</p>
+<div class="opts"><label><input id="useV3Preview" type="checkbox"> Vosk V3.1 (полная модель, после перезапуска)</label><button id="importV3Model" type="button" class="control">Импорт архива V3.1</button></div><p class="hint" id="v3ModelHint">V3.1 — полная модель с лексикой всех героев. V2 остаётся резервной; принимается только проверенный архив.</p>
 <div class="opts" id="experimentalModels">
   <label><input type="radio" name="experimentalModel" value="" checked> Обычная модель</label>
   <label><input type="radio" name="experimentalModel" value="frames3"> frames-per-chunk=3</label>
@@ -655,13 +655,13 @@
   $('#restartVoice').onclick=()=>restartVoiceAction();
   $('#importV3Model').onclick=async()=>{
     try{
-      const response=await fetch('/import-v3-model',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+      const response=await fetch('/import-v3.1-model',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
       const result=await response.json();
       if(result.canceled)return;
-      if(!result.ok)throw Error(result.error||'Не удалось импортировать V3');
+      if(!result.ok)throw Error(result.error||'Не удалось импортировать V3.1');
       $('#useV3Preview').checked=true;
-      $('#v3ModelHint').textContent='Архив V3 проверен. Сохрани настройки и перезапусти.';
-      status('V3 импортирована, сохрани настройки и перезапусти.');
+      $('#v3ModelHint').textContent='Архив V3.1 проверен. Сохрани настройки и перезапусти.';
+      status('V3.1 импортирована, сохрани настройки и перезапусти.');
     }catch(e){status(e.message,'bad');}
   };
   $('#resetVoiceCache').onclick=()=>restartVoiceAction({resetCache:true});
@@ -810,7 +810,7 @@
     $('#inputHoldMs').disabled=$('#debugSteps').disabled=c.diagnosticInput===true;
     pick('experimentalModel',c.experimentalModel||(c.experimentalFrames?'frames3':''));
     $('#useV3Preview').checked=c.useV3!==undefined?c.useV3===true:c.useV3Preview===true;
-    if(c.v3Imported||c.v3PreviewImported)$('#v3ModelHint').textContent='Архив V3 проверен. Включи модель и перезапусти; проверка SHA-256 при запуске.';
+    if(c.v3Imported||c.v3PreviewImported)$('#v3ModelHint').textContent='Архив V3.1 проверен. Включи модель и перезапусти; проверка SHA-256 при запуске.';
     const heroSelect=$('#manualHero');
     heroSelect.replaceChildren(new Option('—',''),...(c.heroProfiles||[]).map(h=>new Option(h.name+' ('+h.id.replace('npc_dota_hero_','')+')',h.id)));
     heroSelect.value=c.manualHero||'';

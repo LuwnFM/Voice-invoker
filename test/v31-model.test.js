@@ -4,23 +4,23 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const crypto = require('node:crypto');
-const { selectModel, importModel, downloadModel, verifyModel } = require('../v3-model');
+const { selectModel, importModel, downloadModel, verifyModel } = require('../v31-model');
 
-function expectedFor(bytes, filename = 'v3.tar.gz') {
+function expectedFor(bytes, filename = 'v3.1.tar.gz') {
   return {
     filename,
-    version: 'v3',
+    version: 'v3.1',
     size: bytes.length,
     sha256: crypto.createHash('sha256').update(bytes).digest('hex'),
-    downloadUrl: 'https://example.invalid/v3.tar.gz',
+    downloadUrl: 'https://example.invalid/v3.1.tar.gz',
     source: 'test',
   };
 }
 
-test('V3 model is opt-in and accepts only exact verified bytes', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vi-v3-full-test-'));
+test('V3.1 model is opt-in and accepts only exact verified bytes', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vi-v31-full-test-'));
   try {
-    const bytes = Buffer.from('full v3 model');
+    const bytes = Buffer.from('full v3.1 model');
     const expected = expectedFor(bytes);
     const source = path.join(dir, 'source');
     const data = path.join(dir, 'profile');
@@ -40,10 +40,10 @@ test('V3 model is opt-in and accepts only exact verified bytes', () => {
   }
 });
 
-test('V3 download verifies bytes and rejects a wrong hash without replacing the file', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vi-v3-download-test-'));
+test('V3.1 download verifies bytes and rejects a wrong hash without replacing the file', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vi-v31-download-test-'));
   try {
-    const bytes = Buffer.from('downloaded v3 model');
+    const bytes = Buffer.from('downloaded v3.1 model');
     const expected = expectedFor(bytes);
     const ok = await downloadModel(dir, true, {
       expected,

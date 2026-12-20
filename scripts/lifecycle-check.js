@@ -62,16 +62,16 @@ async function ready(previous=0) {
   const supervisor=start();
   console.log('Initial launcher exited, detached supervisor PID',supervisor);
   const first=await ready();
-  await waitFor('offline V3 and fake audio stream ready',async()=>{const d=await (await fetch(base+'/diagnostics')).json();return d.voiceReady&&d.modelVerified&&d.voicePhase==='ready';},120000);
+  await waitFor('offline V3.1 and fake audio stream ready',async()=>{const d=await (await fetch(base+'/diagnostics')).json();return d.voiceReady&&d.modelVerified&&d.voicePhase==='ready';},120000);
   const initialDiag=await (await fetch(base+'/diagnostics')).json();
-  assert.equal(initialDiag.modelVersion,'v3','V3 must be the default model');
+  assert.equal(initialDiag.modelVersion,'v3.1','V3.1 must be the default model');
   const initialConfig=await (await fetch(base+'/config')).json();
-  assert.equal(initialConfig.useV3,true,'V3 setting must default to true');
-  assert.equal(initialConfig.v3Imported,true,'V3 archive must be detected');
+  assert.equal(initialConfig.useV3,true,'V3.1 setting must default to true');
+  assert.equal(initialConfig.v3Imported,true,'V3.1 archive must be detected');
   assert.equal(initialConfig.heroProfiles.length,128,'all hero profiles must be exposed');
   assert.equal(initialConfig.heroProfileMode,'auto');
   assert.equal(typeof initialConfig.autorun?.enabled,'boolean');
-  console.log('PASS: offline real V3 in renderer and simulated audio input');
+  console.log('PASS: offline real V3.1 in renderer and simulated audio input');
   const legacyBeforeSettings=fs.readFileSync(config,'utf8');
   const manualSave=await fetch(base+'/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({heroProfileMode:'manual',manualHero:'npc_dota_hero_pudge'})});
   assert.equal(manualSave.status,200);
@@ -102,7 +102,7 @@ async function ready(previous=0) {
   const restoreSettings=await fetch(base+'/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({castMode:'click',listen:'hold',blockKeys:[],slotCastModes:{}})});
   assert.equal(restoreSettings.status,200);
   fs.writeFileSync(migratedConfig,legacyBeforeSettings);
-  console.log('PASS: V3/V2, manual hero profile, cast mode, listen mode, block keys and slot modes settings round-trip');
+  console.log('PASS: V3.1/V2, manual hero profile, cast mode, listen mode, block keys and slot modes settings round-trip');
   const logFile=path.join(dataDir,'log.txt');
   const errorText='Original worker error\n'+'.'.repeat(2048)+' full tail';
   const reportFailure=await fetch(base+'/voice-status',{

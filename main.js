@@ -70,7 +70,7 @@ const config = {
   // Универсальные профили героев: auto — по GSI, manual — выбранный профиль.
   heroProfileMode: 'auto',
   manualHero: '',
-  // Полная модель Vosk V3 по умолчанию; V2 остаётся резервной.
+  // Полная модель Vosk V3.1 по умолчанию; V2 остаётся резервной.
   useV3: true,
   abilityCastModes: {},
   // Экспериментальный режим декодера: '' | frames3 | fast | accurate.
@@ -174,7 +174,7 @@ config.experimentalModel=typeof userConfig.experimentalModel==='string'&&Object.
 const firstRun = !userConfig.keys;
 
 const { prepareExpandedModel } = require('./model-selection');
-const {selectModel:selectV3,importModel:importV3,downloadModel:downloadV3,manifest:v3Manifest}=require('./v3-model');
+const {selectModel:selectV3,importModel:importV3,downloadModel:downloadV3,manifest:v3Manifest}=require('./v31-model');
 const MODEL_DIR = path.join(__dirname, 'model');
 const RU_NAME = 'vosk-model-small-ru-0.22';
 const RU_URL = `https://alphacephei.com/vosk/models/${RU_NAME}.zip`;
@@ -1103,10 +1103,10 @@ async function handleRequest(req,res){
     try{result=checkDictionary(modelWords,body.phrases);}catch(e){res.writeHead(400,{'Content-Type':'application/json'});return res.end(JSON.stringify({error:e.message}));}
     res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});return res.end(JSON.stringify(result));
   }
-  if(p==='/import-v3-model'&&req.method==='POST'){
-    const selected=await dialog.showOpenDialog({title:'Выбрать проверенный архив Vosk V3',properties:['openFile'],filters:[{name:'Модель Vosk',extensions:['gz']}]});
+  if((p==='/import-v3.1-model'||p==='/import-v3-model')&&req.method==='POST'){
+    const selected=await dialog.showOpenDialog({title:'Выбрать проверенный архив Vosk V3.1',properties:['openFile'],filters:[{name:'Модель Vosk',extensions:['gz']}]});
     if(selected.canceled||!selected.filePaths[0]){res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:false,canceled:true}));}
-    try{importV3(selected.filePaths[0],DATA_DIR);log('V3 archive imported: SHA-256 OK');res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:true}));}
+    try{importV3(selected.filePaths[0],DATA_DIR);log('V3.1 archive imported: SHA-256 OK');res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:true}));}
     catch(e){logProblem('model','import-v3',e);res.writeHead(400,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:false,error:e.message}));}
   }
   if (p === '/config' && req.method === 'GET') {
@@ -1465,12 +1465,12 @@ app.whenReady().then(async () => {
   try {
     let v3=selectV3(DATA_DIR,config.useV3===true);
     if(!v3.active){const bundled=selectV3(MODEL_DIR,config.useV3===true);if(bundled.active)v3=bundled;}
-    if(config.useV3===true&&!v3.active){log('V3 missing or invalid; trying to download verified V3');v3=await downloadV3(DATA_DIR,true,{log,logError:logProblem});}
-    if(config.useV3===true&&!v3.active)log('V3 unavailable; falling back to V2');
+    if(config.useV3===true&&!v3.active){log('V3.1 missing or invalid; trying to download verified V3.1');v3=await downloadV3(DATA_DIR,true,{log,logError:logProblem});}
+    if(config.useV3===true&&!v3.active)log('V3.1 unavailable; falling back to V2');
     const modelSelection = modelInfo = v3.active ? v3 : await prepareExpandedModel(MODEL_DIR, userConfig.expandedVocabulary, { log, logError:logProblem });
     if (modelSelection.active) RU_PATH = modelSelection.file;
-    activeModelVersion=v3.active?'v3':modelSelection.active?'v2':'stock';
-    if(v3.active)modelRoute='/model-v3-'+v3Manifest.sha256.slice(0,16)+'.tar.gz';
+    activeModelVersion=v3.active?v3Manifest.version:modelSelection.active?'v2':'stock';
+    if(v3.active)modelRoute='/model-'+v3Manifest.version+'-'+v3Manifest.sha256.slice(0,16)+'.tar.gz';
     log('Vosk:', modelSelection.active ? activeModelVersion+' (SHA-256 OK)' : 'stock ru-0.22; expanded model: ' + modelSelection.reason);
     await ensureModel();
     try {modelWords=readModelWords(RU_PATH);log('Словарь модели:',modelWords.size,'слов');}catch(e){logProblem('model','read-dictionary',e);}
