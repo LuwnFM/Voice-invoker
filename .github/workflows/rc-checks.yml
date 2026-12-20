@@ -21,8 +21,8 @@ jobs:
         node: ['22', '26']
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: ${{ matrix.node }}
           cache: npm
@@ -80,14 +80,14 @@ jobs:
         run: |
           $version = node -p "require('./package.json').releaseVersion"
           .\scripts\installer-smoke.ps1 -Installer (Get-Item "build-output/VoiceInvoker-Installer-$version.exe").FullName
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: matrix.node == '22'
         with:
           name: windows-packages
           path: |
             build-output/VoiceInvoker-Installer-*.exe
             build-output/SHA256SUMS.txt
-            model/vosk-model-small-ru-dota-v3.tar.gz
+            build-output/vosk-model-small-ru-dota-v3.tar.gz
           if-no-files-found: error
           retention-days: 7
 
@@ -98,21 +98,16 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: '22'
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v6
         with:
           name: windows-packages
           path: windows-packages
       - name: Verify Windows package checksums
-        run: |
-          set -euo pipefail
-          if [ -f windows-packages/model/vosk-model-small-ru-dota-v3.tar.gz ]; then
-            cp windows-packages/model/vosk-model-small-ru-dota-v3.tar.gz windows-packages/
-          fi
-          cd windows-packages && sha256sum --check SHA256SUMS.txt
+        run: cd windows-packages && sha256sum --check SHA256SUMS.txt
       - name: Publish single Windows installer
         env:
           GH_TOKEN: ${{ github.token }}

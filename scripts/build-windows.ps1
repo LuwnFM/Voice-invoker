@@ -15,6 +15,7 @@ if (-not (Test-Path -LiteralPath $modelV3)) { throw 'V3 archive missing' }
 if ((Get-FileHash -LiteralPath $modelV3 -Algorithm SHA256).Hash -ne $manifestV3.sha256) { throw 'Invalid V3 archive' }
 if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
 New-Item -ItemType Directory -Path $stage,$app | Out-Null
+Copy-Item -LiteralPath $modelV3 -Destination (Join-Path $out 'vosk-model-small-ru-dota-v3.tar.gz') -Force
 Copy-Item -Path (Join-Path $root 'node_modules\electron\dist\*') -Destination $stage -Recurse -Force
 Rename-Item -LiteralPath (Join-Path $stage 'electron.exe') -NewName 'VoiceInvoker.exe'
 $iconFile=Join-Path $out 'VoiceInvoker.ico'
