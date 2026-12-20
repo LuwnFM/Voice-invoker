@@ -1,10 +1,10 @@
-/* Independent two-level acoustic candidate detector. Preview only. */
+/* Independent acoustic scream detector. Emits the measured level (dB) of a sustained voiced scream. */
 (function(root) {
   'use strict';
-  function createScreamDetector({ minDb=-26, quietMaxDb=-17, loudMinDb=-9, quietHoldMs=250, loudHoldMs=450, rearmMs=300 } = {}) {
-    if(![minDb,quietMaxDb,loudMinDb,quietHoldMs,loudHoldMs,rearmMs].every(Number.isFinite)||minDb>=quietMaxDb||quietMaxDb>=loudMinDb||loudMinDb>0||Math.min(quietHoldMs,loudHoldMs,rearmMs)<=0)throw Error('Invalid scream thresholds');
-    let zone=null, held=0, silence=0, latched=false, floor=0, ceiling=0;
-    function reset(){zone=null;held=0;silence=0;latched=false;floor=0;ceiling=0;}
+  function createScreamDetector({ minDb=-26, holdMs=250, rearmMs=300 } = {}) {
+    if(![minDb,holdMs,rearmMs].every(Number.isFinite)||minDb<-60||minDb>0||holdMs<=0||rearmMs<=0)throw Error('Invalid scream thresholds');
+    let held=0, silence=0, latched=false, peak=-Infinity;
+    function reset(){held=0;silence=0;latched=false;peak=-Infinity;}
     function push(samples,rate){
       if(!samples.length||!Number.isFinite(rate)||rate<8000)return null;
       let sum=0,crosses=0;
@@ -27,20 +27,19 @@
         }
       }
       if(!voiced){
-        zone=null;held=0;
+        held=0;peak=-Infinity;
         if(db<minDb){silence+=ms;if(silence>=rearmMs)latched=false;}else silence=0;
         return null;
       }
       silence=0;
       if(latched)return null;
-      const next=db>=loudMinDb?'loud':db<=quietMaxDb?'quiet':null;
-      if(!next){zone=null;held=0;return null;}
-      if(next!==zone){zone=next;held=0;floor=ceiling=db;}
-      floor=Math.min(floor,db);ceiling=Math.max(ceiling,db);
-      if(next==='quiet'&&ceiling-floor>2.5){held=0;floor=ceiling=db;}
       held+=ms;
-      if(held<(next==='loud'?loudHoldMs:quietHoldMs))return null;
-      latched=true;return next;
+      peak=Math.max(peak,db);
+      if(held<holdMs)return null;
+      latched=true;
+      const level=Math.round(peak*10)/10;
+      peak=-Infinity;
+      return level;
     }
     return {push,reset};
   }

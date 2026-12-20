@@ -48,7 +48,7 @@ const { decodeVoiceCommand } = require('./phrase-parser');
 const { normalizeProfile, getTiming, encodeCast, MAX_CAST_ID, profileLabel } = require('./timing-profiles');
 const { WM_APP_VOICE_READY, WM_APP_CAST, WM_APP_QUIT, WM_APP_TOGGLE, WM_APP_BINDINGS, WM_APP_HERO_CAST } = require('./messages');
 
-/** @type {{port:number,authToken:string,keys:Record<string,string>,voiceChatKey:string,blockKeys:string[],listen:string,castMode:string,timingProfile:string,keyDelayMs:number,castDelayMs:number,slotWaitMs:number,clickDelayMs:number,altDelayMs:number,chainGapMs:number,microphone:string,windowTitle:string,phrases:Record<string,string[]>,acceptInjected:boolean,debugSteps:boolean,inputHoldMs?:number,hotkeys?:Record<string,string>,experimentalFrames?:boolean,experimentalModel?:string,testOnly?:boolean,disabledPhrases?:Record<string,string[]>,customSpellPhrases?:Record<string,string[]>,itemPhrases?:Record<string,string[]>,expandedVocabulary?:boolean,slotCastModes?:Record<string,string>,itemCastModes?:Record<string,string>,namedItemPhrases?:Record<string,string[]>,syncedItemCastModes?:Record<string,string>,autoSyncBindings?:boolean,syncQuickcast?:boolean,heroProfileMode?:string,manualHero?:string,useV3?:boolean,abilityCastModes?:Record<string,string>,disabledHeroPhrases?:Record<string,string[]>,customHeroPhrases?:Record<string,string[]>}} */
+/** @type {{port:number,authToken:string,keys:Record<string,string>,voiceChatKey:string,blockKeys:string[],listen:string,castMode:string,timingProfile:string,keyDelayMs:number,castDelayMs:number,slotWaitMs:number,clickDelayMs:number,altDelayMs:number,chainGapMs:number,microphone:string,windowTitle:string,phrases:Record<string,string[]>,acceptInjected:boolean,debugSteps:boolean,inputHoldMs?:number,hotkeys?:Record<string,string>,experimentalFrames?:boolean,experimentalModel?:string,testOnly?:boolean,disabledPhrases?:Record<string,string[]>,customSpellPhrases?:Record<string,string[]>,itemPhrases?:Record<string,string[]>,expandedVocabulary?:boolean,slotCastModes?:Record<string,string>,itemCastModes?:Record<string,string>,namedItemPhrases?:Record<string,string[]>,syncedItemCastModes?:Record<string,string>,autoSyncBindings?:boolean,syncQuickcast?:boolean,heroProfileMode?:string,manualHero?:string,useV3?:boolean,abilityCastModes?:Record<string,string>,disabledHeroPhrases?:Record<string,string[]>,customHeroPhrases?:Record<string,string[]>,screamEnabled?:boolean,screamThresholds?:Record<string,number>}} */
 const config = {
   port: 3055,
   // Должен совпадать с "token" в gamestate_integration_voice_invoke.cfg
@@ -70,6 +70,9 @@ const config = {
   // Универсальные профили героев: auto — по GSI, manual — выбранный профиль.
   heroProfileMode: 'auto',
   manualHero: '',
+  // Применение способностей громким криком: выключено по умолчанию.
+  screamEnabled: false,
+  screamThresholds: {},
   // Полная модель Vosk V3.1 по умолчанию; V2 остаётся резервной.
   useV3: true,
   abilityCastModes: {},
@@ -171,6 +174,8 @@ config.manualHero=typeof userConfig.manualHero==='string'&&Object.hasOwn(require
 config.abilityCastModes=userConfig.abilityCastModes&&typeof userConfig.abilityCastModes==='object'?{...userConfig.abilityCastModes}:{};
 config.customHeroPhrases=heroProfiles.normalizeCustomHeroPhrases(userConfig.customHeroPhrases);
 config.disabledHeroPhrases=heroProfiles.normalizeDisabledPhrases(userConfig.disabledHeroPhrases,config.customHeroPhrases);
+config.screamEnabled=userConfig.screamEnabled===true;
+config.screamThresholds=heroProfiles.normalizeScreamThresholds(userConfig.screamThresholds);
 config.experimentalModel=typeof userConfig.experimentalModel==='string'&&Object.hasOwn(EXPERIMENTS,userConfig.experimentalModel)?userConfig.experimentalModel:(userConfig.experimentalFrames===true?'frames3':'');
 // Клавиши ещё ни разу не настраивались — при запуске откроем окно настроек
 const firstRun = !userConfig.keys;
@@ -294,10 +299,10 @@ let gsiWarned = false;
 let gsiRejectedAt = null;
 let lastHookReadiness=null;
 let heroProfileRevision=0, heroProfileKey='', heroProfileIdentity='';
-function heroProfileOptions(){return {mode:config.heroProfileMode,manualHero:config.manualHero,disabledHeroPhrases:config.disabledHeroPhrases||{},customHeroPhrases:config.customHeroPhrases||{}};}
+function heroProfileOptions(){return {mode:config.heroProfileMode,manualHero:config.manualHero,disabledHeroPhrases:config.disabledHeroPhrases||{},customHeroPhrases:config.customHeroPhrases||{},screamEnabled:config.screamEnabled===true,screamThresholds:config.screamThresholds||{}};}
 function currentHeroProfile(){return {...heroProfiles.snapshot(gsi,Date.now(),modelWords,heroProfileOptions()),revision:heroProfileRevision,speechReady:voiceReady};}
 function refreshHeroProfile(){
- const p=heroProfiles.snapshot(gsi,Date.now(),modelWords,heroProfileOptions()), key=JSON.stringify([p.hero,p.mode,p.grammar,p.scream,p.form,p.manual,p.gsiHero]);
+ const p=heroProfiles.snapshot(gsi,Date.now(),modelWords,heroProfileOptions()), key=JSON.stringify([p.hero,p.mode,p.grammar,p.scream,p.screamThresholds,p.form,p.manual,p.gsiHero]);
  if(key===heroProfileKey)return;
  const identity=heroProfiles.profileIdentity(p), identityChanged=identity!==heroProfileIdentity;
  heroProfileKey=key;heroProfileIdentity=identity;heroProfileRevision++;
@@ -793,6 +798,8 @@ function settingsData() {
     heroAbilities: heroProfiles.profileAbilities(hp.hero, hp.form, heroProfileOptions()),
     disabledHeroPhrases: config.disabledHeroPhrases || {},
     customHeroPhrases: config.customHeroPhrases || {},
+    screamEnabled: config.screamEnabled === true,
+    screamThresholds: config.screamThresholds || {},
     autorun: autorun.getAutorunStatus(),
     slotCastModes: userConfig.slotCastModes || {},
     abilityCastModes: config.abilityCastModes || {},
@@ -824,6 +831,8 @@ function saveSettings(body) {
   if (body.disabledPhrases !== undefined) out.disabledPhrases = body.disabledPhrases;
   if (body.customHeroPhrases !== undefined) out.customHeroPhrases = body.customHeroPhrases;
   if (body.disabledHeroPhrases !== undefined) out.disabledHeroPhrases = body.disabledHeroPhrases;
+  if (typeof body.screamEnabled === 'boolean') out.screamEnabled = body.screamEnabled;
+  if (body.screamThresholds !== undefined) out.screamThresholds = heroProfiles.normalizeScreamThresholds(body.screamThresholds);
   if (body.customSpellPhrases !== undefined) out.customSpellPhrases = body.customSpellPhrases;
   if(typeof body.useV3==='boolean')out.useV3=body.useV3;
   else if(typeof body.useV3Preview==='boolean')out.useV3=body.useV3Preview;
@@ -849,6 +858,8 @@ function saveSettings(body) {
   userConfig = out;
   config.customHeroPhrases = out.customHeroPhrases || {};
   config.disabledHeroPhrases = out.disabledHeroPhrases || {};
+  config.screamEnabled = out.screamEnabled === true;
+  config.screamThresholds = out.screamThresholds || {};
   configInvalid=false;
   config.heroProfileMode=out.heroProfileMode==='manual'?'manual':'auto';
   config.manualHero=out.manualHero||'';
@@ -1173,7 +1184,7 @@ async function handleRequest(req,res){
     const options=heroProfileOptions();
     const profile=heroProfiles.snapshot(gsi,Date.now(),modelWords,options);
     if(body.hero!==profile.hero)return done();
-    const spell=(body.scream==='quiet'||body.scream==='loud')?heroProfiles.resolveScream(gsi,body.scream,Date.now(),options):typeof body.phrase==='string'&&body.phrase.length<=200?heroProfiles.resolve(gsi,body.phrase,Date.now(),modelWords,options):null;
+    const spell=Number.isFinite(body.scream)?heroProfiles.resolveScream(gsi,body.scream,Date.now(),options):typeof body.phrase==='string'&&body.phrase.length<=200?heroProfiles.resolve(gsi,body.phrase,Date.now(),modelWords,options):null;
     if(!spell)return done();
     if(spell.dispatch&&!testOnly){
       if(queue.length<32){queue.push({spell,phrase:body.phrase||spell.name,prepareOnly:false,at:Date.now(),hero:true});pump();}

@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {snapshot,resolve,resolveScream,planHero,heroList,profileAbilities,previewAbility,profileIdentity,normalizeDisabledPhrases,normalizeCustomHeroPhrases,validateCustomHeroPhrases}=require('../hero-profiles');
+const {snapshot,resolve,resolveScream,planHero,heroList,profileAbilities,previewAbility,profileIdentity,normalizeDisabledPhrases,normalizeCustomHeroPhrases,validateCustomHeroPhrases,normalizeScreamThresholds}=require('../hero-profiles');
 const {createVoiceCast,ACTION}=require('../logic');
 const {readBindings}=require('../dota-bindings');
 const {bindingUpdate}=require('../binding-sync');
@@ -20,24 +20,51 @@ test('GSI-filtered slang and cross-hero isolation',()=>{
   assert.equal(resolve(pudge,'вонючки',6000),null);
   assert.equal(resolve({...pudge,alive:false},'вонючки',1001),null);
 });
-test('two scream routes apply to QoP with live respective abilities only',()=>{
+test('scream casting is disabled by default and uses per-ability thresholds',()=>{
   const q=g('queenofpain',['queenofpain_sonic_wave','queenofpain_scream_of_pain']);
-  assert.equal(resolveScream(q,'loud',1000).id,'queenofpain_sonic_wave');
-  assert.equal(resolveScream(q,'quiet',1000).id,'queenofpain_scream_of_pain');
-  assert.equal(resolveScream(g('queenofpain',['queenofpain_scream_of_pain']),'loud',1000),null);
-  assert.equal(resolveScream(g('pudge',['queenofpain_sonic_wave']),'loud',1000),null);
-  assert.equal(resolveScream(q,'loud',6000),null);
+  const options={screamEnabled:true,screamThresholds:{queenofpain_sonic_wave:-12,queenofpain_scream_of_pain:-20}};
+  assert.equal(resolveScream(q,-10,1000),null);
+  assert.equal(resolveScream(q,-10,1000,{screamThresholds:options.screamThresholds}),null);
+  assert.equal(resolveScream(q,-10,1000,options).id,'queenofpain_sonic_wave');
+  assert.equal(resolveScream(q,-15,1000,options).id,'queenofpain_scream_of_pain');
+  assert.equal(resolveScream(q,-25,1000,options),null);
+  assert.equal(resolveScream(g('queenofpain',['queenofpain_scream_of_pain']),-10,1000,options).id,'queenofpain_scream_of_pain');
+  assert.equal(resolveScream(g('queenofpain',['queenofpain_scream_of_pain']),-25,1000,options),null);
+  assert.equal(resolveScream(g('pudge',['queenofpain_sonic_wave']),-10,1000,options),null);
+  assert.equal(resolveScream(q,-10,6000,options),null);
 });
-test('two levels require sustained signal and silence to rearm',()=>{
+test('scream casting works for any hero and invoker',()=>{
+  const pudge=g('pudge',['pudge_meat_hook','pudge_rot']);
+  const options={screamEnabled:true,screamThresholds:{pudge_meat_hook:-12,pudge_rot:-18}};
+  assert.equal(resolveScream(pudge,-11,1000,options).id,'pudge_meat_hook');
+  assert.equal(resolveScream(pudge,-17,1000,options).id,'pudge_rot');
+  const invoker=g('invoker',['invoker_cold_snap','invoker_chaos_meteor']);
+  const inv={screamEnabled:true,screamThresholds:{invoker_cold_snap:-15}};
+  const spell=resolveScream(invoker,-10,1000,inv);
+  assert.equal(spell.id,'invoker_cold_snap');
+  assert.equal(spell.dispatch,true);
+  assert.equal(snapshot(invoker,1000,undefined,inv).scream,true);
+  assert.equal(snapshot(pudge,1000,undefined,options).scream,true);
+  assert.equal(snapshot(pudge,1000,undefined,{screamEnabled:false,screamThresholds:options.screamThresholds}).scream,false);
+});
+test('normalizeScreamThresholds keeps known abilities and valid dB',()=>{
+  assert.deepEqual(normalizeScreamThresholds({pudge_meat_hook:'-12.34',pudge_rot:-70,bad:-10}),{pudge_meat_hook:-12.3});
+  assert.deepEqual(normalizeScreamThresholds(null),{});
+});
+test('scream detector emits measured dB of a sustained voiced signal and rearms after silence',()=>{
   const detector=createScreamDetector(), rate=16000;
   const tone=amplitude=>Float32Array.from({length:1600},(_,i)=>amplitude*Math.sin(i*2*Math.PI*440/rate));
   const loud=tone(0.7), quiet=tone(0.13), zero=new Float32Array(1600);
-  for(let i=0;i<4;i++)assert.equal(detector.push(loud,rate),null);
-  assert.equal(detector.push(loud,rate),'loud');
+  for(let i=0;i<2;i++)assert.equal(detector.push(loud,rate),null);
+  const level=detector.push(loud,rate);
+  assert.equal(typeof level,'number');
+  assert.ok(level>-12&&level<0,'loud level '+level);
   assert.equal(detector.push(quiet,rate),null);
   for(let i=0;i<3;i++)detector.push(zero,rate);
   for(let i=0;i<2;i++)assert.equal(detector.push(quiet,rate),null);
-  assert.equal(detector.push(quiet,rate),'quiet');
+  const quietLevel=detector.push(quiet,rate);
+  assert.equal(typeof quietLevel,'number');
+  assert.ok(quietLevel<-15&&quietLevel>-30,'quiet level '+quietLevel);
   assert.equal(detector.push(loud,rate),null);
 });
 test('silence, DC and short transient cannot trigger scream preview',()=>{

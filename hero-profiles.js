@@ -3,7 +3,6 @@ const catalog = require('./hero-profiles.json');
 const neutral = require('./neutral-profiles.json');
 const { PREPARE_PREFIXES } = require('./phrase-parser');
 const INVOKER = 'npc_dota_hero_invoker';
-const QOP = 'npc_dota_hero_queenofpain';
 const RUBICK = 'npc_dota_hero_rubick';
 const MORPH = 'npc_dota_hero_morphling';
 const DOOM = 'npc_dota_hero_doom_bringer';
@@ -126,6 +125,20 @@ function normalizeDisabledPhrases(value, custom = {}) {
   }
   return out;
 }
+/** @param {unknown} value @returns {Record<string, number>} */
+function normalizeScreamThresholds(value) {
+  /** @type {Record<string, number>} */
+  const out = {};
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return out;
+  for (const [id, raw] of Object.entries(value)) {
+    const a = globalAbilities.get(id) || neutral[id];
+    if (!a) continue;
+    const db = Number(raw);
+    if (!Number.isFinite(db) || db < -60 || db > 0) continue;
+    out[id] = Math.round(db * 10) / 10;
+  }
+  return out;
+}
 /** @param {unknown} value @param {Set<string>|null} words @param {{disabledHeroPhrases?:Record<string,string[]>,strict?:boolean}} [options] @returns {{phrases:Record<string,string[]>,errors:string[]}} */
 function validateCustomHeroPhrases(value, words, options = {}) {
   /** @type {Record<string, string[]>} */
@@ -233,13 +246,30 @@ function grammarFrom(variants, words) {
   return [...variants].filter(([, ids]) => ids.size === 1).map(([phrase]) => phrase)
     .filter(phrase => supported(words, phrase)).sort();
 }
+function screamThresholdsFor(p, options) {
+  const thresholds = options?.screamThresholds || {};
+  /** @type {Record<string, number>} */
+  const out = {};
+  for (const [id, db] of Object.entries(thresholds)) {
+    if (Object.hasOwn(p.abilities, id) && Number.isFinite(db)) out[id] = db;
+  }
+  return out;
+}
+function screamAvailable(gsi, p, options) {
+  if (options?.screamEnabled !== true) return false;
+  const thresholds = screamThresholdsFor(p, options);
+  const ids = Object.keys(thresholds);
+  if (!ids.length) return false;
+  return ids.some(id => !gsi || visible(gsi, id));
+}
 function manualPreview(hero, p, words, extra = {}, options = {}) {
   const variants = variantsOfProfile(p, options);
   const phrases = [...variants].filter(([, ids]) => ids.size === 1).map(([phrase]) => phrase);
   const grammar = grammarFrom(variants, words);
   return {
     hero, mode: 'preview', name: p.name, grammar, form: null, mechanics: p.mechanics,
-    excludedOov: phrases.length - grammar.length, scream: hero === QOP,
+    excludedOov: phrases.length - grammar.length, scream: screamAvailable(null, p, options),
+    screamThresholds: screamThresholdsFor(p, options),
     dispatch: false, manual: true, gsiHero: null, ...extra,
   };
 }
@@ -248,26 +278,26 @@ function snapshot(gsi, now = Date.now(), words, options = {}) {
   const hero = gsi?.hero;
   if (!gsi) {
     if (manual) return manualPreview(options.manualHero, catalog[options.manualHero], words, { reason: 'no-gsi' }, options);
-    return { hero: INVOKER, mode: 'default', name: 'Invoker', grammar: [], form: null, mechanics: [], excludedOov: 0, scream: false, dispatch: false, manual: false, gsiHero: null };
+    return { hero: INVOKER, mode: 'default', name: 'Invoker', grammar: [], form: null, mechanics: [], excludedOov: 0, scream: false, screamThresholds: {}, dispatch: false, manual: false, gsiHero: null };
   }
   if (now - gsi.at >= 5000 || !hero) {
     if (manual) return manualPreview(options.manualHero, catalog[options.manualHero], words, { reason: 'stale-gsi' }, options);
-    return { hero: null, mode: 'unavailable', name: '', grammar: [], form: null, mechanics: [], excludedOov: 0, scream: false, dispatch: false, manual: false, gsiHero: null };
+    return { hero: null, mode: 'unavailable', name: '', grammar: [], form: null, mechanics: [], excludedOov: 0, scream: false, screamThresholds: {}, dispatch: false, manual: false, gsiHero: null };
   }
   if (manual && hero !== options.manualHero) {
     const p = catalog[options.manualHero];
     return {
       hero: options.manualHero, mode: 'mismatch', name: p.name, grammar: [], form: null,
-      mechanics: p.mechanics, excludedOov: 0, scream: false, dispatch: false, manual: true,
+      mechanics: p.mechanics, excludedOov: 0, scream: false, screamThresholds: {}, dispatch: false, manual: true,
       gsiHero: hero, reason: 'manual hero mismatch',
     };
   }
   if (!Object.hasOwn(catalog, hero)) {
-    return { hero: null, mode: 'unavailable', name: '', grammar: [], form: null, mechanics: [], excludedOov: 0, scream: false, dispatch: false, manual: false, gsiHero: null };
+    return { hero: null, mode: 'unavailable', name: '', grammar: [], form: null, mechanics: [], excludedOov: 0, scream: false, screamThresholds: {}, dispatch: false, manual: false, gsiHero: null };
   }
   const p = catalog[hero];
   if (hero === INVOKER) {
-    return { hero, mode: 'invoker', name: p.name, grammar: [], form: null, mechanics: p.mechanics, excludedOov: 0, scream: false, dispatch: true, manual: false, gsiHero: hero };
+    return { hero, mode: 'invoker', name: p.name, grammar: [], form: null, mechanics: p.mechanics, excludedOov: 0, scream: screamAvailable(gsi, p, options), screamThresholds: screamThresholdsFor(p, options), dispatch: true, manual: false, gsiHero: hero };
   }
   const variants = variantsOf(gsi, p, options);
   const phrases = [...variants].filter(([, ids]) => ids.size === 1).map(([phrase]) => phrase);
@@ -276,7 +306,8 @@ function snapshot(gsi, now = Date.now(), words, options = {}) {
     hero, mode: 'active', name: p.name, grammar,
     form: formOf(gsi, p), mechanics: p.mechanics,
     excludedOov: phrases.length - grammar.length,
-    scream: hero === QOP && ['queenofpain_scream_of_pain', 'queenofpain_sonic_wave'].some(id => visible(gsi, id)),
+    scream: screamAvailable(gsi, p, options),
+    screamThresholds: screamThresholdsFor(p, options),
     dispatch: true, manual: false, gsiHero: hero,
   };
 }
@@ -291,7 +322,7 @@ function abilityResult(id, a, key, profile, extra = {}) {
     intent, desiredForm, requiresState: intent !== 'cast',
     behavior, target, altCast: a.altCast === true,
     slotIndex: a.slotIndex ?? null, keyName: a.keyName ?? null,
-    previewOnly: profile.mode !== 'active', dispatch: profile.mode === 'active',
+    previewOnly: !['active', 'invoker'].includes(profile.mode), dispatch: ['active', 'invoker'].includes(profile.mode),
     ...extra,
   };
 }
@@ -307,14 +338,22 @@ function resolve(gsi, phrase, now = Date.now(), words, options = {}) {
   const [id, a] = candidates.entries().next().value;
   return abilityResult(id, a, key, profile);
 }
-function resolveScream(gsi, kind, now = Date.now(), options = {}) {
+function resolveScream(gsi, db, now = Date.now(), options = {}) {
+  if (options?.screamEnabled !== true || !Number.isFinite(db)) return null;
   const p = snapshot(gsi, now, undefined, options);
   if (!p.scream || !gsi || !gsi.alive || gsi.selected === false) return null;
-  const id = kind === 'loud' ? 'queenofpain_sonic_wave' : kind === 'quiet' ? 'queenofpain_scream_of_pain' : null;
-  if (!id || !visible(gsi, id)) return null;
-  const a = liveAbilities(gsi, catalog[QOP]).get(id);
-  if (!a) return null;
-  return abilityResult(id, a, norm(a.name), p);
+  if (!['active', 'invoker'].includes(p.mode)) return null;
+  const thresholds = options.screamThresholds || {};
+  const live = liveAbilities(gsi, catalog[p.hero]);
+  let best = null;
+  for (const [id, a] of live) {
+    if (!Object.hasOwn(thresholds, id)) continue;
+    const threshold = thresholds[id];
+    if (!Number.isFinite(threshold) || db < threshold) continue;
+    if (!best || threshold > best.threshold) best = { id, a, threshold };
+  }
+  if (!best) return null;
+  return abilityResult(best.id, best.a, norm(best.a.name), p);
 }
 function effectiveAbilityMode(config, keyName) {
   const explicit = config.abilityCastModes?.[keyName] || config.slotCastModes?.[keyName];
@@ -386,6 +425,6 @@ function profileIdentity(p) {
 module.exports = {
   snapshot, resolve, resolveScream, planHero, heroList, effectiveAbilityMode,
   profileAbilities, previewAbility, profileIdentity, normalizeDisabledPhrases,
-  normalizeCustomHeroPhrases, validateCustomHeroPhrases,
+  normalizeCustomHeroPhrases, validateCustomHeroPhrases, normalizeScreamThresholds,
   INVOKER, KEY_BY_SLOT, keyNameForSlot, formOf, visible,
 };
