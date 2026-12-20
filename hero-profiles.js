@@ -73,13 +73,33 @@ function addVariants(variants, phrase, id, ability) {
   if (!variants.has(key)) variants.set(key, new Map());
   variants.get(key).set(id, ability);
 }
-function variantsOf(gsi, p) {
+function disabledFor(options, id) {
+  const list = options?.disabledHeroPhrases?.[id];
+  return new Set(Array.isArray(list) ? list.map(norm) : []);
+}
+/** @param {unknown} value @returns {Record<string, string[]>} */
+function normalizeDisabledPhrases(value) {
+  /** @type {Record<string, string[]>} */
+  const out = {};
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return out;
+  for (const [id, list] of Object.entries(value)) {
+    const a = globalAbilities.get(id) || neutral[id];
+    if (!a || !Array.isArray(list)) continue;
+    const allowed = new Set((a.phrases || []).map(norm));
+    const phrases = [...new Set(list.map(norm).filter(phrase => allowed.has(phrase)))];
+    if (phrases.length) out[id] = phrases;
+  }
+  return out;
+}
+function variantsOf(gsi, p, options = {}) {
   const variants = new Map();
   for (const [id, a] of liveAbilities(gsi, p)) {
-    for (const phrase of a.phrases) addVariants(variants, phrase, id, a);
+    const off = disabledFor(options, id);
+    const phrases = a.phrases.filter(phrase => !off.has(norm(phrase)));
+    for (const phrase of phrases) addVariants(variants, phrase, id, a);
     // Alt-cast variants are explicit spoken forms, never inferred from a base phrase.
     if (a.mechanics?.includes('alt-cast')) {
-      for (const phrase of a.phrases) {
+      for (const phrase of phrases) {
         addVariants(variants, 'альт ' + phrase, id, { ...a, altCast: true });
         addVariants(variants, phrase + ' на себя', id, { ...a, altCast: true });
         addVariants(variants, phrase + ' себе', id, { ...a, altCast: true });
@@ -88,12 +108,14 @@ function variantsOf(gsi, p) {
   }
   return variants;
 }
-function variantsOfProfile(p) {
+function variantsOfProfile(p, options = {}) {
   const variants = new Map();
   for (const [id, a] of Object.entries(p.abilities)) {
-    for (const phrase of a.phrases) addVariants(variants, phrase, id, { ...a, origin: 'own', slotIndex: null, keyName: null });
+    const off = disabledFor(options, id);
+    const phrases = a.phrases.filter(phrase => !off.has(norm(phrase)));
+    for (const phrase of phrases) addVariants(variants, phrase, id, { ...a, origin: 'own', slotIndex: null, keyName: null });
     if (a.mechanics?.includes('alt-cast')) {
-      for (const phrase of a.phrases) {
+      for (const phrase of phrases) {
         addVariants(variants, 'альт ' + phrase, id, { ...a, origin: 'own', slotIndex: null, keyName: null, altCast: true });
         addVariants(variants, phrase + ' на себя', id, { ...a, origin: 'own', slotIndex: null, keyName: null, altCast: true });
         addVariants(variants, phrase + ' себе', id, { ...a, origin: 'own', slotIndex: null, keyName: null, altCast: true });
@@ -109,8 +131,8 @@ function grammarFrom(variants, words) {
   return [...variants].filter(([, ids]) => ids.size === 1).map(([phrase]) => phrase)
     .filter(phrase => supported(words, phrase)).sort();
 }
-function manualPreview(hero, p, words, extra = {}) {
-  const variants = variantsOfProfile(p);
+function manualPreview(hero, p, words, extra = {}, options = {}) {
+  const variants = variantsOfProfile(p, options);
   const phrases = [...variants].filter(([, ids]) => ids.size === 1).map(([phrase]) => phrase);
   const grammar = grammarFrom(variants, words);
   return {
@@ -123,11 +145,11 @@ function snapshot(gsi, now = Date.now(), words, options = {}) {
   const manual = options.mode === 'manual' && options.manualHero && Object.hasOwn(catalog, options.manualHero);
   const hero = gsi?.hero;
   if (!gsi) {
-    if (manual) return manualPreview(options.manualHero, catalog[options.manualHero], words, { reason: 'no-gsi' });
+    if (manual) return manualPreview(options.manualHero, catalog[options.manualHero], words, { reason: 'no-gsi' }, options);
     return { hero: INVOKER, mode: 'default', name: 'Invoker', grammar: [], form: null, mechanics: [], excludedOov: 0, scream: false, dispatch: false, manual: false, gsiHero: null };
   }
   if (now - gsi.at >= 5000 || !hero) {
-    if (manual) return manualPreview(options.manualHero, catalog[options.manualHero], words, { reason: 'stale-gsi' });
+    if (manual) return manualPreview(options.manualHero, catalog[options.manualHero], words, { reason: 'stale-gsi' }, options);
     return { hero: null, mode: 'unavailable', name: '', grammar: [], form: null, mechanics: [], excludedOov: 0, scream: false, dispatch: false, manual: false, gsiHero: null };
   }
   if (manual && hero !== options.manualHero) {
@@ -145,7 +167,7 @@ function snapshot(gsi, now = Date.now(), words, options = {}) {
   if (hero === INVOKER) {
     return { hero, mode: 'invoker', name: p.name, grammar: [], form: null, mechanics: p.mechanics, excludedOov: 0, scream: false, dispatch: true, manual: false, gsiHero: hero };
   }
-  const variants = variantsOf(gsi, p);
+  const variants = variantsOf(gsi, p, options);
   const phrases = [...variants].filter(([, ids]) => ids.size === 1).map(([phrase]) => phrase);
   const grammar = grammarFrom(variants, words);
   return {
@@ -177,7 +199,7 @@ function resolve(gsi, phrase, now = Date.now(), words, options = {}) {
   if (profile.mode === 'active' && (!gsi.alive || gsi.selected === false)) return null;
   const key = norm(phrase);
   if (!profile.grammar.includes(key)) return null;
-  const variants = profile.mode === 'active' ? variantsOf(gsi, catalog[profile.hero]) : variantsOfProfile(catalog[profile.hero]);
+  const variants = profile.mode === 'active' ? variantsOf(gsi, catalog[profile.hero], options) : variantsOfProfile(catalog[profile.hero], options);
   const candidates = variants.get(key);
   if (candidates?.size !== 1) return null;
   const [id, a] = candidates.entries().next().value;
@@ -259,6 +281,6 @@ function profileIdentity(p) {
 }
 module.exports = {
   snapshot, resolve, resolveScream, planHero, heroList, effectiveAbilityMode,
-  profileAbilities, previewAbility, profileIdentity,
+  profileAbilities, previewAbility, profileIdentity, normalizeDisabledPhrases,
   INVOKER, KEY_BY_SLOT, keyNameForSlot, formOf, visible,
 };

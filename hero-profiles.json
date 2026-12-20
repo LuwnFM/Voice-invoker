@@ -939,7 +939,6 @@
           "вонялка",
           "вонялку",
           "пердеж",
-          "пердёж",
           "включи вонючки",
           "выключи вонючки"
         ],
@@ -2548,8 +2547,7 @@
           "рёв",
           "роар",
           "primal roar",
-          "рор",
-          "рев"
+          "рор"
         ],
         "behavior": [
           "Unit Target"
@@ -3086,8 +3084,7 @@
         "name": "Trap",
         "phrases": [
           "взорви ловушку рядом",
-          "селф трап",
-          "trap"
+          "селф трап"
         ],
         "supplemental": true,
         "behavior": [
@@ -5660,8 +5657,7 @@
       "lone_druid_savage_roar_bear": {
         "name": "Savage Roar",
         "phrases": [
-          "рев медведя",
-          "savage roar"
+          "рев медведя"
         ],
         "supplemental": true,
         "behavior": [
@@ -5880,8 +5876,7 @@
       "meepo_megameepo_fling": {
         "name": "MegaMeepo Fling",
         "phrases": [
-          "брось мипо",
-          "флинг",
+          "мега флинг",
           "megameepo fling"
         ],
         "supplemental": true,
@@ -6145,8 +6140,7 @@
           "телекинез",
           "подними",
           "telekinesis",
-          "подъем",
-          "подъём"
+          "подъем"
         ],
         "behavior": [
           "Unit Target"
@@ -6201,8 +6195,7 @@
         "name": "Telekinesis Land",
         "phrases": [
           "брось себя",
-          "опусти себя",
-          "telekinesis land"
+          "опусти себя"
         ],
         "phaseOf": "rubick_telekinesis",
         "behavior": [
@@ -7620,8 +7613,7 @@
       "elder_titan_echo_stomp_spirit": {
         "name": "Echo Stomp",
         "phrases": [
-          "топот духа",
-          "echo stomp"
+          "топот духа"
         ],
         "supplemental": true,
         "behavior": [
@@ -9047,8 +9039,7 @@
         "name": "Spear of Mars",
         "phrases": [
           "копьё",
-          "spear of mars",
-          "копье"
+          "spear of mars"
         ],
         "behavior": [
           "Point Target"
@@ -9667,10 +9658,10 @@
         "phrases": [
           "смени оружие",
           "switch discipline",
-          "катана",
-          "сай",
           "включи катану",
-          "включи сай"
+          "включи сай",
+          "переключи на катану",
+          "переключи на сай"
         ],
         "behavior": [
           "No Target",
@@ -9680,10 +9671,10 @@
           "mode-switch"
         ],
         "intents": {
-          "катана": "form:katana",
-          "сай": "form:sai",
           "включи катану": "form:katana",
-          "включи сай": "form:sai"
+          "включи сай": "form:sai",
+          "переключи на катану": "form:katana",
+          "переключи на сай": "form:sai"
         }
       },
       "kez_raptor_dance": {

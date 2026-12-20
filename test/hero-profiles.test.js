@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {snapshot,resolve,resolveScream,planHero,heroList,profileAbilities,previewAbility,profileIdentity}=require('../hero-profiles');
+const {snapshot,resolve,resolveScream,planHero,heroList,profileAbilities,previewAbility,profileIdentity,normalizeDisabledPhrases}=require('../hero-profiles');
 const {createVoiceCast,ACTION}=require('../logic');
 const {readBindings}=require('../dota-bindings');
 const {bindingUpdate}=require('../binding-sync');
@@ -122,7 +122,7 @@ test('every profile has explicit review metadata, no duplicate IDs, linked IDs e
 test('explicit toggle and desired form are intents, never blind key presses',()=>{
   const p=resolve(g('pudge',['pudge_rot']),'выключи вонючки',1000);
   assert.equal(p.intent,'disable');assert.equal(p.requiresState,true);
-  const k=resolve(g('kez',['kez_switch_weapons','kez_falcon_rush']),'катана',1000);
+  const k=resolve(g('kez',['kez_switch_weapons','kez_falcon_rush']),'включи катану',1000);
   assert.equal(k.desiredForm,'katana');assert.equal(k.previewOnly,false);assert.equal(k.dispatch,true);
 });
 test('unknown or prototype-like acquired IDs cannot enter grammar',()=>{
@@ -177,10 +177,10 @@ test('planHero checks cooldown, charges, level, state, form and unit selection',
   pudge.abilities.pudge_rot.ability_active=false;
   assert.match(planHero(pudge,rot,config,1000).refuse,/уже выключено/);
   const kez=g('kez',['kez_switch_weapons','kez_falcon_rush']);
-  const form=resolve(kez,'катана',1000);
+  const form=resolve(kez,'включи катану',1000);
   assert.equal(planHero(kez,form,config,1000).action,'hero');
   const katana=g('kez',['kez_switch_weapons','kez_echo_slash']);
-  assert.match(planHero(katana,resolve(katana,'катана',1000),config,1000).refuse,/уже выбрана/);
+  assert.match(planHero(katana,resolve(katana,'включи катану',1000),config,1000).refuse,/уже выбрана/);
   const brew=g('brewmaster',['brewmaster_earth_hurl_boulder'],{selected:null});
   const boulder=resolve(brew,'камень земляного',1000);
   assert.match(planHero(brew,boulder,config,1000).refuse,/выбери нужного юнита/);
@@ -226,6 +226,37 @@ test('profile identity ignores form and clone selection changes',()=>{
   const other=g('meepo',['meepo_earthbind','meepo_poof'],{selected:false});
   assert.equal(profileIdentity(snapshot(meepo,1000)),profileIdentity(snapshot(other,1000)));
   assert.notEqual(profileIdentity(snapshot(katana,1000)),profileIdentity(snapshot(g('pudge',['pudge_rot']),1000)));
+});
+test('disabled hero phrases are excluded from grammar and resolution',()=>{
+  const pudge=g('pudge',['pudge_meat_hook','pudge_rot']);
+  const options={disabledHeroPhrases:{pudge_meat_hook:['хук']}};
+  const snap=snapshot(pudge,1000,undefined,options);
+  assert.ok(!snap.grammar.includes('хук'));
+  assert.equal(resolve(pudge,'хук',1000,undefined,options),null);
+  assert.equal(resolve(pudge,'вонючки',1000,undefined,options).id,'pudge_rot');
+  const catalog=require('../hero-profiles.json');
+  const all={disabledHeroPhrases:{pudge_meat_hook:catalog.npc_dota_hero_pudge.abilities.pudge_meat_hook.phrases,pudge_rot:catalog.npc_dota_hero_pudge.abilities.pudge_rot.phrases}};
+  assert.deepEqual(snapshot(pudge,1000,undefined,all).grammar,[]);
+  assert.equal(resolve(pudge,'вонючки',1000,undefined,all),null);
+});
+test('normalizeDisabledPhrases keeps only known ability phrases',()=>{
+  assert.deepEqual(normalizeDisabledPhrases({pudge_meat_hook:['ХУК','неизвестно'],bad:['x']}),{pudge_meat_hook:['хук']});
+  assert.deepEqual(normalizeDisabledPhrases(null),{});
+});
+test('Kez switch phrases do not shadow Shodo Sai or Kazurai Katana',()=>{
+  const sai=g('kez',['kez_switch_weapons','kez_shodo_sai']);
+  assert.equal(resolve(sai,'шодо сай',1000).id,'kez_shodo_sai');
+  assert.equal(resolve(sai,'включи сай',1000).id,'kez_switch_weapons');
+  assert.equal(resolve(sai,'сай',1000),null);
+  const katana=g('kez',['kez_switch_weapons','kez_kazurai_katana']);
+  assert.equal(resolve(katana,'казурай катана',1000).id,'kez_kazurai_katana');
+  assert.equal(resolve(katana,'включи катану',1000).id,'kez_switch_weapons');
+  assert.equal(resolve(katana,'катана',1000),null);
+});
+test('Meepo MegaMeepo Fling has its own phrase',()=>{
+  const mega=g('meepo',['meepo_megameepo','meepo_megameepo_fling']);
+  assert.equal(resolve(mega,'мега флинг',1000).id,'meepo_megameepo_fling');
+  assert.equal(resolve(mega,'флинг',1000),null);
 });
 test('hero list exposes all 128 profiles for manual selection',()=>{
   const list=heroList();

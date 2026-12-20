@@ -270,7 +270,7 @@
     return CODE_NAMES[code] || '';
   }
 
-  const state = { keys: {}, voice: '' };
+  const state = { keys: {}, voice: '', disabledHeroPhrases: {} };
   let loadedBindingGeneration=null,loadedBindingSnapshot='';
   let waiting = null; // { id, btn }
   const $ = (s) => document.querySelector(s);
@@ -558,22 +558,49 @@
     const profile=c.heroProfile||{};
     const invoker=!profile.hero||profile.mode==='invoker'||profile.hero==='npc_dota_hero_invoker';
     const host=$('#heroPhrases');host.replaceChildren();
+    const normalize=p=>p.trim().toLowerCase().replace(/\s+/g,' ');
+    const sync=()=>{
+      const ids=new Set([...host.querySelectorAll('input[data-hero-spell]')].map(b=>b.dataset.heroSpell));
+      for(const id of ids){
+        const list=[...host.querySelectorAll('input[data-hero-spell="'+id+'"]')].filter(b=>!b.checked).map(b=>b.dataset.heroPhrase);
+        if(list.length)state.disabledHeroPhrases[id]=list;else delete state.disabledHeroPhrases[id];
+      }
+    };
+    const updates=[];
     if(!invoker){
-      for(const ability of c.heroAbilities||[]){
-        const details=document.createElement('details'),summary=document.createElement('summary'),list=document.createElement('div');
-        list.className='phrase-list';
-        summary.textContent=(ability.name||ability.id)+' — '+(ability.phrases?.length||0)+' фраз';
+      const abilities=c.heroAbilities||[];
+      if(abilities.length){
+        const globalActions=document.createElement('div');globalActions.className='actions';
+        for(const [label,on] of /** @type {[string,boolean][]} */ ([['Включить все фразы профиля',true],['Отключить все фразы профиля',false]])){
+          const button=document.createElement('button');button.type='button';button.textContent=label;
+          button.onclick=()=>{for(const box of host.querySelectorAll('input[data-hero-spell]'))box.checked=on;sync();for(const fn of updates)fn();status('Есть несохранённые изменения');};
+          globalActions.append(button);
+        }
+        host.append(globalActions);
+      }
+      for(const ability of abilities){
+        const details=document.createElement('details'),summary=document.createElement('summary'),list=document.createElement('div'),actions=document.createElement('div');
+        list.className='phrase-list';actions.className='actions';
+        const disabled=new Set((state.disabledHeroPhrases?.[ability.id]||[]).map(normalize));
+        const boxes=[];
+        const update=()=>summary.textContent=(ability.name||ability.id)+' — '+boxes.filter(x=>x.checked).length+'/'+boxes.length+(boxes.some(x=>x.checked)?'':' · отключено');
         for(const phrase of ability.phrases||[]){
           const label=document.createElement('label'),box=document.createElement('input');
-          box.type='checkbox';box.checked=true;box.disabled=true;
-          label.append(box,document.createTextNode(phrase));list.append(label);
+          box.type='checkbox';box.checked=!disabled.has(normalize(phrase));box.dataset.heroSpell=ability.id;box.dataset.heroPhrase=normalize(phrase);
+          box.addEventListener('change',()=>{sync();update();status('Есть несохранённые изменения');});
+          boxes.push(box);label.append(box,document.createTextNode(phrase));list.append(label);
         }
-        details.append(summary,list);host.append(details);
+        for(const [label,on] of /** @type {[string,boolean][]} */ ([['Включить все',true],['Отключить все',false]])){
+          const button=document.createElement('button');button.type='button';button.textContent=label;
+          button.onclick=()=>{boxes.forEach(b=>b.checked=on);sync();update();status('Есть несохранённые изменения');};actions.append(button);
+        }
+        update();updates.push(update);details.append(summary,actions,list);host.append(details);
       }
+      if(!abilities.length){const note=document.createElement('p');note.className='hint';note.textContent='Для этого профиля нет встроенных фраз.';host.append(note);}
     }
     $('#phrases').hidden=!invoker;host.hidden=invoker;
     const hint=$('#phrasesHint');
-    if(hint)hint.textContent=invoker?INVOKER_PHRASES_HINT:'Профиль «'+(profile.name||profile.hero||'герой')+'»: фразы встроены в профиль и показаны для справки. Переключение профиля меняет список. Для Инвокера доступно включение и отключение фраз.';
+    if(hint)hint.textContent=invoker?INVOKER_PHRASES_HINT:'Профиль «'+(profile.name||profile.hero||'герой')+'»: встроенные фразы можно включать и отключать. Если отключить все, герой не будет распознавать команды. Для Инвокера настройки отдельные.';
   }
   function buildPhrases(c){buildInvokerPhrases(c);buildHeroPhrases(c);}
   function selectedExclusions(){
@@ -778,6 +805,7 @@
       keys: state.keys,
       bindingGeneration:loadedBindingGeneration,autoSyncBindings:$('#autoSyncBindings').checked,syncQuickcast:$('#syncQuickcast').checked,bindingNotifications:$('#bindingNotifications').checked,
       disabledPhrases: selectedExclusions(),
+      disabledHeroPhrases: state.disabledHeroPhrases,
       customSpellPhrases: Object.fromEntries(Object.entries(spellNames).map(([suffix])=>{const id='invoker_'+suffix;return [id,[.../** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('#phrases input[data-custom="1"][data-spell="'+id+'"]'))].map(b=>b.dataset.phrase)];})),
       experimentalModel:(/** @type {HTMLInputElement} */ (document.querySelector('input[name=experimentalModel]:checked')))?.value||'',
       experimentalFrames:(/** @type {HTMLInputElement} */ (document.querySelector('input[name=experimentalModel]:checked')))?.value==='frames3',
@@ -806,6 +834,7 @@
     const r = await res.json().catch(() => ({}));
     if (!r.ok) throw new Error(r.error || 'HTTP ' + res.status);
     loadedBindingSnapshot=bindingSnapshot();
+    if(settingsConfig)settingsConfig.disabledHeroPhrases=state.disabledHeroPhrases;
   }
 
   $('#save').onclick = async () => {
@@ -825,6 +854,7 @@
   fetch('/config').then((r) => r.json()).then((c) => {
     settingsConfig=c;
     state.keys = { ...c.keys };
+    state.disabledHeroPhrases = { ...(c.disabledHeroPhrases || {}) };
     for(const el of /** @type {NodeListOf<HTMLSelectElement>} */(document.querySelectorAll('[data-hotkey]'))){if(c.hotkeys?.[el.dataset.hotkey])el.value=c.hotkeys[el.dataset.hotkey];}
     state.slotModes=c.slotCastModes||{};buildItemPhrases(c);
     for(const [name,phrases] of Object.entries(c.namedItemPhrases||{}))addNamedItem(name,Array.isArray(phrases)?phrases:[]);
