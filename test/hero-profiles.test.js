@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {snapshot,resolve,resolveScream,planHero,heroList}=require('../hero-profiles');
+const {snapshot,resolve,resolveScream,planHero,heroList,profileAbilities,previewAbility,profileIdentity}=require('../hero-profiles');
 const {createVoiceCast,ACTION}=require('../logic');
 const {readBindings}=require('../dota-bindings');
 const {bindingUpdate}=require('../binding-sync');
@@ -193,6 +193,39 @@ test('alt-cast variants are explicit and never inferred from the base phrase',()
   assert.equal(resolve(bane,'альт сон',1000).altCast,true);
   assert.equal(resolve(bane,'сон на себя',1000).altCast,true);
   assert.equal(resolve(bane,'сон себе',1000).altCast,true);
+});
+test('Kez ultimate maps to R and switch maps to D even when GSI order differs',()=>{
+  const kez=g('kez',['kez_echo_slash','kez_grappling_claw','kez_kazurai_katana','kez_switch_weapons','kez_raptor_dance']);
+  kez.abilities.kez_echo_slash.slot=0;kez.abilities.kez_grappling_claw.slot=1;kez.abilities.kez_kazurai_katana.slot=2;kez.abilities.kez_switch_weapons.slot=3;kez.abilities.kez_raptor_dance.slot=4;
+  kez.abilities.kez_raptor_dance.ultimate=true;kez.abilities.kez_switch_weapons.ultimate=false;
+  assert.equal(resolve(kez,'танец раптора',1000).keyName,'invoke');
+  assert.equal(resolve(kez,'смени оружие',1000).keyName,'slot1');
+  const legacy=g('kez',['kez_echo_slash','kez_grappling_claw','kez_kazurai_katana','kez_switch_weapons','kez_raptor_dance']);
+  legacy.abilities.kez_echo_slash.slot=0;legacy.abilities.kez_grappling_claw.slot=1;legacy.abilities.kez_kazurai_katana.slot=2;legacy.abilities.kez_switch_weapons.slot=3;legacy.abilities.kez_raptor_dance.slot=4;
+  assert.equal(resolve(legacy,'танец раптора',1000).keyName,'invoke');
+  assert.equal(resolve(legacy,'смени оружие',1000).keyName,'slot1');
+});
+test('profile abilities and preview follow the current hero and form',()=>{
+  const katana=profileAbilities('npc_dota_hero_kez','katana').map(a=>a.id);
+  assert.ok(katana.includes('kez_raptor_dance'));assert.ok(katana.includes('kez_switch_weapons'));assert.ok(!katana.includes('kez_falcon_rush'));
+  const sai=profileAbilities('npc_dota_hero_kez','sai').map(a=>a.id);
+  assert.ok(sai.includes('kez_falcon_rush'));assert.ok(!sai.includes('kez_raptor_dance'));
+  const kez=g('kez',['kez_switch_weapons','kez_echo_slash','kez_raptor_dance']);
+  assert.equal(previewAbility('npc_dota_hero_kez','katana',kez).id,'kez_echo_slash');
+  const pudge=g('pudge',['pudge_meat_hook','pudge_rot']);
+  assert.equal(previewAbility('npc_dota_hero_pudge',null,pudge).id,'pudge_meat_hook');
+});
+test('profile identity ignores form and clone selection changes',()=>{
+  const katana=g('kez',['kez_switch_weapons','kez_echo_slash','kez_raptor_dance']);
+  const sai=g('kez',['kez_switch_weapons','kez_falcon_rush','kez_shodo_sai']);
+  assert.equal(profileIdentity(snapshot(katana,1000)),profileIdentity(snapshot(sai,1000)));
+  const arc=g('arc_warden',['arc_warden_flux','arc_warden_tempest_double'],{selected:true});
+  const clone=g('arc_warden',['arc_warden_flux','arc_warden_tempest_double'],{selected:false});
+  assert.equal(profileIdentity(snapshot(arc,1000)),profileIdentity(snapshot(clone,1000)));
+  const meepo=g('meepo',['meepo_earthbind','meepo_poof'],{selected:true});
+  const other=g('meepo',['meepo_earthbind','meepo_poof'],{selected:false});
+  assert.equal(profileIdentity(snapshot(meepo,1000)),profileIdentity(snapshot(other,1000)));
+  assert.notEqual(profileIdentity(snapshot(katana,1000)),profileIdentity(snapshot(g('pudge',['pudge_rot']),1000)));
 });
 test('hero list exposes all 128 profiles for manual selection',()=>{
   const list=heroList();
