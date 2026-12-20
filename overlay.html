@@ -182,7 +182,7 @@
   // ---------- Распознавание речи (Vosk, офлайн) ----------
   // Слушает одна русская модель; английские названия записаны так, как она их слышит
   const requestedModel = params.get('modelPath');
-  const MODEL = requestedModel && /^\/model-(?:ru|v3-[a-f0-9]{16})(?:-f3)?\.tar\.gz$/.test(requestedModel) ? requestedModel : '/model-ru.tar.gz';
+  const MODEL = requestedModel && /^\/model-(?:ru|v3-[a-f0-9]{16})(?:-(?:f3|fast|accurate))?\.tar\.gz$/.test(requestedModel) ? requestedModel : '/model-ru.tar.gz';
   // Сколько миллисекунд решение должно продержаться без изменений, чтобы его засчитать.
   // 0 — кастуем сразу, как только услышанное совпало с фразой из таблицы, не дожидаясь конца
   // записи. По ходу слова модель перебирает гипотезы («cut» → «cataclysm»): если из-за этого

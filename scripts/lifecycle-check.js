@@ -87,6 +87,11 @@ async function ready(previous=0) {
   const v3Save=await fetch(base+'/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({useV3:true})});
   assert.equal(v3Save.status,200);
   assert.equal((await (await fetch(base+'/config')).json()).useV3,true);
+  const expSave=await fetch(base+'/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({experimentalModel:'accurate'})});
+  assert.equal(expSave.status,200);
+  assert.equal((await (await fetch(base+'/config')).json()).experimentalModel,'accurate');
+  const expRestore=await fetch(base+'/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({experimentalModel:''})});
+  assert.equal(expRestore.status,200);
   const settingsSave=await fetch(base+'/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({castMode:'quickcast',listen:'always',blockKeys:['invoke','slot1'],slotCastModes:{slot1:'click'}})});
   assert.equal(settingsSave.status,200);
   const savedSettings=await (await fetch(base+'/config')).json();
@@ -151,7 +156,7 @@ async function ready(previous=0) {
   const aliases=Object.fromEntries(Object.keys(preferences.phraseCatalog).map(id=>[id,id==='invoker_tornado'?['ураган','буря']:[candidates.shift()]]));
   assert.equal(Object.keys(aliases).length,11);assert.ok(Object.values(aliases).flat().every(w=>typeof w==='string'&&dictionary.has(w)));
   const namedPhrase=candidates.shift();assert.ok(namedPhrase&&dictionary.has(namedPhrase));
-  const saved=await fetch(base+'/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hotkeys:{normal:'F1',fast:'F2',turbo:'F3',toggle:'F4',quit:'F5',settings:'F6'},disabledPhrases:disabled,testOnly:true,itemCastModes:{item_force_staff:'click'},customSpellPhrases:aliases,namedItemPhrases:{item_rod_of_atos:[namedPhrase]},itemPhrases:{item_slot_item1:['прыжок','эмп'],item_slot_neutral:['щит'],item_slot_teleport:['телепорт']}})});
+  const saved=await fetch(base+'/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hotkeys:{normal:'F1',fast:'F2',turbo:'F3',toggle:'F4',quit:'F5',settings:'F6'},disabledPhrases:disabled,testOnly:true,experimentalModel:'fast',itemCastModes:{item_force_staff:'click'},customSpellPhrases:aliases,namedItemPhrases:{item_rod_of_atos:[namedPhrase]},itemPhrases:{item_slot_item1:['прыжок','эмп'],item_slot_neutral:['щит'],item_slot_teleport:['телепорт']}})});
   assert.equal(saved.status,200);
   assert.equal(fs.readFileSync(config,'utf8'),legacy,'Migrating preferences must not overwrite legacy config');
   assert.equal(JSON.parse(fs.readFileSync(migratedConfig,'utf8')).testOnly,true);
@@ -166,6 +171,7 @@ async function ready(previous=0) {
 
   await waitFor('old main process gone',()=>!pids().includes(first));
   await waitFor('settings reopen after restart',()=>fs.existsSync(path.join(dir,'settings-'+second)));
+  await waitFor('experimental fast model ready after restart',async()=>{const d=await (await fetch(base+'/diagnostics')).json();return d.voiceReady&&d.experimentalActive&&d.experimentalModel==='fast';},120000);
   assert.ok(!fs.readFileSync(path.join(dataDir,'log.txt'),'utf8').includes('Скачиваю модель Invoker V2'));
   const grammar=await (await fetch(base+'/grammar')).json();
   assert.ok(preferences.phraseCatalog.invoker_emp.filter(p=>p!=='эмп').every(p=>!grammar.includes(p)));

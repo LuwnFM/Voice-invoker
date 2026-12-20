@@ -41,6 +41,11 @@ test('settings UI: V3, hero profile and autorun controls are present and collect
   assert.match(html,/autorun:\$\('#autorun'\)\.checked/);
   assert.match(html,/c\.heroProfiles/);
   assert.match(html,/c\.autorun\?\.enabled/);
+  assert.match(html,/name="experimentalModel"/);
+  for(const value of ['frames3','fast','accurate'])assert.match(html,new RegExp('name="experimentalModel" value="'+value+'"'));
+  assert.match(html,/experimentalModel:.*experimentalModel/);
+  assert.match(html,/updateKeyLabels/);
+  assert.match(html,/data-key-label/);
 });
 
 test('overlay HUD: click-through and no interactive controls',()=>{

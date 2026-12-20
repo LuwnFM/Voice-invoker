@@ -48,7 +48,7 @@ const { decodeVoiceCommand } = require('./phrase-parser');
 const { normalizeProfile, getTiming, encodeCast, MAX_CAST_ID, profileLabel } = require('./timing-profiles');
 const { WM_APP_VOICE_READY, WM_APP_CAST, WM_APP_QUIT, WM_APP_TOGGLE, WM_APP_BINDINGS, WM_APP_HERO_CAST } = require('./messages');
 
-/** @type {{port:number,authToken:string,keys:Record<string,string>,voiceChatKey:string,blockKeys:string[],listen:string,castMode:string,timingProfile:string,keyDelayMs:number,castDelayMs:number,slotWaitMs:number,clickDelayMs:number,altDelayMs:number,chainGapMs:number,microphone:string,windowTitle:string,phrases:Record<string,string[]>,acceptInjected:boolean,debugSteps:boolean,inputHoldMs?:number,hotkeys?:Record<string,string>,experimentalFrames?:boolean,testOnly?:boolean,disabledPhrases?:Record<string,string[]>,customSpellPhrases?:Record<string,string[]>,itemPhrases?:Record<string,string[]>,expandedVocabulary?:boolean,slotCastModes?:Record<string,string>,itemCastModes?:Record<string,string>,namedItemPhrases?:Record<string,string[]>,syncedItemCastModes?:Record<string,string>,autoSyncBindings?:boolean,syncQuickcast?:boolean,heroProfileMode?:string,manualHero?:string,useV3?:boolean,abilityCastModes?:Record<string,string>}} */
+/** @type {{port:number,authToken:string,keys:Record<string,string>,voiceChatKey:string,blockKeys:string[],listen:string,castMode:string,timingProfile:string,keyDelayMs:number,castDelayMs:number,slotWaitMs:number,clickDelayMs:number,altDelayMs:number,chainGapMs:number,microphone:string,windowTitle:string,phrases:Record<string,string[]>,acceptInjected:boolean,debugSteps:boolean,inputHoldMs?:number,hotkeys?:Record<string,string>,experimentalFrames?:boolean,experimentalModel?:string,testOnly?:boolean,disabledPhrases?:Record<string,string[]>,customSpellPhrases?:Record<string,string[]>,itemPhrases?:Record<string,string[]>,expandedVocabulary?:boolean,slotCastModes?:Record<string,string>,itemCastModes?:Record<string,string>,namedItemPhrases?:Record<string,string[]>,syncedItemCastModes?:Record<string,string>,autoSyncBindings?:boolean,syncQuickcast?:boolean,heroProfileMode?:string,manualHero?:string,useV3?:boolean,abilityCastModes?:Record<string,string>}} */
 const config = {
   port: 3055,
   // Должен совпадать с "token" в gamestate_integration_voice_invoke.cfg
@@ -73,6 +73,8 @@ const config = {
   // Полная модель Vosk V3 по умолчанию; V2 остаётся резервной.
   useV3: true,
   abilityCastModes: {},
+  // Экспериментальный режим декодера: '' | frames3 | fast | accurate.
+  experimentalModel: '',
   // Паузы между нажатиями, мс
   timingProfile: 'normal',
   keyDelayMs: 35,
@@ -124,7 +126,7 @@ const config = {
 };
 const EXTRA_PHRASES = require('./extra-phrases.json');
 const { catalog, exclusions, mergeCatalog } = require('./phrase-preferences');
-const { experimentalModel } = require('./experimental-model');
+const { experimentalModel, EXPERIMENTS } = require('./experimental-model');
 const {initializeUserData}=require('./user-data');
 let DATA_DIR;
 try {DATA_DIR=initializeUserData(__dirname);}
@@ -167,6 +169,7 @@ else config.useV3=true;
 config.heroProfileMode=userConfig.heroProfileMode==='manual'?'manual':'auto';
 config.manualHero=typeof userConfig.manualHero==='string'&&Object.hasOwn(require('./hero-profiles.json'),userConfig.manualHero)?userConfig.manualHero:'';
 config.abilityCastModes=userConfig.abilityCastModes&&typeof userConfig.abilityCastModes==='object'?{...userConfig.abilityCastModes}:{};
+config.experimentalModel=typeof userConfig.experimentalModel==='string'&&Object.hasOwn(EXPERIMENTS,userConfig.experimentalModel)?userConfig.experimentalModel:(userConfig.experimentalFrames===true?'frames3':'');
 // Клавиши ещё ни разу не настраивались — при запуске откроем окно настроек
 const firstRun = !userConfig.keys;
 
@@ -770,7 +773,9 @@ function settingsData() {
     dictionaryReady: !!modelWords,
     itemSlots: ITEM_SLOTS.map(({id,name,key})=>({id,name,key})),
     firstRun: !userConfig.keys,
-    experimentalFrames: userConfig.experimentalFrames === true,
+    experimentalModel: config.experimentalModel || '',
+    experimentalFrames: config.experimentalModel === 'frames3',
+    experimentalModels: Object.entries(EXPERIMENTS).map(([id, e]) => ({ id, label: e.label })),
     useV3: config.useV3 === true,
     useV3Preview: config.useV3 === true,
     v3Imported: fs.existsSync(path.join(DATA_DIR, v3Manifest.filename)) || fs.existsSync(path.join(MODEL_DIR, v3Manifest.filename)),
@@ -812,7 +817,8 @@ function saveSettings(body) {
   if (body.customSpellPhrases !== undefined) out.customSpellPhrases = body.customSpellPhrases;
   if(typeof body.useV3==='boolean')out.useV3=body.useV3;
   else if(typeof body.useV3Preview==='boolean')out.useV3=body.useV3Preview;
-  if (typeof body.experimentalFrames === 'boolean') out.experimentalFrames = body.experimentalFrames;
+  if (typeof body.experimentalModel === 'string' && (body.experimentalModel === '' || Object.hasOwn(EXPERIMENTS, body.experimentalModel))) out.experimentalModel = body.experimentalModel;
+  else if (typeof body.experimentalFrames === 'boolean') out.experimentalModel = body.experimentalFrames ? 'frames3' : '';
   if (typeof body.testOnly === 'boolean') out.testOnly = body.testOnly;
   if(['auto','manual'].includes(body.heroProfileMode))out.heroProfileMode=body.heroProfileMode;
   if(typeof body.manualHero==='string'&&(body.manualHero===''||Object.hasOwn(require('./hero-profiles.json'),body.manualHero)))out.manualHero=body.manualHero;
@@ -832,6 +838,7 @@ function saveSettings(body) {
   config.heroProfileMode=out.heroProfileMode==='manual'?'manual':'auto';
   config.manualHero=out.manualHero||'';
   config.useV3=out.useV3!==false;
+  config.experimentalModel=out.experimentalModel||'';
   if(typeof body.autorun==='boolean'&&!process.defaultApp&&!process.env.VI_LIFECYCLE_DIR){
     try{
       const result=autorun.setAutorun(body.autorun,autorun.launcherPathFor(process.execPath),{log});
@@ -975,7 +982,7 @@ async function diagnostics(force=false) {
   const effectiveSettings={hotkeys:effectiveHotkeys(config.hotkeys),castMode:config.castMode,effectiveSpellSlotModes:{slot1:effectiveSlotMode(config,'slot1'),slot2:effectiveSlotMode(config,'slot2')},listen:config.listen,keys:Object.fromEntries([...KEY_NAMES,...ITEM_KEYS,'selectHero'].filter(k=>okKey(config.keys[k])).map(k=>[k,config.keys[k]])),voiceChatKey:okKey(config.voiceChatKey)?config.voiceChatKey:null,slotCastModes:Object.fromEntries(Object.entries(config.slotCastModes||{}).filter(([k,v])=>['slot1','slot2',...ITEM_KEYS].includes(k)&&['click','quickcast'].includes(v))),microphone:config.microphone?'selected':'default',itemCastModes:Object.fromEntries(Object.entries(config.itemCastModes||{}).filter(([k,v])=>/^item_[a-z0-9_]{1,100}$/.test(k)&&['click','quickcast'].includes(v)))};
   const gameName=value=>typeof value==='string'&&/^[a-z0-9_]{1,100}$/i.test(value)?value:null;
   const abilities=gsi?Object.fromEntries(Object.values(gsi.abilities).filter(a=>gameName(a.name)).map(a=>[a.name,{level:Number.isFinite(a.level)?a.level:null,cooldown:Number.isFinite(a.cooldown)?a.cooldown:null,canCast:a.can_cast===true}])):null;
-  return {version:require('./package.json').releaseVersion,electron:process.versions.electron,os:require('node:os').release(),dotaFound,running:proc.running,steamRunning:proc.steamRunning,windowedLaunch:proc.windowedLaunch,launchOptionsConflict:proc.launchOptionsConflict??null,savedWindowedLaunch:proc.savedWindowedLaunch??null,launchOptionsIssue:proc.launchOptionsIssue??null,launchFlag:proc.launchFlag,savedLaunchFlag:proc.savedLaunchFlag,bindingMatches,bindingGeneration,bindingNotice,bindingsChanged,bindingWatching:!!bindingWatcher&&!bindingWatcher.closed,bindingsIssue:binds?null:proc.bindingsIssue,bindingWarningsCount:binds?.warnings.length||0,gsiRejected:gsiRejectedAt!==null&&Date.now()-gsiRejectedAt<15000,local:{gsiPath,tracked,dataDir:DATA_DIR,steamFound:!!proc.steamPath,voiceMessage:voiceInfo.message,hookError,keys:config.keys,voiceChatKey:config.voiceChatKey,slotCastModes:config.slotCastModes||{},importedCastModes:binds?.slotCastModes||{},bindingWarnings:binds?.warnings||[]},itemsConfigured,gsiInstalled:installed,gsiConfigMatches:cfgMatches,gsiAgeMs:gsi?Date.now()-gsi.at:null,hero:gameName(gsi?.hero),heroProfile:currentHeroProfile(),alive:gsi?.alive??null,selected:gsi?.selected??null,slots:gsi?.slots.map(gameName)||null,abilities,items:gsi?.items?.map(x=>gameName(x?.name))||null,modelVerified:modelInfo.active,modelVersion:activeModelVersion,modelAvailable:fs.existsSync(RU_PATH),modelDictionaryReady:!!modelWords,configInvalid,configBackup,experimentalActive:!!experimental,voiceReady:voiceInfo.ready,voicePhase,voiceFailed:voiceError,safeGraphics:fs.existsSync(safeGraphicsFile)||diagnosticInput,diagnosticInput,inputRights:proc.running===false?{appElevated:inputRights.appElevated,dotaElevated:null}:inputRights,hookReady:!!hookThreadId,hookFailed,enabled:!!last?.state.enabled,profile:last?.state.timingProfile||config.timingProfile,port:config.port,serverReady,testOnly,lastTest,activePhrases:Object.keys(phraseToSpell).length,repairFailed,restartingDota,setupFailedAtStartup,lastCastStatus,lastCastReason,chatOpen:!!last?.state.chat,lastListenIssue,listening:!!last?.state.listening,inputReady:!!last?.state.voiceReady,effectiveSettings};
+  return {version:require('./package.json').releaseVersion,electron:process.versions.electron,os:require('node:os').release(),dotaFound,running:proc.running,steamRunning:proc.steamRunning,windowedLaunch:proc.windowedLaunch,launchOptionsConflict:proc.launchOptionsConflict??null,savedWindowedLaunch:proc.savedWindowedLaunch??null,launchOptionsIssue:proc.launchOptionsIssue??null,launchFlag:proc.launchFlag,savedLaunchFlag:proc.savedLaunchFlag,bindingMatches,bindingGeneration,bindingNotice,bindingsChanged,bindingWatching:!!bindingWatcher&&!bindingWatcher.closed,bindingsIssue:binds?null:proc.bindingsIssue,bindingWarningsCount:binds?.warnings.length||0,gsiRejected:gsiRejectedAt!==null&&Date.now()-gsiRejectedAt<15000,local:{gsiPath,tracked,dataDir:DATA_DIR,steamFound:!!proc.steamPath,voiceMessage:voiceInfo.message,hookError,keys:config.keys,voiceChatKey:config.voiceChatKey,slotCastModes:config.slotCastModes||{},importedCastModes:binds?.slotCastModes||{},bindingWarnings:binds?.warnings||[]},itemsConfigured,gsiInstalled:installed,gsiConfigMatches:cfgMatches,gsiAgeMs:gsi?Date.now()-gsi.at:null,hero:gameName(gsi?.hero),heroProfile:currentHeroProfile(),alive:gsi?.alive??null,selected:gsi?.selected??null,slots:gsi?.slots.map(gameName)||null,abilities,items:gsi?.items?.map(x=>gameName(x?.name))||null,modelVerified:modelInfo.active,modelVersion:activeModelVersion,modelAvailable:fs.existsSync(RU_PATH),modelDictionaryReady:!!modelWords,configInvalid,configBackup,experimentalActive:!!experimental,experimentalModel:config.experimentalModel||'',voiceReady:voiceInfo.ready,voicePhase,voiceFailed:voiceError,safeGraphics:fs.existsSync(safeGraphicsFile)||diagnosticInput,diagnosticInput,inputRights:proc.running===false?{appElevated:inputRights.appElevated,dotaElevated:null}:inputRights,hookReady:!!hookThreadId,hookFailed,enabled:!!last?.state.enabled,profile:last?.state.timingProfile||config.timingProfile,port:config.port,serverReady,testOnly,lastTest,activePhrases:Object.keys(phraseToSpell).length,repairFailed,restartingDota,setupFailedAtStartup,lastCastStatus,lastCastReason,chatOpen:!!last?.state.chat,lastListenIssue,listening:!!last?.state.listening,inputReady:!!last?.state.voiceReady,effectiveSettings};
 }
 let settingsWin = null;
 function openStartupDiagnostics(){
@@ -1468,9 +1475,13 @@ app.whenReady().then(async () => {
     await ensureModel();
     try {modelWords=readModelWords(RU_PATH);log('Словарь модели:',modelWords.size,'слов');}catch(e){logProblem('model','read-dictionary',e);}
     configurePhrases(modelSelection.active);
-    if (config.experimentalFrames === true && modelSelection.active) {
-      try { experimental=experimentalModel(RU_PATH); RU_PATH=experimental.file; modelRoute=modelRoute.replace('.tar.gz','-f3.tar.gz'); log('Экспериментальная модель: frames-per-chunk=3'); }
-      catch(e) { logProblem('model','experimental-fallback',e); }
+    if (config.experimentalModel && modelSelection.active) {
+      try {
+        experimental=experimentalModel(RU_PATH,config.experimentalModel);
+        RU_PATH=experimental.file;
+        modelRoute=modelRoute.replace('.tar.gz','-'+experimental.suffix+'.tar.gz');
+        log('Экспериментальная модель: '+experimental.label);
+      } catch(e) { logProblem('model','experimental-fallback',e); }
     }
   } catch (e) {
     logProblem('model','prepare',e);
@@ -1491,7 +1502,7 @@ app.whenReady().then(async () => {
     serverReady = true;
     const k = config.keys;
     log(`Голосовой каст запущен. Оверлей для OBS: http://localhost:${config.port}/overlay.html`);
-    log(`Сферы ${k.quas}/${k.wex}/${k.exort}, Invoke ${k.invoke}, слоты ${k.slot1}/${k.slot2}, каст: ${config.castMode}`);
+    log(`Клавиши способностей ${k.quas}/${k.wex}/${k.exort}/${k.invoke}/${k.slot1}/${k.slot2} (Инвокер: сферы/Invoke/слоты; другие герои: способности), каст: ${config.castMode}`);
     log(config.listen === 'always' || !config.voiceChatKey
       ? 'Слушаю микрофон постоянно'
       : `Слушаю, пока зажата клавиша голосового чата ${String(config.voiceChatKey).toUpperCase()}`);

@@ -186,7 +186,7 @@
 <div class="opts"><label>Удержание клавиши (0 = прежний ввод) <select id="inputHoldMs"><option value="0">0 мс</option><option value="20">20 мс</option><option value="30">30 мс</option><option value="40">40 мс</option><option value="50">50 мс</option><option value="75">75 мс</option><option value="100">100 мс</option></select></label><label><input id="debugSteps" type="checkbox"> Подробный журнал ввода</label></div>
 <p class="hint">Для диагностики выбери 40 мс и включи журнал. Сохрани и перезапусти. При запуске через диагностический BAT удержание 40 мс, журнал и безопасная графика включены до отключения диагностического режима через BAT.</p>
 <h2>Профиль героя</h2>
-<p class="hint">Авто — профиль выбирается по герою из GSI. Вручную — выбери героя для теста или если GSI не сообщает героя; нажатия работают только при совпадении свежего GSI. Все варианты способностей, форм, переключателей и особых ситуаций описаны в профиле.</p>
+<p class="hint">Авто — профиль выбирается по герою из GSI. Вручную — выбери героя для теста или если GSI не сообщает героя; нажатия работают только при совпадении свежего GSI. Все варианты способностей, форм, переключателей и особых ситуаций описаны в профиле. Раздел «Голосовые фразы» ниже относится к Инвокеру; фразы других героев встроены в профили.</p>
 <div class="opts">
   <label><input type="radio" name="heroProfileMode" value="auto"> Авто (по GSI)</label>
   <label><input type="radio" name="heroProfileMode" value="manual"> Вручную</label>
@@ -197,8 +197,14 @@
 <p class="hint">При включении старые записи Voice Invoker в автозапуске удаляются, чтобы не дублировались версии. Отключение удаляет все такие записи.</p>
 <h2>Дополнительно</h2>
 <div class="opts"><label><input id="useV3Preview" type="checkbox"> Vosk V3 (полная модель, после перезапуска)</label><button id="importV3Model" type="button" class="control">Импорт архива V3</button></div><p class="hint" id="v3ModelHint">V3 — полная модель с лексикой всех героев. V2 остаётся резервной; принимается только проверенный архив.</p>
-<div class="opts"><label><input id="experimentalFrames" type="checkbox"> Экспериментально: frames-per-chunk=3 (выключено по умолчанию)</label>
-<label><input id="testOnly" type="checkbox"> Тест распознавания без нажатий (после перезапуска)</label></div>
+<div class="opts" id="experimentalModels">
+  <label><input type="radio" name="experimentalModel" value="" checked> Обычная модель</label>
+  <label><input type="radio" name="experimentalModel" value="frames3"> frames-per-chunk=3</label>
+  <label><input type="radio" name="experimentalModel" value="fast"> Быстрый декодер</label>
+  <label><input type="radio" name="experimentalModel" value="accurate"> Точный декодер</label>
+</div>
+<p class="hint">Экспериментальные режимы меняют параметры декодера Vosk (frames-per-chunk, max-active, beam, lattice-beam). Требуется перезапуск; проверяй на реальной речи.</p>
+<div class="opts"><label><input id="testOnly" type="checkbox"> Тест распознавания без нажатий (после перезапуска)</label></div>
 <p class="hint">Тест слушает микрофон постоянно, показывает совпадения в диагностике, не применяет способности и не блокирует клавиши. Чтобы вернуться к игре, отключи тест и перезапусти.</p>
 </main>
 <section id="supportPage" aria-label="Поддержка" hidden>
@@ -305,13 +311,45 @@
     return b;
   }
 
+  const INVOKER_KEY_LABELS = {
+    quas: ['Quas', 'сфера льда'], wex: ['Wex', 'сфера молний'], exort: ['Exort', 'сфера огня'],
+    invoke: ['Invoke', ''], slot1: ['Слот 1', 'первая собранная способность'], slot2: ['Слот 2', 'вторая собранная способность'],
+  };
+  const HERO_KEY_LABELS = {
+    quas: ['Способность 1', 'первая клавиша способности в Dota'],
+    wex: ['Способность 2', 'вторая клавиша способности в Dota'],
+    exort: ['Способность 3', 'третья клавиша способности в Dota'],
+    invoke: ['Ультимативная способность', 'клавиша ультимейта в Dota'],
+    slot1: ['Доп. способность 1', 'пятая клавиша способности в Dota'],
+    slot2: ['Доп. способность 2', 'шестая клавиша способности в Dota'],
+  };
+  function updateKeyLabels(profile) {
+    const invoker = !profile || profile.mode === 'invoker' || profile.hero === 'npc_dota_hero_invoker';
+    const labels = invoker ? INVOKER_KEY_LABELS : HERO_KEY_LABELS;
+    for (const [id, [name, sub]] of Object.entries(labels)) {
+      const el = document.querySelector(`[data-key-label="${id}"]`);
+      if (el) el.innerHTML = `${name}${sub ? `<div class="sub">${sub}</div>` : ''}`;
+    }
+    const blockLabels = {
+      invoke: invoker ? 'Invoke' : 'Ультимативная способность',
+      slot1: invoker ? 'Слот 1' : 'Доп. способность 1',
+      slot2: invoker ? 'Слот 2' : 'Доп. способность 2',
+    };
+    for (const [value, text] of Object.entries(blockLabels)) {
+      const input = document.querySelector(`input[name=block][value="${value}"]`);
+      if (input?.parentElement?.lastChild) input.parentElement.lastChild.textContent = ' ' + text;
+    }
+  }
   function build() {
     const dota = $('#dota');
     for (const [id, name, sub] of DOTA) {
       const row = document.createElement('div');
       row.className = 'row';
-      row.innerHTML = `<div class="label">${name}${sub ? `<div class="sub">${sub}</div>` : ''}</div>`;
-      row.append(keyButton(id));
+      const label = document.createElement('div');
+      label.className = 'label';
+      label.dataset.keyLabel = id;
+      label.innerHTML = `${name}${sub ? `<div class="sub">${sub}</div>` : ''}`;
+      row.append(label, keyButton(id));
       if(id.startsWith('item')||id==='neutral'||id==='teleport'){
         const select=document.createElement('select');select.className='control';select.dataset.itemMode=id;
         for(const [v,t] of [['quickcast','Только клавиша'],['click','Клавиша + клик']])select.add(new Option(t,v));select.value=state.slotModes?.[id]||'quickcast';
@@ -556,16 +594,23 @@
       if(d.launchOptionsConflict===true)rows.push({title:'Конфликт сохранённых параметров Steam',detail:'Закрой игры и полностью выйди из Steam через меню «Выход», затем нажми «Перезапустить Dota». Программа исправит конфликтующие параметры с резервной копией, остальные сохранит.',status:'bad',action:'Исправить и запустить',target:'#restartDota'});
       if(d.launchOptionsIssue==='unreadable')rows.push({title:'Не удалось проверить сохранённые параметры Steam',detail:'Открой свойства Dota в Steam и проверь параметры запуска. Неизвестные или повреждённые настройки не перезаписываются.',status:'wait'});
       if(d.running===true)rows.push({title:'Оконный режим Dota без рамки',detail:d.windowedLaunch===true?'Параметры -windowed и -noborder присутствуют. Фактический режим окна проверь в настройках видео Dota.':d.windowedLaunch===false?'Нет полного набора параметров или есть -fullscreen. Если оверлей не виден, выбери окно без рамки в Dota или перезапусти игру.':'Параметры процесса недоступны. Если оверлей не виден, выбери окно без рамки в настройках видео Dota.',status:d.windowedLaunch===true?'good':'wait',...(d.windowedLaunch!==true?{action:'Перезапустить Dota',target:'#restartDota'}:{})});
-      rows.push({title:fresh?(d.hero==='npc_dota_hero_invoker'?'Данные Dota получены — Invoker':d.hero?'Данные идут, но герой не Invoker':'Данные идут, герой не выбран'):d.running===false?'Dota не запущена':d.gsiRejected?'GSI: неверный токен':d.gsiAgeMs===null?(d.running===null?'Статус Dota неизвестен, данных нет':'Dota запущена, но данных нет'):'GSI: данные устарели',detail:fresh?(d.hero==='npc_dota_hero_invoker'?(d.alive?'Герой жив. '+(d.selected===false?'Инвокер не выделен. ':d.selected===true?'Инвокер выделен. ':'Выделение не сообщается GSI. ')+'Слоты: '+(d.slots||[]).join(', '):'Герой мёртв, каст блокируется.'):d.hero?'Сейчас: '+d.hero.replace('npc_dota_hero_','')+'. Каст блокируется.':'Герой появится в тренировочном режиме или матче.'):d.running===false?'Проверка продолжится после запуска игры.':d.gsiRejected?'Восстанови GSI и перезапусти Dota.':d.running===null?'Статус игры неизвестен. Проверь запуск и GSI.':'Проверь GSI, перезапусти игру после установки файла и войди в тренировочный режим. Без свежего GSI голосовые нажатия остановлены; ручное управление доступно.',status:fresh?(d.hero==='npc_dota_hero_invoker'&&d.alive?'good':'wait'):d.running===false||d.running===null||d.gsiAgeMs!==null?'wait':'bad',action:fresh?'Обновить статус':d.running===false?'Запустить Dota':'Исправить GSI и перезапустить Dota',target:fresh?'#refreshReport':'#restartDota'});
       const hp=d.heroProfile||{};
       const hpMode=hp.mode==='active'?'активен':hp.mode==='preview'?'предпросмотр':hp.mode==='mismatch'?'не совпадает с GSI':hp.mode==='invoker'?'Инвокер':hp.mode==='unavailable'?'недоступен':'ожидание';
+      const invokerProfile=!hp.hero||hp.mode==='invoker'||hp.hero==='npc_dota_hero_invoker';
+      const profileActive=hp.mode==='active'||hp.mode==='invoker';
+      const heroName=d.hero?d.hero.replace('npc_dota_hero_',''):'';
+      const keySummary=invokerProfile
+        ? 'Сферы '+[keys.quas,keys.wex,keys.exort].join(' ')+', Invoke '+(keys.invoke||'—')+', способности '+[keys.slot1,keys.slot2].join(' ')
+        : 'Способности '+[keys.quas,keys.wex,keys.exort].join(' ')+', ультимейт '+(keys.invoke||'—')+', доп. '+[keys.slot1,keys.slot2].join(' ');
+      rows.push({title:fresh?(d.hero==='npc_dota_hero_invoker'?'Данные Dota получены — Invoker':d.hero?'Данные Dota получены — '+heroName:'Данные идут, герой не выбран'):d.running===false?'Dota не запущена':d.gsiRejected?'GSI: неверный токен':d.gsiAgeMs===null?(d.running===null?'Статус Dota неизвестен, данных нет':'Dota запущена, но данных нет'):'GSI: данные устарели',detail:fresh?(d.hero==='npc_dota_hero_invoker'?(d.alive?'Герой жив. '+(d.selected===false?'Инвокер не выделен. ':d.selected===true?'Инвокер выделен. ':'Выделение не сообщается GSI. ')+'Слоты: '+(d.slots||[]).join(', '):'Герой мёртв, каст блокируется.'):d.hero?(profileActive?'Профиль активен'+(hp.form?' · форма: '+hp.form:'')+(hp.grammar?' · фраз: '+hp.grammar.length:'')+(d.alive?'':' · герой мёртв'):'Профиль не совпадает с GSI или недоступен')+'.':'Герой появится в тренировочном режиме или матче.'):d.running===false?'Проверка продолжится после запуска игры.':d.gsiRejected?'Восстанови GSI и перезапусти Dota.':d.running===null?'Статус игры неизвестен. Проверь запуск и GSI.':'Проверь GSI, перезапусти игру после установки файла и войди в тренировочный режим. Без свежего GSI голосовые нажатия остановлены; ручное управление доступно.',status:fresh?(profileActive&&d.alive?'good':'wait'):d.running===false||d.running===null||d.gsiAgeMs!==null?'wait':'bad',action:fresh?'Обновить статус':d.running===false?'Запустить Dota':'Исправить GSI и перезапустить Dota',target:fresh?'#refreshReport':'#restartDota'});
       rows.push({title:'Профиль героя: '+(hp.name||'—'),detail:hpMode+(hp.form?' · форма: '+hp.form:'')+(hp.grammar?' · фраз: '+hp.grammar.length:'')+(hp.manual?' · ручной выбор':'')+(hp.gsiHero?' · GSI: '+hp.gsiHero.replace('npc_dota_hero_',''):''),status:hp.mode==='active'||hp.mode==='invoker'?'good':hp.mode==='mismatch'?'bad':'wait'});
-      rows.push({title:d.bindingMatches===true?'Клавиши и режим каста совпадают с Dota':d.bindingMatches===false?'Клавиши Dota требуют проверки':'Клавиши и режим каста',detail:'Сферы '+[keys.quas,keys.wex,keys.exort].join(' ')+', Invoke '+(keys.invoke||'—')+', способности '+[keys.slot1,keys.slot2].join(' ')+', голос '+(local.voiceChatKey||'—')+'. '+(d.bindingsChanged?(d.bindingNotice||'Бинды изменились; проверь настройки.'):d.bindingMatches===true?'Совпадение проверено.':'Считай бинды, проверь и сохрани настройки.')+(d.bindingWatching?' Отслеживание файла активно.':' Отслеживание файла не подключено.')+(d.bindingsIssue?' Причина: '+({'steam-not-found':'Steam не найден','account-unknown':'не удалось однозначно определить аккаунт','bindings-unreadable':'файл клавиш недоступен','process-unavailable':'проверка процесса недоступна'}[d.bindingsIssue]||'проверка недоступна')+'.':'')+((local.bindingWarnings||[]).length?' '+local.bindingWarnings.join('; '):'')+' Предметы: '+['item1','item2','item3','item4','item5','item6','neutral','teleport'].map(k=>keys[k]||'—').join(' '),status:d.bindingMatches===true&&!d.bindingWarningsCount&&!d.bindingsChanged?'good':'wait',action:'Импортировать',target:'#importBinds'});
+      rows.push({title:d.bindingMatches===true?'Клавиши и режим каста совпадают с Dota':d.bindingMatches===false?'Клавиши Dota требуют проверки':'Клавиши и режим каста',detail:keySummary+', голос '+(local.voiceChatKey||'—')+'. '+(d.bindingsChanged?(d.bindingNotice||'Бинды изменились; проверь настройки.'):d.bindingMatches===true?'Совпадение проверено.':'Считай бинды, проверь и сохрани настройки.')+(d.bindingWatching?' Отслеживание файла активно.':' Отслеживание файла не подключено.')+(d.bindingsIssue?' Причина: '+({'steam-not-found':'Steam не найден','account-unknown':'не удалось однозначно определить аккаунт','bindings-unreadable':'файл клавиш недоступен','process-unavailable':'проверка процесса недоступна'}[d.bindingsIssue]||'проверка недоступна')+'.':'')+((local.bindingWarnings||[]).length?' '+local.bindingWarnings.join('; '):'')+' Предметы: '+['item1','item2','item3','item4','item5','item6','neutral','teleport'].map(k=>keys[k]||'—').join(' '),status:d.bindingMatches===true&&!d.bindingWarningsCount&&!d.bindingsChanged?'good':'wait',action:'Импортировать',target:'#importBinds'});
+      updateKeyLabels(hp);
       rows.push({title:d.voiceReady?'Распознавание речи готово':'Распознавание речи не готово',detail:local.voiceMessage||'Ожидание модели и микрофона.',status:d.voiceReady?'good':d.voiceFailed||!d.modelAvailable?'bad':'wait',...(!d.voiceReady&&!voiceLoading()?{action:'Перезапустить распознавание',target:'#restartVoice'}:{})});
       rows.push({title:d.testOnly?'Тестовый режим без игровых нажатий':d.hookReady&&d.enabled&&d.inputReady?'Клавиши перехватываются':d.hookReady&&d.enabled?'Ручные клавиши доступны':d.hookReady?'Голосовой каст выключен':'Нативный хук не готов',detail:d.testOnly?'Игровые действия отключены.':d.hookReady?(d.enabled&&!d.inputReady?'Ожидание свежего GSI или готовности голоса; ручное управление не блокируется.':toggleKey+' — переключить активность.'):(d.hookFailed?'Поток хука завершился с ошибкой. ':'Хук ещё не готов. ')+(local.hookError?local.hookError+' ':'')+'Проверь журнал запуска и блокировку антивирусом.',status:d.hookReady?(d.enabled||d.testOnly?'good':'wait'):'bad'});
       if(d.chatOpen&&!d.testOnly)rows.push({title:'Хук считает чат открытым',detail:'Если чат уже закрыт, нажми Esc в Dota или выключи и включи голосовой каст ('+toggleKey+').',status:'wait'});
       if(d.lastCastStatus==='failed'||d.lastCastStatus==='refused')rows.push({title:'Последний голосовой каст не выполнен',detail:({'focus':'Dota потеряла фокус','chat':'Чат Dota открыт','busy':'Предыдущий ввод ещё не завершён','disabled':'Голосовой каст выключен','voice-not-ready':'Голосовой движок не готов','input-not-ready':'Голос или GSI не готовы','invoke-unconfirmed':'Invoke не подтверждён: проверь выделение героя, клавиши и перезарядку','game-state':'Отказ по состоянию игры: например, перезарядка, смерть, пустой слот','input-error':'Ошибка ввода; проверь журнал'}[d.lastCastReason]||'См. журнал')+'. Это не всегда ошибка программы.',status:'wait'});
-      rows.push({title:'Модель и версия',detail:d.version+' · '+(d.modelVerified?(d.modelVersion||'v2')+': SHA-256 OK':'Расширенная модель не подтверждена')+' · '+d.activePhrases+' активных фраз · '+d.profile+' · порт '+d.port+(d.experimentalActive?' · экспериментальный режим':''),status:d.modelVerified&&d.serverReady?'good':'wait'});
+      rows.push({title:'Модель и версия',detail:d.version+' · '+(d.modelVerified?(d.modelVersion||'v2')+': SHA-256 OK':'Расширенная модель не подтверждена')+' · '+d.activePhrases+' активных фраз · '+d.profile+' · порт '+d.port+(d.experimentalActive?' · экспериментальный режим'+(d.experimentalModel?' ('+d.experimentalModel+')':''):''),status:d.modelVerified&&d.serverReady?'good':'wait'});
       if(!d.modelDictionaryReady)rows.push({title:'Словарь пользовательских фраз недоступен',detail:'Новые фразы нельзя проверить. Проверь модель и журнал.',status:'bad'});
       if(d.testOnly)rows.unshift({title:'Тест: текст распознавания / совпавшие команды',detail:(d.lastTest?.transcript||'Произнеси фразу')+' / '+(d.lastTest?.matched?.join(' / ')||'Нет совпадений')+'. Каст в игре отключён. После теста сними галочку в разделе «Дополнительно» и перезапусти.',status:'wait'});
       else if(d.voiceReady&&d.enabled)rows.push({title:d.listening?'Прослушивание активно':'Ожидание голосовой команды',detail:d.effectiveSettings?.listen==='always'?'Постоянное прослушивание.':(d.lastListenIssue?({'listen-rejected-focus':'Последнее нажатие: активное окно не совпало с Dota. ','listen-rejected-disabled':'Последнее нажатие: голосовой каст выключен. ','listen-rejected-chat':'Последнее нажатие: открыт чат. ','listen-rejected-modifier':'Последнее нажатие: зажат Ctrl или Alt. '}[d.lastListenIssue]||''):'')+'Зажми '+(local.voiceChatKey||'назначенную клавишу')+' при активной Dota.',status:d.lastListenIssue&&d.effectiveSettings?.listen!=='always'?'wait':'good'});
@@ -705,7 +750,8 @@
       bindingGeneration:loadedBindingGeneration,autoSyncBindings:$('#autoSyncBindings').checked,syncQuickcast:$('#syncQuickcast').checked,bindingNotifications:$('#bindingNotifications').checked,
       disabledPhrases: selectedExclusions(),
       customSpellPhrases: Object.fromEntries(Object.entries(spellNames).map(([suffix])=>{const id='invoker_'+suffix;return [id,[.../** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('#phrases input[data-custom="1"][data-spell="'+id+'"]'))].map(b=>b.dataset.phrase)];})),
-      experimentalFrames: $('#experimentalFrames').checked,
+      experimentalModel:(/** @type {HTMLInputElement} */ (document.querySelector('input[name=experimentalModel]:checked')))?.value||'',
+      experimentalFrames:(/** @type {HTMLInputElement} */ (document.querySelector('input[name=experimentalModel]:checked')))?.value==='frames3',
       useV3:$('#useV3Preview').checked,
       useV3Preview:$('#useV3Preview').checked,
       heroProfileMode:(/** @type {HTMLInputElement} */ (document.querySelector('input[name=heroProfileMode]:checked')))?.value||'auto',
@@ -762,7 +808,7 @@
     buildPhrases(c);
     $('#inputHoldMs').value=String(c.inputHoldMs||0);$('#debugSteps').checked=c.debugSteps===true;
     $('#inputHoldMs').disabled=$('#debugSteps').disabled=c.diagnosticInput===true;
-    $('#experimentalFrames').checked=c.experimentalFrames;
+    pick('experimentalModel',c.experimentalModel||(c.experimentalFrames?'frames3':''));
     $('#useV3Preview').checked=c.useV3!==undefined?c.useV3===true:c.useV3Preview===true;
     if(c.v3Imported||c.v3PreviewImported)$('#v3ModelHint').textContent='Архив V3 проверен. Включи модель и перезапусти; проверка SHA-256 при запуске.';
     const heroSelect=$('#manualHero');
@@ -775,6 +821,7 @@
     $('#slot2Mode').value=c.slotCastModes?.slot2||'';
     initMic(c.microphone || '').catch(e=>status('Микрофон: '+e.message,'bad'));
     build();
+    updateKeyLabels(c.heroProfile);
     render();
     $('#autoSyncBindings').checked=c.autoSyncBindings;$('#syncQuickcast').checked=c.syncQuickcast;$('#bindingNotifications').checked=c.bindingNotifications;
     loadedBindingGeneration=c.bindingGeneration;loadedBindingSnapshot=bindingSnapshot();
