@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {snapshot,resolve,resolveScream,planHero,heroList,profileAbilities,previewAbility,profileIdentity,normalizeDisabledPhrases}=require('../hero-profiles');
+const {snapshot,resolve,resolveScream,planHero,heroList,profileAbilities,previewAbility,profileIdentity,normalizeDisabledPhrases,normalizeCustomHeroPhrases,validateCustomHeroPhrases}=require('../hero-profiles');
 const {createVoiceCast,ACTION}=require('../logic');
 const {readBindings}=require('../dota-bindings');
 const {bindingUpdate}=require('../binding-sync');
@@ -242,6 +242,21 @@ test('disabled hero phrases are excluded from grammar and resolution',()=>{
 test('normalizeDisabledPhrases keeps only known ability phrases',()=>{
   assert.deepEqual(normalizeDisabledPhrases({pudge_meat_hook:['ХУК','неизвестно'],bad:['x']}),{pudge_meat_hook:['хук']});
   assert.deepEqual(normalizeDisabledPhrases(null),{});
+});
+test('custom hero phrases are added, disabled and validated against the dictionary',()=>{
+  const pudge=g('pudge',['pudge_meat_hook','pudge_rot']);
+  const options={customHeroPhrases:{pudge_meat_hook:['зацеп']}};
+  assert.ok(snapshot(pudge,1000,undefined,options).grammar.includes('зацеп'));
+  assert.equal(resolve(pudge,'зацеп',1000,undefined,options).id,'pudge_meat_hook');
+  const off={...options,disabledHeroPhrases:{pudge_meat_hook:['зацеп']}};
+  assert.ok(!snapshot(pudge,1000,undefined,off).grammar.includes('зацеп'));
+  assert.equal(resolve(pudge,'зацеп',1000,undefined,off),null);
+  assert.deepEqual(normalizeCustomHeroPhrases({pudge_meat_hook:[' ЗАЦЕП ','хук','зацеп'],bad:['x']}),{pudge_meat_hook:['зацеп']});
+  const words=new Set(['зацеп','хук','вонючки']);
+  assert.deepEqual(validateCustomHeroPhrases({pudge_meat_hook:['зацеп']},words).phrases,{pudge_meat_hook:['зацеп']});
+  assert.throws(()=>validateCustomHeroPhrases({pudge_meat_hook:['неизвестно']},words),/нет в словаре/);
+  assert.throws(()=>validateCustomHeroPhrases({pudge_meat_hook:['вонючки']},words),/уже назначена/);
+  assert.deepEqual(validateCustomHeroPhrases({pudge_meat_hook:['вонючки']},words,{disabledHeroPhrases:{pudge_rot:['вонючки']}}).phrases,{pudge_meat_hook:['вонючки']});
 });
 test('Kez switch phrases do not shadow Shodo Sai or Kazurai Katana',()=>{
   const sai=g('kez',['kez_switch_weapons','kez_shodo_sai']);

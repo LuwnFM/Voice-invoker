@@ -1,6 +1,7 @@
 'use strict';
 const catalog = require('./hero-profiles.json');
 const neutral = require('./neutral-profiles.json');
+const { PREPARE_PREFIXES } = require('./phrase-parser');
 const INVOKER = 'npc_dota_hero_invoker';
 const QOP = 'npc_dota_hero_queenofpain';
 const RUBICK = 'npc_dota_hero_rubick';
@@ -10,6 +11,7 @@ const DOOM = 'npc_dota_hero_doom_bringer';
 // secondary1..2. The same keys are used by Invoker and by every other hero.
 const KEY_BY_SLOT = ['quas', 'wex', 'exort', 'invoke', 'slot1', 'slot2'];
 const norm = value => String(value || '').toLowerCase().replace(/ё/g, 'е').trim().replace(/\s+/g, ' ');
+const cueWords = new Set([...PREPARE_PREFIXES.map(p => p.split(' ')[0]), 'фолиант']);
 const globalAbilities = new Map(Object.entries(catalog).flatMap(([owner, p]) =>
   Object.entries(p.abilities).map(([id, a]) => [id, { ...a, owner }])));
 
@@ -77,25 +79,126 @@ function disabledFor(options, id) {
   const list = options?.disabledHeroPhrases?.[id];
   return new Set(Array.isArray(list) ? list.map(norm) : []);
 }
+function customFor(options, id) {
+  const list = options?.customHeroPhrases?.[id];
+  return new Set(Array.isArray(list) ? list.map(norm) : []);
+}
+function phrasesFor(a, id, options) {
+  const off = disabledFor(options, id);
+  const builtIn = (a.phrases || []).filter(phrase => !off.has(norm(phrase)));
+  const custom = [...customFor(options, id)].filter(phrase => phrase && !off.has(phrase));
+  return [...new Set([...builtIn, ...custom])];
+}
 /** @param {unknown} value @returns {Record<string, string[]>} */
-function normalizeDisabledPhrases(value) {
+function normalizeCustomHeroPhrases(value) {
   /** @type {Record<string, string[]>} */
   const out = {};
   if (!value || typeof value !== 'object' || Array.isArray(value)) return out;
   for (const [id, list] of Object.entries(value)) {
     const a = globalAbilities.get(id) || neutral[id];
     if (!a || !Array.isArray(list)) continue;
-    const allowed = new Set((a.phrases || []).map(norm));
+    const builtIn = new Set((a.phrases || []).map(norm));
+    const phrases = [];
+    for (const item of list) {
+      if (typeof item !== 'string') continue;
+      const phrase = norm(item);
+      if (!phrase || phrase.length > 120 || phrase.split(' ').length > 12) continue;
+      if (builtIn.has(phrase) || phrases.includes(phrase)) continue;
+      phrases.push(phrase);
+      if (phrases.length >= 100) break;
+    }
+    if (phrases.length) out[id] = phrases;
+  }
+  return out;
+}
+/** @param {unknown} value @param {Record<string, string[]>} [custom] @returns {Record<string, string[]>} */
+function normalizeDisabledPhrases(value, custom = {}) {
+  /** @type {Record<string, string[]>} */
+  const out = {};
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return out;
+  for (const [id, list] of Object.entries(value)) {
+    const a = globalAbilities.get(id) || neutral[id];
+    if (!a || !Array.isArray(list)) continue;
+    const customList = Array.isArray(custom?.[id]) ? custom[id].map(norm) : [];
+    const allowed = new Set([...(a.phrases || []), ...customList].map(norm));
     const phrases = [...new Set(list.map(norm).filter(phrase => allowed.has(phrase)))];
     if (phrases.length) out[id] = phrases;
   }
   return out;
 }
+/** @param {unknown} value @param {Set<string>|null} words @param {{disabledHeroPhrases?:Record<string,string[]>,strict?:boolean}} [options] @returns {{phrases:Record<string,string[]>,errors:string[]}} */
+function validateCustomHeroPhrases(value, words, options = {}) {
+  /** @type {Record<string, string[]>} */
+  const out = {};
+  const errors = [];
+  if (value === undefined || value === null) return { phrases: out, errors };
+  if (typeof value !== 'object' || Array.isArray(value)) {
+    errors.push('Пользовательские фразы героев: неверный формат');
+    if (options.strict !== false) throw Object.assign(Error(errors.join('\n')), { code: 'INVALID_HERO_PHRASES' });
+    return { phrases: out, errors };
+  }
+  const disabled = options.disabledHeroPhrases || {};
+  const activeByAbility = new Map();
+  const addActive = (id, phrase) => {
+    const key = norm(phrase);
+    if (!key) return;
+    if (!activeByAbility.has(id)) activeByAbility.set(id, new Set());
+    activeByAbility.get(id).add(key);
+  };
+  const ownerOf = id => (globalAbilities.get(id) || neutral[id])?.owner || null;
+  const customIds = Object.keys(value);
+  const owners = new Set(customIds.map(ownerOf).filter(Boolean));
+  for (const owner of owners) {
+    for (const [id, a] of Object.entries(catalog[owner].abilities)) {
+      const off = new Set((disabled[id] || []).map(norm));
+      for (const phrase of a.phrases || []) if (!off.has(norm(phrase))) addActive(id, phrase);
+    }
+  }
+  for (const id of customIds) {
+    if (globalAbilities.has(id)) continue;
+    const a = neutral[id];
+    if (!a) continue;
+    const off = new Set((disabled[id] || []).map(norm));
+    for (const phrase of a.phrases || []) if (!off.has(norm(phrase))) addActive(id, phrase);
+  }
+  for (const [id, list] of Object.entries(value)) {
+    const a = globalAbilities.get(id) || neutral[id];
+    if (!a) { errors.push('Неизвестная способность: ' + id); continue; }
+    if (!Array.isArray(list)) { errors.push((a.name || id) + ': неверный список фраз'); continue; }
+    if (list.length > 100) { errors.push((a.name || id) + ': максимум 100 фраз'); continue; }
+    const builtIn = new Set((a.phrases || []).map(norm));
+    const accepted = [];
+    for (const item of list) {
+      if (typeof item !== 'string') { errors.push((a.name || id) + ': неверная фраза'); continue; }
+      const phrase = norm(item);
+      if (!phrase) continue;
+      const tokens = phrase.split(' ');
+      if (phrase.length > 120 || tokens.length > 12) { errors.push((a.name || id) + ': «' + phrase + '» — максимум 120 символов и 12 слов'); continue; }
+      if (tokens.some(w => cueWords.has(w))) { errors.push((a.name || id) + ': «' + phrase + '» — служебное слово подготовки'); continue; }
+      if (builtIn.has(phrase) || accepted.includes(phrase)) continue;
+      if (!words) { errors.push((a.name || id) + ': «' + phrase + '» — словарь модели недоступен'); continue; }
+      const unknown = tokens.filter(w => !words.has(w));
+      if (unknown.length) { errors.push((a.name || id) + ': «' + phrase + '» — нет в словаре: ' + unknown.join(', ')); continue; }
+      const conflict = [...activeByAbility.entries()].find(([otherId, set]) => otherId !== id && set.has(phrase));
+      if (conflict) {
+        const other = globalAbilities.get(conflict[0]) || neutral[conflict[0]];
+        errors.push((a.name || id) + ': «' + phrase + '» — фраза уже назначена способности ' + (other?.name || conflict[0]));
+        continue;
+      }
+      accepted.push(phrase);
+    }
+    if (accepted.length) {
+      out[id] = accepted;
+      for (const phrase of accepted) addActive(id, phrase);
+    }
+  }
+  if (errors.length && options.strict !== false) throw Object.assign(Error(errors.join('\n')), { code: 'INVALID_HERO_PHRASES' });
+  return { phrases: out, errors };
+}
 function variantsOf(gsi, p, options = {}) {
   const variants = new Map();
   for (const [id, a] of liveAbilities(gsi, p)) {
-    const off = disabledFor(options, id);
-    const phrases = a.phrases.filter(phrase => !off.has(norm(phrase)));
+    const phrases = phrasesFor(a, id, options);
     for (const phrase of phrases) addVariants(variants, phrase, id, a);
     // Alt-cast variants are explicit spoken forms, never inferred from a base phrase.
     if (a.mechanics?.includes('alt-cast')) {
@@ -111,8 +214,7 @@ function variantsOf(gsi, p, options = {}) {
 function variantsOfProfile(p, options = {}) {
   const variants = new Map();
   for (const [id, a] of Object.entries(p.abilities)) {
-    const off = disabledFor(options, id);
-    const phrases = a.phrases.filter(phrase => !off.has(norm(phrase)));
+    const phrases = phrasesFor(a, id, options);
     for (const phrase of phrases) addVariants(variants, phrase, id, { ...a, origin: 'own', slotIndex: null, keyName: null });
     if (a.mechanics?.includes('alt-cast')) {
       for (const phrase of phrases) {
@@ -258,7 +360,7 @@ function planHero(gsi, spell, config, now = Date.now()) {
 function heroList() {
   return Object.entries(catalog).map(([id, p]) => ({ id, name: p.name })).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
 }
-function profileAbilities(hero, form) {
+function profileAbilities(hero, form, options = {}) {
   const p = catalog[hero];
   if (!p) return [];
   const formIds = new Set(Object.values(p.formGroup?.forms || {}).flat());
@@ -266,7 +368,9 @@ function profileAbilities(hero, form) {
   return Object.entries(p.abilities)
     .filter(([id]) => !allowed || allowed.has(id) || id === p.formGroup?.switch || !formIds.has(id))
     .map(([id, a]) => ({
-      id, name: a.name, phrases: a.phrases, mechanics: a.mechanics || [], behavior: a.behavior || [],
+      id, name: a.name, phrases: a.phrases,
+      customPhrases: (options?.customHeroPhrases?.[id] || []).map(norm),
+      mechanics: a.mechanics || [], behavior: a.behavior || [],
       phaseOf: a.phaseOf || null, intents: a.intents || null,
     }));
 }
@@ -282,5 +386,6 @@ function profileIdentity(p) {
 module.exports = {
   snapshot, resolve, resolveScream, planHero, heroList, effectiveAbilityMode,
   profileAbilities, previewAbility, profileIdentity, normalizeDisabledPhrases,
+  normalizeCustomHeroPhrases, validateCustomHeroPhrases,
   INVOKER, KEY_BY_SLOT, keyNameForSlot, formOf, visible,
 };

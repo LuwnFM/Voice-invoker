@@ -126,13 +126,8 @@ jobs:
           installer_sha="$(sha256sum "$release_installer" | cut -d ' ' -f1)"
           asset_digests="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq '.assets[] | [.name, .digest] | @tsv')"
           grep -Fxq "$(printf '%s\tsha256:%s' "$archive" "$archive_sha")" <<< "$asset_digests"
-          if grep -Fq "$(basename "$release_installer")"$'\t' <<< "$asset_digests"; then
-            # A rerun may need to update the notes after the upload succeeded.
-            installer_sha="$(awk -F '\t' -v name="$(basename "$release_installer")" '$1 == name {sub(/^sha256:/,"",$2); print $2}' <<< "$asset_digests")"
-            [[ "$installer_sha" =~ ^[0-9a-f]{64}$ ]]
-          else
-            gh release upload "$tag" "$release_installer" --repo "$GITHUB_REPOSITORY"
-          fi
+          # Always replace the installer so a re-release of the same tag ships the new build.
+          gh release upload "$tag" "$release_installer" --repo "$GITHUB_REPOSITORY" --clobber
 
           cp RELEASE_NOTES.md release-notes.txt
           printf '\n## SHA-256\n\n```text\n%s  %s\n%s  %s\n```\n' \

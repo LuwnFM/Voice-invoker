@@ -33,4 +33,46 @@ function checkDictionary(words,phrases){
  if(tokens.length>1200)throw Error('Слишком много слов');
  return {ready:!!words,words:tokens.map(word=>({word,available:words?words.has(word):null}))};
 }
-module.exports={wordsFromGraph,readModelWords,checkDictionary};
+function commonPrefix(a,b){
+ let i=0;while(i<a.length&&i<b.length&&a[i]===b[i])i++;return i;
+}
+function editDistance(a,b){
+ if(a===b)return 0;
+ if(Math.abs(a.length-b.length)>2)return 3;
+ const prev=Array.from({length:b.length+1},(_,i)=>i);
+ for(let i=1;i<=a.length;i++){
+  let last=prev[0];prev[0]=i;
+  for(let j=1;j<=b.length;j++){
+   const old=prev[j];
+   prev[j]=Math.min(prev[j]+1,prev[j-1]+1,last+(a[i-1]===b[j-1]?0:1));
+   last=old;
+  }
+ }
+ return prev[b.length];
+}
+// Suggest exact dictionary words that look like the missing word: same prefix,
+// a shared stem with another ending, or a small edit distance.
+/** @param {Set<string>|null} words @param {string} word @param {number} [limit] @returns {string[]} */
+function suggestWords(words,word,limit=5){
+ if(!words||!word)return [];
+ const q=String(word).toLowerCase().trim();
+ if(!q||words.has(q))return [];
+ const scored=[];
+ for(const candidate of words){
+  if(candidate===q)continue;
+  let score=0;
+  if(candidate.startsWith(q)||q.startsWith(candidate))score=100-Math.abs(candidate.length-q.length);
+  else{
+   const prefix=commonPrefix(q,candidate);
+   if(prefix>=3)score=60+prefix*2-Math.abs(candidate.length-q.length);
+   if(Math.abs(candidate.length-q.length)<=2){
+    const distance=editDistance(q,candidate);
+    if(distance<=2)score=Math.max(score,80-distance*10);
+   }
+  }
+  if(score>0)scored.push({word:candidate,score});
+ }
+ scored.sort((a,b)=>b.score-a.score||a.word.localeCompare(b.word,'ru'));
+ return scored.slice(0,Math.max(1,limit)).map(item=>item.word);
+}
+module.exports={wordsFromGraph,readModelWords,checkDictionary,suggestWords};
