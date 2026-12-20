@@ -77,7 +77,7 @@ const actions={quas:'abilityprimary1',wex:'abilityprimary2',exort:'abilityprimar
 const aliases={uparrow:'UP',downarrow:'DOWN',leftarrow:'LEFT',rightarrow:'RIGHT',kp_multiply:'NUM*',kp_plus:'NUM+',kp_minus:'NUM-',kp_del:'NUM.',kp_slash:'NUM/',semicolon:';',key_cyrillic_be:',',key_cyrillic_yu:'.',key_cyrillic_e:"'",key_cyrillic_zhe:';',key_cyrillic_ha:'[',key_cyrillic_hard_sign:']',key_cyrillic_yo:'`'};
 function readBindings(text){
  const root=parseVdf(text).keybindings;if(!root?.keys)throw Error('Нет раздела KeyBindings/Keys');
- const keys={},slotCastModes={},warnings=[];
+ const keys={},slotCastModes={},abilityCastModes={},warnings=[];
  if(root.useherobindings==='1')warnings.push('Индивидуальные бинды героев не поддерживаются; общие клавиши требуют проверки.');
  for(const [name,action] of Object.entries(actions)){
    const normal=root.keys[action],quick=root.keys[action+'quickcast'];
@@ -93,6 +93,10 @@ function readBindings(text){
      if(node===quick||node.mode==='2'||node.mode==='1')slotCastModes[name]='quickcast';
      else if(node.mode==='0')slotCastModes[name]='click';
    }
+   if(['quas','wex','exort','invoke','slot1','slot2'].includes(name)){
+     if(node===quick||node.mode==='2'||node.mode==='1')abilityCastModes[name]='quickcast';
+     else if(node.mode==='0')abilityCastModes[name]='click';
+   }
  }
  const itemCastModes={};
  for(const [name,node] of Object.entries(root.items||{})){
@@ -101,7 +105,7 @@ function readBindings(text){
      else if(node.mode==='1'||node.mode==='2')itemCastModes[name]='quickcast';
    }
  }
- return {keys,slotCastModes,warnings,itemCastModes};
+ return {keys,slotCastModes,abilityCastModes,warnings,itemCastModes};
 }
 function registry(key,name){
  try{const out=execFileSync('reg.exe',['query',key,'/v',name],{encoding:'utf8',windowsHide:true,timeout:3000});return out.split(/\r?\n/).find(l=>l.trim().toLowerCase().startsWith(name.toLowerCase()+' '))?.trim().split(/\s+REG_\w+\s+/i)[1];}catch{return undefined;}

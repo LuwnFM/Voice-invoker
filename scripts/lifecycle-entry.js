@@ -15,17 +15,38 @@ if (app.hasSingleInstanceLock()) {
       if(!checking&&!fs.existsSync(marker)){
         checking=true;
         settings.webContents.executeJavaScript(`(()=>{
-          const q=s=>document.querySelector(s),main=q('#settingsPage'),support=q('#supportPage'),nav=q('#supportNav');
-          if(!main||!support||!nav||main.hidden||!support.hidden||document.querySelectorAll('#diagnostics .diag-row').length<7||!q('#diagSummary')||!q('#pickDota')||!q('#restartDota')||!q('#restartVoice')||!q('#previewSun')||!q('.brand-header img')?.naturalWidth)return false;
-          const ids=['copyReport','exportLogs','openLogs','supportTelegram','supportIssues','resetVoiceCache','safeGraphics'];
-          if(!ids.every(id=>document.querySelectorAll('#'+id).length===1&&support.contains(q('#'+id))))return false;
-          if(!(q('#supportTelegram').compareDocumentPosition(q('#supportIssues'))&Node.DOCUMENT_POSITION_FOLLOWING))return false;
-          const previous=q('#mic').value;
-          nav.click();
-          const opened=main.hidden&&!support.hidden&&q('#save').hidden&&q('#restart').hidden&&nav.getAttribute('aria-expanded')==='true';
-          nav.click();
-          return opened&&!main.hidden&&support.hidden&&!q('#save').hidden&&!q('#restart').hidden&&q('#mic').value===previous&&nav.getAttribute('aria-expanded')==='false';
-        })()`).then(ok=>{if(ok)fs.writeFileSync(marker,'ready');}).catch(()=>{}).finally(()=>{checking=false;});
+          const fail=(step,extra)=>({ok:false,step,extra});
+          try{
+            const q=s=>document.querySelector(s),main=q('#settingsPage'),support=q('#supportPage'),nav=q('#supportNav');
+            if(!main||!support||!nav||main.hidden||!support.hidden||document.querySelectorAll('#diagnostics .diag-row').length<7||!q('#diagSummary')||!q('#pickDota')||!q('#restartDota')||!q('#restartVoice')||!q('#previewSun')||!q('#useV3Preview')||!q('#importV3Model')||!q('#v3ModelHint')||!q('#autorun')||!q('#manualHero')||!q('input[name=heroProfileMode]')||!q('.brand-header img')?.naturalWidth)return fail('initial',{main:!!main,support:!!support,nav:!!nav,mainHidden:main?.hidden,supportHidden:support?.hidden,rows:document.querySelectorAll('#diagnostics .diag-row').length,diagSummary:!!q('#diagSummary'),pick:!!q('#pickDota'),restartDota:!!q('#restartDota'),restartVoice:!!q('#restartVoice'),previewSun:!!q('#previewSun'),useV3Preview:!!q('#useV3Preview'),importV3Model:!!q('#importV3Model'),v3ModelHint:!!q('#v3ModelHint'),autorun:!!q('#autorun'),manualHero:!!q('#manualHero'),heroProfileMode:!!q('input[name=heroProfileMode]'),img:q('.brand-header img')?.naturalWidth});
+            const ids=['copyReport','exportLogs','openLogs','supportTelegram','supportIssues','resetVoiceCache','safeGraphics'];
+            if(!ids.every(id=>document.querySelectorAll('#'+id).length===1&&support.contains(q('#'+id))))return fail('support-ids');
+            if(!(q('#supportTelegram').compareDocumentPosition(q('#supportIssues'))&Node.DOCUMENT_POSITION_FOLLOWING))return fail('support-order');
+            const allowedHidden=['refreshReport','repairGsi','pickDota','restartDota','restartVoice','previewSun'];
+            for(const b of [...document.querySelectorAll('button')]){
+              if(support.contains(b)||b.closest('details')||!b.hidden)continue;
+              if(!allowedHidden.includes(b.id))return fail('unexpected-hidden',b.id||b.textContent.trim().slice(0,30));
+            }
+            const visible=[...document.querySelectorAll('button')].filter(b=>!support.contains(b)&&!b.hidden&&!(b.closest('details')&&!b.closest('details').open)&&b.getClientRects().length>0);
+            if(visible.length<10)return fail('too-few-visible',visible.length);
+            const hits=[];
+            for(const b of visible){
+              b.scrollIntoView({block:'center'});
+              const r=b.getBoundingClientRect();
+              if(r.width<=0||r.height<=0)return fail('zero',{id:b.id,width:r.width,height:r.height});
+              const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+              const ok=!!hit&&(hit===b||b.contains(hit));
+              hits.push((b.id||b.textContent.trim().slice(0,20))+':'+ok+':'+(hit?hit.id||hit.tagName:'null'));
+              if(!ok)return fail('hit',{id:b.id,hit:hit?hit.id||hit.tagName:null,hits});
+            }
+            const previous=q('#mic').value;
+            nav.click();
+            const opened=main.hidden&&!support.hidden&&q('#save').hidden&&q('#restart').hidden&&nav.getAttribute('aria-expanded')==='true';
+            nav.click();
+            const closed=!main.hidden&&support.hidden&&!q('#save').hidden&&!q('#restart').hidden&&q('#mic').value===previous&&nav.getAttribute('aria-expanded')==='false';
+            return {ok:opened&&closed,hits};
+          }catch(e){return fail('exception',String(e&&e.stack||e));}
+        })()`).then(result=>{if(result&&result.ok)fs.writeFileSync(marker,'ready');}).catch(()=>{}).finally(()=>{checking=false;});
       }
       const dictionaryMarker=path.join(dir,'dictionary-ui-'+process.pid);
       if(!checkingDictionary&&!fs.existsSync(dictionaryMarker)){

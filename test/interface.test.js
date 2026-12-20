@@ -1,0 +1,57 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
+
+test('settings UI: static controls are visible, styled and wired',()=>{
+  const html=read('settings.html');
+  const markup=html.slice(0,html.indexOf('<script'));
+  const script=html.slice(html.indexOf('<script'));
+  assert.match(markup,/<section id="supportPage"[^>]*\bhidden\b/);
+  const buttons=[...markup.matchAll(/<button\b[^>]*>/g)].map(m=>m[0]);
+  assert.ok(buttons.length>=20,'expected settings controls');
+  const actionsBlocks=[...markup.matchAll(/<div[^>]*class="[^"]*\bactions\b[^"]*"[^>]*>[\s\S]*?<\/div>/g)].map(m=>m[0]).join('\n');
+  const footer=(/<footer>[\s\S]*?<\/footer>/.exec(markup)||[''])[0];
+  for(const tag of buttons){
+    assert.ok(!/\bhidden\b/.test(tag),'permanently hidden button: '+tag);
+    assert.ok(!/(?:display\s*:\s*none|visibility\s*:\s*hidden|pointer-events\s*:\s*none)/i.test(tag),tag);
+    const id=(/id="([^"]+)"/.exec(tag)||[])[1];
+    assert.ok(id,'button without id: '+tag);
+    const styled=/class="[^"]*\b(?:control|support-link|key)\b[^"]*"/.test(tag)
+      ||actionsBlocks.includes(tag)
+      ||footer.includes(tag);
+    assert.ok(styled,'button is not styled: '+id);
+    assert.ok(script.includes("'#"+id+"'")||script.includes('"#'+id+'"')||script.includes('getElementById('+JSON.stringify(id)+')'),'button has no click handler: '+id);
+  }
+  assert.ok(html.includes('[hidden]{display:none!important}'));
+  assert.match(html,/\.opts label:hover\{[^}]*accent/);
+  assert.ok(html.includes('.opts button.control{'));
+  assert.match(html,/footer button\s*\{[^}]*cursor:\s*pointer/);
+  assert.match(html,/\.actions button,\.control\{[^}]*cursor:\s*pointer/);
+});
+
+test('settings UI: V3, hero profile and autorun controls are present and collected',()=>{
+  const html=read('settings.html');
+  for(const id of ['useV3Preview','importV3Model','v3ModelHint','autorun','manualHero'])assert.ok(html.includes('id="'+id+'"'),'missing #'+id);
+  assert.match(html,/name="heroProfileMode"/);
+  assert.match(html,/useV3:\$\('#useV3Preview'\)\.checked/);
+  assert.match(html,/heroProfileMode:.*heroProfileMode/);
+  assert.match(html,/manualHero:\$\('#manualHero'\)\.value/);
+  assert.match(html,/autorun:\$\('#autorun'\)\.checked/);
+  assert.match(html,/c\.heroProfiles/);
+  assert.match(html,/c\.autorun\?\.enabled/);
+});
+
+test('overlay HUD: click-through and no interactive controls',()=>{
+  const html=read('overlay.html');
+  const markup=html.slice(0,html.indexOf('<script'));
+  const style=markup.slice(markup.indexOf('<style>'),markup.indexOf('</style>'));
+  assert.equal(/<(?:button|input|select|textarea|a)\b/i.test(markup),false,'overlay must not contain controls');
+  for(const id of ['mic','cast','status','toast']){
+    const block=new RegExp('#'+id+'\\s*\\{[\\s\\S]*?\\}').exec(style);
+    assert.ok(block&&/pointer-events:\s*none/.test(block[0]),'overlay element must not intercept mouse: #'+id);
+  }
+  assert.match(style,/html,\s*body\s*\{[\s\S]*?pointer-events:\s*none/);
+  for(const id of ['level','partial','castIcon','castName'])assert.ok(markup.includes('id="'+id+'"'));
+});

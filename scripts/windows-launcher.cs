@@ -109,9 +109,37 @@ internal static class VoiceInvokerLauncher {
         }
     }
     static int CheckClosed(){int self=Process.GetCurrentProcess().Id;foreach(string name in new[]{"VoiceInvoker","VoiceInvoker-Launcher"})foreach(var p in Process.GetProcessesByName(name))using(p){if(p.Id!=self)return 1;}return 0;}
+    static bool IsVoiceInvokerAutorun(string name,string value){
+        if(System.Text.RegularExpressions.Regex.IsMatch(name??"",@"^voice\s*invoker(?:[\s._-].*)?$",System.Text.RegularExpressions.RegexOptions.IgnoreCase))return true;
+        return System.Text.RegularExpressions.Regex.IsMatch(value??"",@"voiceinvoker(?:-launcher)?\.exe",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    }
+    static int Autorun(string[] args){
+        string mode=args[0];
+        const string runKey=@"Software\Microsoft\Windows\CurrentVersion\Run";
+        using(var key=Microsoft.Win32.Registry.CurrentUser.OpenSubKey(runKey,true)){
+            if(key==null){
+                if(mode=="--autorun-enable")using(var created=Microsoft.Win32.Registry.CurrentUser.CreateSubKey(runKey)){}
+                else return 0;
+            }
+            if(key!=null){
+                foreach(string name in key.GetValueNames()){
+                    string value=key.GetValue(name) as string;
+                    if(!IsVoiceInvokerAutorun(name,value))continue;
+                    if(mode=="--autorun-enable"&&String.Equals(name,"VoiceInvoker",StringComparison.OrdinalIgnoreCase))continue;
+                    key.DeleteValue(name,false);
+                }
+                if(mode=="--autorun-enable"){
+                    string launcher=args.Length>1?args[1]:Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"VoiceInvoker-Launcher.exe");
+                    key.SetValue("VoiceInvoker","\""+launcher+"\" --no-dota",Microsoft.Win32.RegistryValueKind.String);
+                }
+            }
+        }
+        return 0;
+    }
     [STAThread] static int Main(string[] args){
         bool maintenance=args.Length==3&&(args[0]=="--prepare"||args[0]=="--finalize");
         try{
+            if(args.Length>=1&&(args[0]=="--autorun-enable"||args[0]=="--autorun-disable"||args[0]=="--autorun-clean"))return Autorun(args);
             if(args.Length==1&&args[0]=="--check-closed")return CheckClosed();
             if(maintenance){if(args[0]=="--prepare")Prepare(args[1],args[2]);else FinalizeInstall(args[1],args[2]);try{Directory.CreateDirectory(DataDir());string log=Path.Combine(DataDir(),"installer.log");Rotate(log);File.AppendAllText(log,DateTime.Now.ToString("s")+" "+args[0]+" OK"+Environment.NewLine);}catch{}return 0;}
             int code=Launch(args);if(code!=0)throw new IOException("Startup failed (exit code "+code+"). See launcher-startup.log in AppData.");return 0;

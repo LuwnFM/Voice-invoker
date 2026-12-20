@@ -1,0 +1,235 @@
+'use strict';
+const catalog = require('./hero-profiles.json');
+const neutral = require('./neutral-profiles.json');
+const INVOKER = 'npc_dota_hero_invoker';
+const QOP = 'npc_dota_hero_queenofpain';
+const RUBICK = 'npc_dota_hero_rubick';
+const MORPH = 'npc_dota_hero_morphling';
+const DOOM = 'npc_dota_hero_doom_bringer';
+// GSI ability0..ability5 follow the Dota HUD order: primary1..3, ultimate,
+// secondary1..2. The same keys are used by Invoker and by every other hero.
+const KEY_BY_SLOT = ['quas', 'wex', 'exort', 'invoke', 'slot1', 'slot2'];
+const norm = value => String(value || '').toLowerCase().replace(/ё/g, 'е').trim().replace(/\s+/g, ' ');
+const globalAbilities = new Map(Object.entries(catalog).flatMap(([owner, p]) =>
+  Object.entries(p.abilities).map(([id, a]) => [id, { ...a, owner }])));
+
+function visible(gsi, id) {
+  const a = gsi?.abilities?.[id];
+  return Object.hasOwn(gsi?.abilities || {}, id) && !!a
+    && a.hidden !== true && a.is_hidden !== true && a.passive !== true;
+}
+function formOf(gsi, p) {
+  if (!p.formGroup) return null;
+  const forms = Object.entries(p.formGroup.forms).filter(([, ids]) => ids.some(id => visible(gsi, id)));
+  // Never infer a stance by cooldown or key index. Conflicting visibility is unknown.
+  return forms.length === 1 ? forms[0][0] : 'unknown';
+}
+function slotIndexOf(gsi, id) {
+  const order = Object.keys(gsi?.abilities || {});
+  const index = order.indexOf(id);
+  return index >= 0 && index < KEY_BY_SLOT.length ? index : null;
+}
+function keyNameForSlot(index) {
+  return index === null || index === undefined ? null : KEY_BY_SLOT[index] || null;
+}
+function liveAbilities(gsi, p) {
+  const result = new Map();
+  const form = formOf(gsi, p);
+  const formIds = new Set(Object.values(p.formGroup?.forms || {}).flat());
+  const allowed = new Set(p.formGroup?.forms?.[form] || []);
+  for (const [id, a] of Object.entries(p.abilities)) {
+    if (!visible(gsi, id)) continue;
+    if (formIds.has(id) && !allowed.has(id)) continue;
+    const slotIndex = slotIndexOf(gsi, id);
+    result.set(id, { ...a, origin: 'own', slotIndex, keyName: keyNameForSlot(slotIndex) });
+  }
+  // Foreign abilities are accepted only from concrete live IDs, never from arbitrary
+  // text or cross-hero aliases.
+  const copying = gsi.hero === RUBICK || (gsi.hero === MORPH && visible(gsi, 'morphling_morph_replicate'));
+  if (copying || gsi.hero === DOOM) {
+    for (const id of Object.keys(gsi.abilities || {})) {
+      if (!visible(gsi, id) || result.has(id) || Object.hasOwn(p.abilities, id)) continue;
+      const a = gsi.hero === DOOM ? (Object.hasOwn(neutral, id) ? neutral[id] : null) : globalAbilities.get(id);
+      if (!a || a.mechanics?.includes('unit-selection')) continue;
+      const slotIndex = slotIndexOf(gsi, id);
+      result.set(id, {
+        ...a, origin: gsi.hero === DOOM ? 'devoured' : gsi.hero === RUBICK ? 'stolen' : 'copied',
+        slotIndex, keyName: keyNameForSlot(slotIndex),
+      });
+    }
+  }
+  return result;
+}
+function addVariants(variants, phrase, id, ability) {
+  const key = norm(phrase);
+  if (!key) return;
+  if (!variants.has(key)) variants.set(key, new Map());
+  variants.get(key).set(id, ability);
+}
+function variantsOf(gsi, p) {
+  const variants = new Map();
+  for (const [id, a] of liveAbilities(gsi, p)) {
+    for (const phrase of a.phrases) addVariants(variants, phrase, id, a);
+    // Alt-cast variants are explicit spoken forms, never inferred from a base phrase.
+    if (a.mechanics?.includes('alt-cast')) {
+      for (const phrase of a.phrases) {
+        addVariants(variants, 'альт ' + phrase, id, { ...a, altCast: true });
+        addVariants(variants, phrase + ' на себя', id, { ...a, altCast: true });
+        addVariants(variants, phrase + ' себе', id, { ...a, altCast: true });
+      }
+    }
+  }
+  return variants;
+}
+function variantsOfProfile(p) {
+  const variants = new Map();
+  for (const [id, a] of Object.entries(p.abilities)) {
+    for (const phrase of a.phrases) addVariants(variants, phrase, id, { ...a, origin: 'own', slotIndex: null, keyName: null });
+    if (a.mechanics?.includes('alt-cast')) {
+      for (const phrase of a.phrases) {
+        addVariants(variants, 'альт ' + phrase, id, { ...a, origin: 'own', slotIndex: null, keyName: null, altCast: true });
+        addVariants(variants, phrase + ' на себя', id, { ...a, origin: 'own', slotIndex: null, keyName: null, altCast: true });
+        addVariants(variants, phrase + ' себе', id, { ...a, origin: 'own', slotIndex: null, keyName: null, altCast: true });
+      }
+    }
+  }
+  return variants;
+}
+function supported(words, phrase) {
+  return words === undefined || !!words && phrase.split(' ').every(w => words.has(w));
+}
+function grammarFrom(variants, words) {
+  return [...variants].filter(([, ids]) => ids.size === 1).map(([phrase]) => phrase)
+    .filter(phrase => supported(words, phrase)).sort();
+}
+function manualPreview(hero, p, words, extra = {}) {
+  const variants = variantsOfProfile(p);
+  const phrases = [...variants].filter(([, ids]) => ids.size === 1).map(([phrase]) => phrase);
+  const grammar = grammarFrom(variants, words);
+  return {
+    hero, mode: 'preview', name: p.name, grammar, form: null, mechanics: p.mechanics,
+    excludedOov: phrases.length - grammar.length, scream: hero === QOP,
+    dispatch: false, manual: true, gsiHero: null, ...extra,
+  };
+}
+function snapshot(gsi, now = Date.now(), words, options = {}) {
+  const manual = options.mode === 'manual' && options.manualHero && Object.hasOwn(catalog, options.manualHero);
+  const hero = gsi?.hero;
+  if (!gsi) {
+    if (manual) return manualPreview(options.manualHero, catalog[options.manualHero], words, { reason: 'no-gsi' });
+    return { hero: INVOKER, mode: 'default', name: 'Invoker', grammar: [], form: null, mechanics: [], excludedOov: 0, scream: false, dispatch: false, manual: false, gsiHero: null };
+  }
+  if (now - gsi.at >= 5000 || !hero) {
+    if (manual) return manualPreview(options.manualHero, catalog[options.manualHero], words, { reason: 'stale-gsi' });
+    return { hero: null, mode: 'unavailable', name: '', grammar: [], form: null, mechanics: [], excludedOov: 0, scream: false, dispatch: false, manual: false, gsiHero: null };
+  }
+  if (manual && hero !== options.manualHero) {
+    const p = catalog[options.manualHero];
+    return {
+      hero: options.manualHero, mode: 'mismatch', name: p.name, grammar: [], form: null,
+      mechanics: p.mechanics, excludedOov: 0, scream: false, dispatch: false, manual: true,
+      gsiHero: hero, reason: 'manual hero mismatch',
+    };
+  }
+  if (!Object.hasOwn(catalog, hero)) {
+    return { hero: null, mode: 'unavailable', name: '', grammar: [], form: null, mechanics: [], excludedOov: 0, scream: false, dispatch: false, manual: false, gsiHero: null };
+  }
+  const p = catalog[hero];
+  if (hero === INVOKER) {
+    return { hero, mode: 'invoker', name: p.name, grammar: [], form: null, mechanics: p.mechanics, excludedOov: 0, scream: false, dispatch: true, manual: false, gsiHero: hero };
+  }
+  const variants = variantsOf(gsi, p);
+  const phrases = [...variants].filter(([, ids]) => ids.size === 1).map(([phrase]) => phrase);
+  const grammar = grammarFrom(variants, words);
+  return {
+    hero, mode: 'active', name: p.name, grammar,
+    form: formOf(gsi, p), mechanics: p.mechanics,
+    excludedOov: phrases.length - grammar.length,
+    scream: hero === QOP && ['queenofpain_scream_of_pain', 'queenofpain_sonic_wave'].some(id => visible(gsi, id)),
+    dispatch: true, manual: false, gsiHero: hero,
+  };
+}
+function abilityResult(id, a, key, profile, extra = {}) {
+  const intent = a.intents?.[key] || 'cast';
+  const desiredForm = intent.startsWith('form:') ? intent.slice(5) : null;
+  const behavior = a.behavior || [];
+  const target = behavior.includes('Point Target') || behavior.includes('Unit Target');
+  const mechanics = a.mechanics || [];
+  return {
+    id, name: a.name, hero: profile.hero, mechanics, origin: a.origin, phaseOf: a.phaseOf || null,
+    intent, desiredForm, requiresState: intent !== 'cast',
+    behavior, target, altCast: a.altCast === true,
+    slotIndex: a.slotIndex ?? null, keyName: a.keyName ?? null,
+    previewOnly: profile.mode !== 'active', dispatch: profile.mode === 'active',
+    ...extra,
+  };
+}
+function resolve(gsi, phrase, now = Date.now(), words, options = {}) {
+  const profile = snapshot(gsi, now, words, options);
+  if (!['active', 'preview'].includes(profile.mode)) return null;
+  if (profile.mode === 'active' && (!gsi.alive || gsi.selected === false)) return null;
+  const key = norm(phrase);
+  if (!profile.grammar.includes(key)) return null;
+  const variants = profile.mode === 'active' ? variantsOf(gsi, catalog[profile.hero]) : variantsOfProfile(catalog[profile.hero]);
+  const candidates = variants.get(key);
+  if (candidates?.size !== 1) return null;
+  const [id, a] = candidates.entries().next().value;
+  return abilityResult(id, a, key, profile);
+}
+function resolveScream(gsi, kind, now = Date.now(), options = {}) {
+  const p = snapshot(gsi, now, undefined, options);
+  if (!p.scream || !gsi || !gsi.alive || gsi.selected === false) return null;
+  const id = kind === 'loud' ? 'queenofpain_sonic_wave' : kind === 'quiet' ? 'queenofpain_scream_of_pain' : null;
+  if (!id || !visible(gsi, id)) return null;
+  const a = liveAbilities(gsi, catalog[QOP]).get(id);
+  if (!a) return null;
+  return abilityResult(id, a, norm(a.name), p);
+}
+function effectiveAbilityMode(config, keyName) {
+  const explicit = config.abilityCastModes?.[keyName] || config.slotCastModes?.[keyName];
+  if (explicit === 'click' || explicit === 'quickcast') return explicit;
+  if (config.autoSyncBindings !== false && config.syncQuickcast === true) return 'quickcast';
+  return config.castMode === 'click' ? 'click' : 'quickcast';
+}
+function planHero(gsi, spell, config, now = Date.now()) {
+  const refuse = reason => ({ refuse: spell.name + ': ' + reason });
+  if (!gsi || now - gsi.at >= 5000 || !gsi.hero) return refuse('нет свежих данных GSI');
+  if (gsi.hero !== spell.hero) return refuse('герой в GSI не совпадает с профилем');
+  if (gsi.alive !== true) return refuse('герой мёртв');
+  const live = gsi.abilities?.[spell.id];
+  if (!live || live.hidden === true || live.is_hidden === true || live.passive === true) return refuse('способность недоступна');
+  if (Number.isFinite(live.level) && live.level <= 0) return refuse('способность не изучена');
+  if (Number.isFinite(live.cooldown) && live.cooldown > 0) return refuse('на перезарядке (' + Math.ceil(live.cooldown) + ' сек)');
+  if (live.can_cast === false) return refuse('нельзя применить (мана, контроль или условие)');
+  if ((spell.mechanics?.includes('charges') || (Number.isFinite(live.max_charges) && live.max_charges > 0)) && Number.isFinite(live.charges) && live.charges <= 0) return refuse('нет зарядов');
+  if (spell.mechanics?.includes('unit-selection') || spell.mechanics?.includes('clone-selection')) {
+    if (gsi.selected !== true) return refuse('выбери нужного юнита; GSI не подтверждает выбор');
+  }
+  if (spell.intent === 'enable' || spell.intent === 'disable') {
+    if (typeof live.ability_active !== 'boolean') return refuse('GSI не сообщает состояние переключателя');
+    if (spell.intent === 'enable' && live.ability_active === true) return refuse('уже включено');
+    if (spell.intent === 'disable' && live.ability_active === false) return refuse('уже выключено');
+  }
+  if (spell.desiredForm) {
+    const p = catalog[spell.hero];
+    const form = formOf(gsi, p);
+    if (form === 'unknown') return refuse('форма не определена; дождись однозначного GSI');
+    if (form === spell.desiredForm) return refuse('форма уже выбрана');
+  }
+  if (!spell.keyName) return refuse('способность вне шести слотов клавиш');
+  if (!config.keys?.[spell.keyName]) return refuse('не назначена клавиша ' + spell.keyName);
+  const mode = effectiveAbilityMode(config, spell.keyName);
+  const toggle = spell.mechanics?.includes('toggle') || spell.mechanics?.includes('autocast');
+  const target = !toggle && spell.target === true;
+  return {
+    action: 'hero', keyName: spell.keyName, target, altCast: spell.altCast === true,
+    mode, toggle, intent: spell.intent, desiredForm: spell.desiredForm,
+  };
+}
+function heroList() {
+  return Object.entries(catalog).map(([id, p]) => ({ id, name: p.name })).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+}
+module.exports = {
+  snapshot, resolve, resolveScream, planHero, heroList, effectiveAbilityMode,
+  INVOKER, KEY_BY_SLOT, keyNameForSlot, formOf, visible,
+};

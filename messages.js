@@ -5,4 +5,5 @@ module.exports = {
   WM_APP_TOGGLE: 0x8007,
   WM_APP_BINDINGS: 0x8008, // wParam: binding update generation
   WM_APP_CAST: 0x8006,        // wParam: номер способности + 1, lParam: encoded action, profile and request ID (timing-profiles.js)
+  WM_APP_HERO_CAST: 0x8009,   // wParam: request ID, lParam: encoded action/profile; spell JSON in heroCastBuffer
 };

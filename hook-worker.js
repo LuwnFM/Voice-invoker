@@ -7,7 +7,7 @@ const koffi = require('koffi');
 const SPELLS = [...require('./spells'), ...require('./items').ITEM_SLOTS];
 const { createVoiceCast, createClickGuard } = require('./logic');
 const { decodeCast } = require('./timing-profiles');
-const { WM_APP_VOICE_READY, WM_APP_QUIT, WM_APP_CAST, WM_APP_TOGGLE, WM_APP_BINDINGS } = require('./messages');
+const { WM_APP_VOICE_READY, WM_APP_QUIT, WM_APP_CAST, WM_APP_TOGGLE, WM_APP_BINDINGS, WM_APP_HERO_CAST } = require('./messages');
 
 const config = workerData.config;
 const {expandTaps}=require('./input-compat');
@@ -341,6 +341,8 @@ try {
     try {
       if (type === WM_APP_CAST) {
         startCast(SPELLS[wParam - 1], lParam);
+      } else if (type === WM_APP_HERO_CAST) {
+        startCast(readBindingUpdate(workerData.heroCastBuffer), lParam);
       } else if (type === WM_TIMER && wParam === seqTimer) {
         KillTimer(null, seqTimer);
         seqTimer = 0;

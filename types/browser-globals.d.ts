@@ -5,3 +5,5 @@ declare const createRecognitionGate: (parse:(text:string)=>string[]) => {read(te
 declare const Vosk: typeof import('vosk-browser');
 declare class AudioWorkletProcessor { readonly port: MessagePort; }
 declare function registerProcessor(name:string, processor:typeof AudioWorkletProcessor):void;
+
+declare function createScreamDetector(options?: {minDb?:number;quietMaxDb?:number;loudMinDb?:number;quietHoldMs?:number;loudHoldMs?:number;rearmMs?:number}): {push(samples:Float32Array,rate:number):'quiet'|'loud'|null;reset():void};

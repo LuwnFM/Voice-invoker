@@ -17,7 +17,7 @@
   }
   html, body {
     margin: 0; width: 100%; height: 100%; overflow: hidden;
-    background: transparent; color: var(--text); user-select: none;
+    background: transparent; color: var(--text); user-select: none; pointer-events: none;
     font-family: "Barlow Condensed", "Arial Narrow", sans-serif;
   }
   .panel {
@@ -37,7 +37,7 @@
   #mic {
     position: absolute; left: 50%; top: 14%;
     transform: translateX(-50%) scale(var(--scale)); transform-origin: top center;
-    display: none; align-items: center; gap: 12px; min-width: 300px;
+    display: none; align-items: center; gap: 12px; min-width: 300px; pointer-events: none;
     padding: 6px 16px 6px 10px;
     border-left: 3px solid var(--accent);
   }
@@ -82,7 +82,7 @@
 
   /* ---------- Статус загрузки ---------- */
   #status {
-    position: absolute; top: 12px; left: 12px; display: none;
+    position: absolute; top: 12px; left: 12px; display: none; pointer-events: none;
     padding: 6px 14px; font-size: 16px; font-weight: 600; letter-spacing: .05em;
     border-left: 3px solid var(--accent);
   }
@@ -94,7 +94,7 @@
     transform: translateX(-50%) translateY(-4px);
     font-size: 26px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
     text-shadow: 0 2px 6px #000, 0 0 2px #000;
-    opacity: 0; white-space: nowrap;
+    opacity: 0; white-space: nowrap; pointer-events: none;
     transition: opacity 150ms ease, transform 150ms var(--ease-out);
   }
   #toast.show { opacity: 1; transform: translateX(-50%); transition-duration: 200ms; }
@@ -128,6 +128,7 @@
 
 <script src="/vosk.js"></script>
 <script src="/phrase-parser.js"></script>
+<script src="/scream-detector.js"></script>
 <script>
   const params = new URLSearchParams(location.search);
   document.documentElement.style.setProperty('--scale', params.get('scale') || '1');
@@ -180,7 +181,8 @@
 
   // ---------- Распознавание речи (Vosk, офлайн) ----------
   // Слушает одна русская модель; английские названия записаны так, как она их слышит
-  const MODEL = '/model-ru.tar.gz';
+  const requestedModel = params.get('modelPath');
+  const MODEL = requestedModel && /^\/model-(?:ru|v3-[a-f0-9]{16})(?:-f3)?\.tar\.gz$/.test(requestedModel) ? requestedModel : '/model-ru.tar.gz';
   // Сколько миллисекунд решение должно продержаться без изменений, чтобы его засчитать.
   // 0 — кастуем сразу, как только услышанное совпало с фразой из таблицы, не дожидаясь конца
   // записи. По ходу слова модель перебирает гипотезы («cut» → «cataclysm»): если из-за этого
@@ -194,6 +196,14 @@
   const SAME_PHRASE_MS = 2500;
 
   let model;
+  let legacyGrammar = [], currentProfile = null;
+  const screamDetector = createScreamDetector();
+  function sendHeroPreview(phrase, scream=null, finalFlush=false){
+    if(testMode||!currentProfile||(!wantListening&&!finalFlush))return;
+    if(scream){if(!['preview','active'].includes(currentProfile.mode))return;}
+    else if(currentProfile.mode!=='preview')return;
+    fetch('/hero-preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hero:currentProfile.hero,revision:currentProfile.revision,phrase,scream})}).then(checkedResponse).catch(e=>logOverlayProblem('hero-preview',e));
+  }
   let grammar = [];                     // фразы
   /** @type {(text:string)=>string[]} */
   let parse = () => [];
@@ -310,6 +320,7 @@
   // recognition results into the cast queue when the device has disappeared.
   function abortRecognition(){
     listening=false;
+    screamDetector.reset();
     const old=rec;rec=null;flushing=[];
     clearTimeout(flushTimer);flushTimer=null;
     preroll.length=0;prerollSamples=0;resetUtterance();
@@ -336,7 +347,8 @@
       await stage('grammar','Чтение локального словаря…');
       const response = await fetch('/grammar',{signal:AbortSignal.timeout(10000)});
       if(!response.ok)throw Object.assign(Error('HTTP '+response.status),{code:response.status});
-      grammar = await response.json();
+      legacyGrammar = await response.json();
+      grammar = currentProfile&&['preview','active'].includes(currentProfile.mode)&&!testMode?currentProfile.grammar:legacyGrammar;
       // Длинные фразы первыми, чтобы «и эм пи» не разбиралась по частям
       grammar.sort((a, b) => b.split(' ').length - a.split(' ').length);
       parse = createPhraseParser(grammar);
@@ -362,6 +374,7 @@
           for (let i = 0; i < data.length; i++) sum += data[i] * data[i];
           $('level').style.width = Math.min(100, Math.sqrt(sum / data.length) * 400) + '%';
         }
+        if (listening && !testMode && currentProfile?.scream) {const kind=screamDetector.push(data,audioCtx.sampleRate);if(kind)sendHeroPreview('',kind);}
         if (listening) feed(data);
         else {
           preroll.push(data);
@@ -411,7 +424,7 @@
   // по месту в списке: модель по ходу речи пересматривает текст, и фразы могут сдвигаться.
   // Новые уходят одним запросом, чтобы сервер получил их строго по порядку.
   function submit(list) {
-    if(!captureReady)return;
+    if(!captureReady||(currentProfile?.mode==='preview'&&!testMode))return;
     const batch = [], seen = {};
     for (const p of list) {
       seen[p] = (seen[p] || 0) + 1;
@@ -421,7 +434,7 @@
       sentAt[p] = Date.now();
       batch.push(p);
     }
-    if (batch.length) fetch('/voice', { method: 'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ texts: batch }) }).then(checkedResponse).catch(e=>logOverlayProblem('send-command',e));
+    if (batch.length) fetch('/voice', { method: 'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ texts: batch,revision:currentProfile?.revision }) }).then(checkedResponse).catch(e=>logOverlayProblem('send-command',e));
   }
 
   function resetUtterance() {
@@ -475,6 +488,7 @@
     r.on('result', (m) => {
       if (rec !== r && !flushing.includes(r)) return;
       const text = m.result.text || '';
+      if(currentProfile?.mode==='preview'&&!testMode){sendHeroPreview(text.toLowerCase().replace(/ё/g,'е').trim(),null,flushing.includes(r));}
       done = (done + ' ' + text).trim();
       if(testMode&&text)fetch('/voice-test-result',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({transcript:text})}).then(checkedResponse).catch(e=>logOverlayProblem('send-test-result',e));
       part = '';
@@ -485,7 +499,7 @@
   }
 
   function startListening() {
-    if (!model || !audioCtx || !captureReady || listening) return;
+    if (!model || !audioCtx || !captureReady || listening || !grammar.length) return;
     // Быстрое повторное нажатие: предыдущее высказывание закрываем сразу
     if (flushTimer) endUtterance();
     resetUtterance();
@@ -504,6 +518,7 @@
   function stopListening() {
     if (!listening) return;
     listening = false;
+    screamDetector.reset();
     const old = rec;
     rec = null;
     flushing = [old];
@@ -515,12 +530,22 @@
 
   // ---------- Отрисовка состояния ----------
   let wantListening = false, testMode = false;
-  function render({ state: s, event, spell, reason, aim }) {
+  function render({ state: s, event, spell, reason, aim, heroProfile }) {
     testMode = !!s.testOnly;
-    wantListening = s.enabled && s.voiceReady && (s.listening || s.testOnly);
+    if(heroProfile && currentProfile?.revision!==heroProfile.revision){
+      abortRecognition();
+      currentProfile=heroProfile;
+      grammar=heroProfile&&['preview','active'].includes(heroProfile.mode)&&!testMode?heroProfile.grammar:legacyGrammar;
+      parse=createPhraseParser(grammar);
+      if(event==='hero-profile'&&heroProfile.mode==='preview')toast('Профиль: '+heroProfile.name+' (тест)', '#6fbf45');
+      else if(event==='hero-profile'&&heroProfile.mode==='active')toast('Профиль: '+heroProfile.name, '#6fbf45');
+      else if(event==='hero-profile'&&heroProfile.mode==='mismatch')toast('Профиль не совпадает с GSI', '#ff9a2e');
+    }else if(heroProfile){currentProfile=heroProfile;}
+    const preview=currentProfile?.mode==='preview'&&!testMode;
+    wantListening = s.enabled && !s.chat && (preview?currentProfile.speechReady:s.voiceReady) && (s.listening || s.testOnly);
     if (VOICE) {
       if(event==='bindings-reset'||event==='bindings')abortRecognition();
-      if (!s.enabled||!s.voiceReady)abortRecognition();
+      if (!s.enabled||!(preview?currentProfile.speechReady:s.voiceReady))abortRecognition();
       else if (wantListening) startListening();
       else stopListening();
     }
@@ -547,6 +572,7 @@
       void el.offsetWidth;
       el.classList.add('show');
     }
+    if(event==='hero-preview'&&spell)toast('Распознано: '+spell.name+' (без каста)', '#6fbf45',1800);
     if (event === 'item') toast(spell.name, '#6fbf45', 1800);
     if (event === 'prepared') toast('Подготовлено: ' + spell.name, '#6fbf45', 1800);
     if (event === 'prepare-unconfirmed') toast('Invoke отправлен: ' + spell.name + ' (нет GSI)', '#ff9a2e', 1800);

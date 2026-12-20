@@ -12,7 +12,7 @@ const VK_ALT = [0x12, 0xa4, 0xa5];
 // Что делать с распознанной способностью
 // PREPARE — только собрать (сферы + Invoke); клавишу способности нажмём отдельно,
 // когда Dota подтвердит, что способность появилась в слоте
-const ACTION = { SLOT1: 1, SLOT2: 2, INVOKE: 3, PREPARE: 4 };
+const ACTION = { SLOT1: 1, SLOT2: 2, INVOKE: 3, PREPARE: 4, HERO: 6 };
 // Separate request: select our hero, without casting or moving the cursor.
 const SELECT_HERO_ACTION = 5;
 
@@ -40,6 +40,14 @@ function vkOf(key) {
 
 // Unknown mode under automatic Quickcast sync: do not guess an extra click.
 function effectiveSlotMode(config,key){return config.slotCastModes?.[key]||(config.autoSyncBindings!==false&&config.syncQuickcast===true?'quickcast':config.castMode);}
+// Generic hero abilities use the same six Dota keys as Invoker, but their
+// click/quickcast mode comes from the imported Ability* bindings.
+function effectiveAbilityMode(config,keyName){
+  const explicit=config.abilityCastModes?.[keyName]||config.slotCastModes?.[keyName];
+  if(explicit==='click'||explicit==='quickcast')return explicit;
+  if(config.autoSyncBindings!==false&&config.syncQuickcast===true)return 'quickcast';
+  return config.castMode==='click'?'click':'quickcast';
+}
 
 function createVoiceCast(config, { isGameActive, emit, quit, openSettings = () => {} }) {
   const shortcuts=new Map(Object.entries(effectiveHotkeys(config.hotkeys)).map(([name,key])=>[vkOf(key),name]));
@@ -150,6 +158,17 @@ function createVoiceCast(config, { isGameActive, emit, quit, openSettings = () =
       if(action===ACTION.SLOT1)steps.push({type:'click',wait:timing.clickDelayMs});
       return steps;
     }
+    if(spell.keyName){
+      const vk=vkOf(config.keys?.[spell.keyName]);
+      if(!vk)throw Error('Unassigned hero ability key');
+      if(spell.altCast){
+        steps.push({type:'down',vk:VK_ALT[1],wait:0});
+        steps.push({type:'key',vk,wait:timing.altDelayMs});
+        steps.push({type:'up',vk:VK_ALT[1],wait:timing.altDelayMs});
+      }else steps.push({type:'key',vk,wait:0});
+      if(spell.target&&effectiveAbilityMode(config,spell.keyName)==='click')steps.push({type:'click',wait:timing.clickDelayMs});
+      return steps;
+    }
     const key = (k, wait) => {const vk=vkOf(k);if(!vk)throw Error('Unassigned cast key');steps.push({ type: 'key', vk, wait });};
     const gap = timing.keyDelayMs;
 
@@ -199,4 +218,4 @@ function createClickGuard(){
     get interrupted(){return interrupted;},
   };
 }
-module.exports = { createVoiceCast, vkOf, ACTION, SELECT_HERO_ACTION, createClickGuard, effectiveSlotMode };
+module.exports = { createVoiceCast, vkOf, ACTION, SELECT_HERO_ACTION, createClickGuard, effectiveSlotMode, effectiveAbilityMode };

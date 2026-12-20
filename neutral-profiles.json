@@ -1,0 +1,270 @@
+{
+  "warpine_raider_seed_shot": {
+    "name": "Snowball Shot",
+    "phrases": [
+      "снежок",
+      "snowball shot"
+    ],
+    "behavior": [
+      "Unit Target"
+    ],
+    "mechanics": [
+      "acquired-creep"
+    ]
+  },
+  "mud_golem_hurl_boulder": {
+    "name": "Hurl Boulder",
+    "phrases": [
+      "камень голема",
+      "hurl boulder"
+    ],
+    "behavior": [
+      "Unit Target"
+    ],
+    "mechanics": [
+      "acquired-creep"
+    ]
+  },
+  "mud_golem_hurl_big_boulder": {
+    "name": "Hurl Big Boulder",
+    "phrases": [
+      "большой камень голема",
+      "hurl big boulder"
+    ],
+    "behavior": [
+      "Point Target",
+      "AOE"
+    ],
+    "mechanics": [
+      "acquired-creep"
+    ]
+  },
+  "centaur_khan_war_stomp": {
+    "name": "War Stomp",
+    "phrases": [
+      "стан кентавра",
+      "war stomp"
+    ],
+    "behavior": [
+      "No Target"
+    ],
+    "mechanics": [
+      "acquired-creep"
+    ]
+  },
+  "enraged_wildkin_tornado": {
+    "name": "Tornado",
+    "phrases": [
+      "торнадо крипа",
+      "tornado"
+    ],
+    "behavior": [
+      "Point Target"
+    ],
+    "mechanics": [
+      "acquired-creep"
+    ]
+  },
+  "enraged_wildkin_hurricane": {
+    "name": "Hurricane",
+    "phrases": [
+      "ураган крипа",
+      "hurricane"
+    ],
+    "behavior": [
+      "Unit Target"
+    ],
+    "mechanics": [
+      "acquired-creep"
+    ]
+  },
+  "kobold_disarm": {
+    "name": "Steal Weapon",
+    "phrases": [
+      "разоружи",
+      "steal weapon",
+      "разоружение"
+    ],
+    "behavior": [
+      "Point Target"
+    ],
+    "mechanics": [
+      "acquired-creep"
+    ]
+  },
+  "satyr_trickster_purge": {
+    "name": "Purge",
+    "phrases": [
+      "пурж",
+      "purge"
+    ],
+    "behavior": [
+      "Unit Target"
+    ],
+    "mechanics": [
+      "acquired-creep"
+    ]
+  },
+  "satyr_soulstealer_mana_burn": {
+    "name": "Mana Burn",
+    "phrases": [
+      "выжги ману",
+      "mana burn",
+      "сжечь ману"
+    ],
+    "behavior": [
+      "Unit Target"
+    ],
+    "mechanics": [
+      "acquired-creep"
+    ]
+  },
+  "satyr_hellcaller_shockwave": {
+    "name": "Shockwave",
+    "phrases": [
+      "шоквейв",
+      "shockwave"
+    ],
+    "behavior": [
+      "Unit Target",
+      "Point Target"
+    ],
+    "mechanics": [
+      "acquired-creep"
+    ]
+  },
+  "forest_troll_high_priest_heal": {
+    "name": "Heal",
+    "phrases": [
+      "хил тролля",
+      "heal"
+    ],
+    "behavior": [
+      "Unit Target",
+      "Autocast"
+    ],
+    "mechanics": [
+      "acquired-creep"
+    ]
+  },
+  "harpy_scout_take_off": {
+    "name": "Take Off",
+    "phrases": [
+      "взлет гарпии",
+      "take off",
+      "полет гарпии"
+    ],
+    "behavior": [
+      "No Target"
+    ],
+    "mechanics": [
+      "acquired-creep"
+    ]
+  },
+  "polar_furbolg_ursa_warrior_thunder_clap": {
+    "name": "Thunder Clap",
+    "phrases": [
+      "топот медведя",
+      "thunder clap"
+    ],
+    "behavior": [
+      "No Target"
+    ],
+    "mechanics": [
+      "acquired-creep"
+    ]
+  },
+  "harpy_storm_chain_lightning": {
+    "name": "Chain Lightning",
+    "phrases": [
+      "молния гарпии",
+      "chain lightning"
+    ],
+    "behavior": [
+      "Unit Target"
+    ],
+    "mechanics": [
+      "acquired-creep"
+    ]
+  },
+  "black_dragon_fireball": {
+    "name": "Searing Swoop",
+    "phrases": [
+      "огонь дракона",
+      "searing swoop"
+    ],
+    "behavior": [
+      "Point Target",
+      "AOE"
+    ],
+    "mechanics": [
+      "acquired-creep"
+    ]
+  },
+  "big_thunder_lizard_slam": {
+    "name": "Slam",
+    "phrases": [
+      "слэм ящера",
+      "slam"
+    ],
+    "behavior": [
+      "No Target"
+    ],
+    "mechanics": [
+      "acquired-creep"
+    ]
+  },
+  "big_thunder_lizard_frenzy": {
+    "name": "Frenzy",
+    "phrases": [
+      "френзи ящера",
+      "frenzy",
+      "ускорение ящера"
+    ],
+    "behavior": [
+      "Unit Target"
+    ],
+    "mechanics": [
+      "acquired-creep"
+    ]
+  },
+  "ogre_magi_frost_armor": {
+    "name": "Ice Armor",
+    "phrases": [
+      "ледяная броня",
+      "ice armor"
+    ],
+    "behavior": [
+      "Unit Target"
+    ],
+    "mechanics": [
+      "acquired-creep"
+    ]
+  },
+  "dark_troll_warlord_ensnare": {
+    "name": "Ensnare",
+    "phrases": [
+      "сетка тролля",
+      "ensnare"
+    ],
+    "behavior": [
+      "Unit Target"
+    ],
+    "mechanics": [
+      "acquired-creep"
+    ]
+  },
+  "dark_troll_warlord_raise_dead": {
+    "name": "Raise Dead",
+    "phrases": [
+      "скелеты тролля",
+      "raise dead"
+    ],
+    "behavior": [
+      "No Target"
+    ],
+    "mechanics": [
+      "acquired-creep"
+    ]
+  }
+}
