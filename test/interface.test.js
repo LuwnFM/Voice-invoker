@@ -2,7 +2,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const file=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
+const file=name=>fs.readFileSync(path.join(__dirname,'..',name==='main.js'?name:'ui/'+name),'utf8');
 function read(name){
   if(!name.endsWith('.html'))return file(name);
   const base=name.slice(0,-5);

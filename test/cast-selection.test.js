@@ -1,9 +1,9 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const {ACTION,SELECT_HERO_ACTION,createVoiceCast,createClickGuard,vkOf}=require('../logic');
-const {encodeCast,decodeCast}=require('../timing-profiles');
-const {readBindings}=require('../dota-bindings');
-const {ITEM_SLOTS,planItem}=require('../items');
-const spells=require('../spells');
+const {ACTION,SELECT_HERO_ACTION,createVoiceCast,createClickGuard,vkOf}=require('../src/game/logic');
+const {encodeCast,decodeCast}=require('../src/game/timing-profiles');
+const {readBindings}=require('../src/game/dota-bindings');
+const {ITEM_SLOTS,planItem}=require('../src/game/items');
+const spells=require('../src/game/spells');
 test('selection request sends only the configured key, for items and spells',()=>{
  const config={keys:{selectHero:'F1',quas:'Q',wex:'W',exort:'E',invoke:'R',slot1:'D',slot2:'F',item1:'X'},voiceChatKey:'G',castMode:'quickcast'};
  const v=createVoiceCast(config,{isGameActive:()=>true,emit(){},quit(){}});

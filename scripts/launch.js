@@ -4,8 +4,8 @@ const path = require('node:path');
 const fs = require('node:fs');
 const root = path.resolve(__dirname, '..');
 const RESTART = 75;
-const {reportError}=require('../error-details');
-const {initializeUserData}=require('../user-data');
+const {reportError}=require('../src/app/error-details');
+const {initializeUserData}=require('../src/app/user-data');
 function launch(entry = root, reopen = process.env.VI_REOPEN_SETTINGS==='1', offer = process.env.VI_OFFER_DOTA_RESTART==='1') {
   /** @type {NodeJS.ProcessEnv} */
   const env = { ...process.env, VI_SUPERVISED: '1', VI_REOPEN_SETTINGS: reopen ? '1' : '0' };
@@ -29,7 +29,7 @@ function launch(entry = root, reopen = process.env.VI_REOPEN_SETTINGS==='1', off
 function launchBackground(entry = root) {
   const dir=initializeUserData(root);
   const logFile=path.join(dir,'launcher.log');
-  require('../log-rotation').rotateLargeLog(logFile);
+  require('../src/app/log-rotation').rotateLargeLog(logFile);
   const fd = fs.openSync(logFile, 'a');
   let child;
   try {

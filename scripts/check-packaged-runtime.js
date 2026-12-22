@@ -1,7 +1,7 @@
 // The installed application uses Electron's embedded Node, never system npm.
 const fs=require('node:fs'),path=require('node:path');
-const {selectExpandedModel}=require('../model-selection');
-const {selectModel:selectV3}=require('../v31-model');
+const {selectExpandedModel}=require('../src/voice/model-selection');
+const {selectModel:selectV3}=require('../src/voice/v31-model');
 const lock=require('../package-lock.json');
 function verifyPackaged(strictModel=false){
  if(process.platform!=='win32'||process.arch!=='x64')throw Error('Windows x64 is required');

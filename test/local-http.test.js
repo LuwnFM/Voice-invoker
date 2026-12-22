@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const {Readable}=require('node:stream');
-const {allowedHost,allowedOrigin,jsonContentType,readJson,MAX_BODY_BYTES}=require('../local-http');
-const {validateKeys}=require('../key-validation');
+const {allowedHost,allowedOrigin,jsonContentType,readJson,MAX_BODY_BYTES}=require('../src/app/local-http');
+const {validateKeys}=require('../src/game/key-validation');
 test('local HTTP checks host, origin and JSON media type',()=>{
  assert.ok(allowedHost('127.0.0.1:3055',3055));assert.ok(allowedHost('localhost:3055',3055));assert.ok(!allowedHost('remote.invalid:3055',3055));assert.ok(!allowedHost('localhost:3056',3055));
  assert.ok(allowedOrigin(undefined,3055));assert.ok(allowedOrigin('http://localhost:3055',3055));assert.ok(!allowedOrigin('https://remote.invalid',3055));assert.ok(!allowedOrigin('null',3055));

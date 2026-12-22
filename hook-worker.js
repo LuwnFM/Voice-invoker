@@ -4,18 +4,18 @@
 // поток выполняет их как последовательность нажатий с паузами (таймер WM_TIMER).
 const { parentPort, workerData } = require('worker_threads');
 const koffi = require('koffi');
-const SPELLS = [...require('./spells'), ...require('./items').ITEM_SLOTS];
-const { createVoiceCast, createClickGuard } = require('./logic');
-const { decodeCast } = require('./timing-profiles');
-const { WM_APP_VOICE_READY, WM_APP_QUIT, WM_APP_CAST, WM_APP_TOGGLE, WM_APP_BINDINGS, WM_APP_HERO_CAST } = require('./messages');
+const SPELLS = [...require('./src/game/spells'), ...require('./src/game/items').ITEM_SLOTS];
+const { createVoiceCast, createClickGuard } = require('./src/game/logic');
+const { decodeCast } = require('./src/game/timing-profiles');
+const { WM_APP_VOICE_READY, WM_APP_QUIT, WM_APP_CAST, WM_APP_TOGGLE, WM_APP_BINDINGS, WM_APP_HERO_CAST } = require('./src/game/messages');
 
 const config = workerData.config;
-const {expandTaps}=require('./input-compat');
-const {processPath,sameExecutable}=require('./windows-process');
+const {expandTaps}=require('./src/game/input-compat');
+const {processPath,sameExecutable}=require('./src/desktop/windows-process');
 const {storedFolder}=require('./gsi-setup');
 const path=require('node:path');
-const {errorDetails}=require('./error-details');
-const {readBindingUpdate}=require('./binding-sync');
+const {errorDetails}=require('./src/app/error-details');
+const {readBindingUpdate}=require('./src/game/binding-sync');
 const user32 = koffi.load('user32.dll');
 const kernel32 = koffi.load('kernel32.dll');
 const GetLastError = kernel32.func('uint32 __stdcall GetLastError(void)');

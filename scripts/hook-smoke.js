@@ -2,10 +2,10 @@
 const { Worker } = require('node:worker_threads');
 const path = require('node:path');
 const koffi = require('koffi');
-const { WM_APP_QUIT, WM_APP_BINDINGS } = require('../messages');
-const { NORMAL } = require('../timing-profiles');
+const { WM_APP_QUIT, WM_APP_BINDINGS } = require('../src/game/messages');
+const { NORMAL } = require('../src/game/timing-profiles');
 const post = koffi.load('user32.dll').func('bool __stdcall PostThreadMessageW(uint32 idThread, uint32 Msg, uintptr_t wParam, intptr_t lParam)');
-const {BUFFER_SIZE,writeBindingUpdate}=require('../binding-sync');
+const {BUFFER_SIZE,writeBindingUpdate}=require('../src/game/binding-sync');
 async function cycle() {
   const bindingBuffer=new SharedArrayBuffer(BUFFER_SIZE);
   writeBindingUpdate(bindingBuffer,{keys:{quas:'A',wex:'W',exort:'E',invoke:'R',slot1:'D',slot2:'F'},voiceChatKey:'T',slotCastModes:{slot1:'quickcast'}});

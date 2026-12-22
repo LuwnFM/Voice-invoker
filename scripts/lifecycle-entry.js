@@ -49,6 +49,27 @@ if (app.hasSingleInstanceLock()) {
           }catch(e){return fail('exception',String(e&&e.stack||e));}
         })()`).then(result=>{if(result&&result.ok)fs.writeFileSync(marker,'ready');}).catch(()=>{}).finally(()=>{checking=false;});
       }
+      const request=path.join(dir,'check-hud-'+process.pid);
+      if(fs.existsSync(request)){
+        fs.unlinkSync(request);
+        const overlay=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().includes('/overlay.html?voice=1'));
+        const check=async()=>{
+          if(!overlay)throw Error('Missing game overlay');
+          await settings.webContents.executeJavaScript("document.querySelector('#unlockHud').click()");
+          for(const expected of [true,false]){
+            const until=Date.now()+(expected?3500:12000);
+            while(true){
+              const editing=await overlay.webContents.executeJavaScript("!!document.querySelector('#mic.editing')?.getClientRects().length");
+              const disabled=await settings.webContents.executeJavaScript("document.querySelector('#unlockHud').disabled");
+              if(editing===expected&&disabled===expected)break;
+              if(Date.now()>until)throw Error('HUD state '+JSON.stringify({editing,disabled,expected}));
+              await new Promise(resolve=>setTimeout(resolve,100));
+            }
+          }
+        };
+        const finish=value=>fs.writeFileSync(request+'.result',value);
+        check().then(()=>finish('ok')).catch(e=>finish(String(e)));
+      }
       const dictionaryMarker=path.join(dir,'dictionary-ui-'+process.pid);
       if(!checkingDictionary&&!fs.existsSync(dictionaryMarker)){
         checkingDictionary=true;

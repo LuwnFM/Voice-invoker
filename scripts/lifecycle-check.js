@@ -146,7 +146,7 @@ async function ready(previous=0) {
   // Disabled aliases must disappear from the live grammar after restart.
   const preferences=await (await fetch(base+'/config')).json();
   const disabled={...preferences.disabledPhrases,invoker_emp:preferences.phraseCatalog.invoker_emp};
-  const {readModelWords}=require('../model-words');
+  const {readModelWords}=require('../src/voice/model-words');
   const dictionary=readModelWords(path.join(root,'model',require('../model-manifest.json').filename));
   const used=new Set(Object.values(preferences.phraseCatalog).flat().flatMap(p=>String(p).split(' ')).concat(['ураган','буря','прыжок','щит','телепорт','запиши','записать','фолиант','готовь','готовить','подготовить','подготовь']));
   const checkedWords=await fetch(base+'/dictionary/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phrases:[' УРАГАН буря ','несуществующеесловоxyz']})});
@@ -156,6 +156,15 @@ async function ready(previous=0) {
   const aliases=Object.fromEntries(Object.keys(preferences.phraseCatalog).map(id=>[id,id==='invoker_tornado'?['ураган','буря']:[candidates.shift()]]));
   assert.equal(Object.keys(aliases).length,11);assert.ok(Object.values(aliases).flat().every(w=>typeof w==='string'&&dictionary.has(w)));
   const namedPhrase=candidates.shift();assert.ok(namedPhrase&&dictionary.has(namedPhrase));
+  if(!packaged){
+    const request=path.join(dir,'check-hud-'+first);
+    const start=Date.now();
+    fs.writeFileSync(request,'run');
+    await waitFor('HUD editor',()=>fs.existsSync(request+'.result'),20000);
+    assert.equal(fs.readFileSync(request+'.result','utf8'),'ok');
+    assert.ok(Date.now()-start>=9900);
+    console.log('PASS: real settings button, overlay IPC and ten-second auto-lock');
+  }
   const saved=await fetch(base+'/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hotkeys:{normal:'F1',fast:'F2',turbo:'F3',toggle:'F4',quit:'F5',settings:'F6'},disabledPhrases:disabled,testOnly:true,experimentalModel:'fast',itemCastModes:{item_force_staff:'click'},customSpellPhrases:aliases,namedItemPhrases:{item_rod_of_atos:[namedPhrase]},itemPhrases:{item_slot_item1:['прыжок','эмп'],item_slot_neutral:['щит'],item_slot_teleport:['телепорт']}})});
   assert.equal(saved.status,200);
   assert.equal(fs.readFileSync(config,'utf8'),legacy,'Migrating preferences must not overwrite legacy config');
@@ -201,6 +210,19 @@ async function ready(previous=0) {
   console.log('Restarted Electron PID',second,'processes',pids());
   let activePid=second;
   if(!packaged){
+    for(const mode of ['accurate','frames3','']){
+      const before=await (await fetch(base+'/diagnostics')).json();
+      const savedMode=await fetch(base+'/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({experimentalModel:mode})});
+      assert.equal(savedMode.status,200);
+      assert.equal((await (await fetch(base+'/diagnostics')).json()).experimentalModel,before.experimentalModel);
+      assert.equal((await fetch(base+'/restart',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).status,204);
+      activePid=await ready(activePid);
+      await waitFor('decoder '+mode,async()=>{
+        const d=await (await fetch(base+'/diagnostics')).json();
+        return d.voiceReady&&d.experimentalActive===!!mode&&d.experimentalModel===mode;
+      },120000);
+      console.log('PASS: decoder loaded',mode||'default');
+    }
     const savedConfig=fs.readFileSync(migratedConfig,'utf8');
     for(const enabled of [true,false]){
       const result=await fetch(base+'/restart-voice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({diagnosticInput:enabled})});

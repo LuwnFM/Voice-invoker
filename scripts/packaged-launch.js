@@ -1,8 +1,8 @@
 // The installed GUI launcher uses Electron's embedded Node, never npm or a BAT.
 const path=require('node:path');
-const {reportError}=require('../error-details');
+const {reportError}=require('../src/app/error-details');
 const {setupDota}=require('../gsi-setup');
-const {initializeUserData}=require('../user-data');
+const {initializeUserData}=require('../src/app/user-data');
 const {verifyPackaged}=require('./check-packaged-runtime');
 const {launchBackground}=require('./launch');
 const root=path.resolve(__dirname,'..');

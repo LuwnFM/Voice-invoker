@@ -2,8 +2,8 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {installIntegration,uninstallIntegration,targetFor}=require('../gsi-setup');
-const {closeDota,listProcesses,processPath,sameExecutable}=require('../windows-process');
-const {createRecovery}=require('../recovery');
+const {closeDota,listProcesses,processPath,sameExecutable}=require('../src/desktop/windows-process');
+const {createRecovery}=require('../src/desktop/recovery');
 test('native GSI install preserves original, skips unchanged files and restores on uninstall',()=>{
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'vi-gsi-'));
  try{

@@ -4,8 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const crypto = require('node:crypto');
-const { createPhraseParser } = require('../phrase-parser');
-const { selectExpandedModel, prepareExpandedModel } = require('../model-selection');
+const { createPhraseParser } = require('../src/voice/phrase-parser');
+const { selectExpandedModel, prepareExpandedModel } = require('../src/voice/model-selection');
 const extra = require('../extra-phrases.json');
 
 test('RC model selection: verified, disabled, missing, invalid', () => {

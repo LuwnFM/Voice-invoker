@@ -1,8 +1,8 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const vm = require('node:vm');
-const { voskBrowserBundle } = require('../vosk-worker-diagnostics');
-const { errorDetails } = require('../error-details');
+const { voskBrowserBundle } = require('../src/voice/vosk-worker-diagnostics');
+const { errorDetails } = require('../src/app/error-details');
 
 function loadWorker(mockWasm) {
   const bundle = voskBrowserBundle();

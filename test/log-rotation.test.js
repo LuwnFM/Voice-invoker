@@ -3,7 +3,7 @@ const fs=require('node:fs');
 const os=require('node:os');
 const path=require('node:path');
 const test=require('node:test');
-const {rotateRunLog}=require('../log-rotation');
+const {rotateRunLog}=require('../src/app/log-rotation');
 
 test('rolls four previous runs into a single readable history and migrates legacy logs',t=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'vi-run-logs-'));

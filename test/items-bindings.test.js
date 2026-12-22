@@ -1,9 +1,9 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const {readBindings}=require('../dota-bindings');
-const {planItem,ITEM_SLOTS,readInventory}=require('../items');
-const {createVoiceCast,ACTION}=require('../logic');
-const {validateItemPhrases}=require('../item-phrases');
-const {wordsFromGraph}=require('../model-words');
+const {readBindings}=require('../src/game/dota-bindings');
+const {planItem,ITEM_SLOTS,readInventory}=require('../src/game/items');
+const {createVoiceCast,ACTION}=require('../src/game/logic');
+const {validateItemPhrases}=require('../src/voice/item-phrases');
+const {wordsFromGraph}=require('../src/voice/model-words');
 test('read-only importer supports active slots, neutral and teleport',()=>{
  const r=readBindings('"KeyBindings" { "Keys" { "AbilityPrimary1" { "Key" "Q" } "AbilitySecondary2" { "Key" "F" "Mode" "1" } "Inventory2" { "Key" "KP_2" "Mode" "0" } "Inventory3" { "Key" "C" "Modifier" "Alt" } "InventoryNeutralQuickCast" { "Key" "T" "Mode" "2" } "InventoryTP" { "Key" "Y" "Mode" "0" } } }');
  assert.deepEqual(r.keys,{quas:'Q',slot2:'F',item2:'NUM2',neutral:'T',teleport:'Y'});
@@ -48,7 +48,7 @@ test('FST word table parser reads symbols and rejects truncated tables',()=>{
 });
 
 test('disabled spell alias may be reused by an item; re-enabling it conflicts',()=>{
- const {enabledPhrases}=require('../phrase-preferences');
+ const {enabledPhrases}=require('../src/voice/phrase-preferences');
  const all={invoker_emp:['эмп','импульс']},dict=new Set(['эмп','импульс']);
  const raw={[ITEM_SLOTS[0].id]:['эмп']};
  const allowed=enabledPhrases(all,{invoker_emp:['эмп']},{},true);
@@ -57,7 +57,7 @@ test('disabled spell alias may be reused by an item; re-enabling it conflicts',(
 });
 
 test('item-name mode follows the item between slots; slot fallback is preserved',()=>{
- const {validateItemCastModes}=require('../items');
+ const {validateItemCastModes}=require('../src/game/items');
  const item={name:'item_force_staff',cooldown:0,can_cast:true};
  const config={keys:{item1:'X',item2:'Y'},slotCastModes:{item1:'quickcast',item2:'click'},itemCastModes:validateItemCastModes({item_force_staff:'click'})};
  const gsi={at:100,hero:'npc_dota_hero_invoker',alive:true,items:[item,item]};
@@ -67,7 +67,7 @@ test('item-name mode follows the item between slots; slot fallback is preserved'
  for(const invalid of [{__proto__:null,item_force_staff:'other'},{not_item:'click'},[]])assert.throws(()=>validateItemCastModes(invalid));
 });
 test('binding changes detect keys or cast modes, not property order',()=>{
- const {bindingSignature}=require('../diagnostics');
+ const {bindingSignature}=require('../src/app/diagnostics');
  const a={keys:{quas:'Q',wex:'W'},slotCastModes:{slot1:'click'},warnings:[]};
  assert.equal(bindingSignature(a),bindingSignature({...a,keys:{wex:'W',quas:'Q'}}));
  assert.notEqual(bindingSignature(a),bindingSignature({...a,slotCastModes:{slot1:'quickcast'}}));
@@ -76,7 +76,7 @@ test('binding changes detect keys or cast modes, not property order',()=>{
 });
 
 test('VDF supports literal backslash, comments and quoted braces',()=>{
- const {parseVdf}=require('../dota-bindings');
+ const {parseVdf}=require('../src/game/dota-bindings');
  const raw='"KeyBindings" { // comment\n "Keys" { "HeroSelect" { "Key" "F1" } "AbilitySecondary1" { "Key" "D" "Mode" "1" } "Unused" { "Key" "'+String.fromCharCode(92)+'" } "Other" "}" [$WIN32] } "Items" { "item_rod_of_atos" { "Mode" "1" } } }';
  const data=readBindings(raw);assert.equal(data.keys.selectHero,'F1');assert.equal(data.slotCastModes.slot1,'quickcast');assert.equal(data.itemCastModes.item_rod_of_atos,'quickcast');
  assert.equal(parseVdf(raw).keybindings.keys.unused.key,String.fromCharCode(92));assert.throws(()=>parseVdf('"KeyBindings" { "Keys"'));
@@ -92,7 +92,7 @@ test('named items follow inventory and refuse absent or stale data',()=>{
 
 test('VDF reader handles UTF8 BOM and both UTF16 byte orders',()=>{
  const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
- const {readVdfFile}=require('../dota-bindings');const dir=fs.mkdtempSync(path.join(os.tmpdir(),'vi-vdf-'));
+ const {readVdfFile}=require('../src/game/dota-bindings');const dir=fs.mkdtempSync(path.join(os.tmpdir(),'vi-vdf-'));
  try{
    const file=path.join(dir,'fixture.lst'),sample='KeyBindings { Keys { HeroSelect { Key F1 } AbilitySecondary1 { Key D Mode 1 } } }';
    for(const bytes of [Buffer.concat([Buffer.from([239,187,191]),Buffer.from(sample)]),Buffer.concat([Buffer.from([255,254]),Buffer.from(sample,'utf16le')]),Buffer.concat([Buffer.from([254,255]),Buffer.from(sample,'utf16le').swap16()])]){
@@ -102,7 +102,7 @@ test('VDF reader handles UTF8 BOM and both UTF16 byte orders',()=>{
 });
 
 test('real Dota LOL and ARROW layout shapes survive account switches',()=>{
- const {bindingUpdate}=require('../binding-sync');
+ const {bindingUpdate}=require('../src/game/binding-sync');
  const consoleKey='Console { Key "'+String.fromCharCode(92)+'" }';
  const make=(quick,voice)=>{
    const primary=['AbilityPrimary1','AbilityPrimary2','AbilityPrimary3','AbilityUltimate','AbilitySecondary1','AbilitySecondary2'];
@@ -130,7 +130,7 @@ test('real Dota LOL and ARROW layout shapes survive account switches',()=>{
 });
 
 test('mixed literal backslash key and escaped string in the same VDF',()=>{
- const {parseVdf}=require('../dota-bindings');
+ const {parseVdf}=require('../src/game/dota-bindings');
  const raw=String.raw`"KeyBindings" { "Keys" { "Console" { "Key" "\" } "Other" { "Key" "Q" } } "label" "say \"hello\"" }`;
  const result=parseVdf(raw).keybindings;
  assert.equal(result.keys.console.key,'\\');

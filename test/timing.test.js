@@ -1,8 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createVoiceCast, ACTION, vkOf } = require('../logic');
-const { NORMAL, MAX_CAST_ID, getTiming, encodeCast, decodeCast } = require('../timing-profiles');
-const spells = require('../spells');
+const { createVoiceCast, ACTION, vkOf } = require('../src/game/logic');
+const { NORMAL, MAX_CAST_ID, getTiming, encodeCast, decodeCast } = require('../src/game/timing-profiles');
+const spells = require('../src/game/spells');
 const config = { keys: { quas:'Q', wex:'W', exort:'E', invoke:'R', slot1:'D', slot2:'F' }, voiceChatKey:'G', listen:'hold', castMode:'click', blockKeys:['invoke'], ...NORMAL };
 const build = (cfg = config, emit = () => {}) => createVoiceCast(cfg, { isGameActive: () => true, emit, quit() {} });
 const waits = steps => steps.reduce((n,s) => n+s.wait,0);
@@ -73,7 +73,7 @@ test('custom normal delays and profile request protocol', () => {
 
 test('manual Invoke is never blocked until recognition is ready',()=>{const v=build();const key=vkOf('R');assert.equal(v.handleKey(key,true),false);v.handleKey(key,false);v.setVoiceReady(true);assert.equal(v.handleKey(key,true),true);assert.equal(v.handleKey(key,false),true);v.setVoiceReady(false);assert.equal(v.handleKey(key,true),false);});
 
-const {validateHotkeys,DEFAULT_HOTKEYS,effectiveHotkeys}=require('../hotkeys');
+const {validateHotkeys,DEFAULT_HOTKEYS,effectiveHotkeys}=require('../src/game/hotkeys');
 test('custom shortcuts replace defaults and reject duplicate/invalid function keys',()=>{
  const hotkeys=validateHotkeys({normal:'F1',settings:'F2',quit:'F3',toggle:'F4',fast:'F5',turbo:'F6'});
  assert.throws(()=>validateHotkeys({normal:'F7'}),/разными/);
@@ -98,7 +98,7 @@ test('talk key rejected outside Dota is diagnosed without blocking keys',()=>{
 });
 
 test('effective spell slot modes reflect actual input, including unknown imported mode',()=>{
- const {effectiveSlotMode}=require('../logic');
+ const {effectiveSlotMode}=require('../src/game/logic');
  const config={castMode:'click',autoSyncBindings:true,syncQuickcast:true,slotCastModes:{slot1:'click'}};
  assert.equal(effectiveSlotMode(config,'slot1'),'click');
  assert.equal(effectiveSlotMode(config,'slot2'),'quickcast');

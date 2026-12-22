@@ -18,6 +18,8 @@
   },
   "include": [
     "*.js",
+    "ui/*.js",
+    "src/**/*.js",
     "scripts/*.js",
     "test/*.js",
     ".quality-html/*.js",

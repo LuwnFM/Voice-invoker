@@ -1,7 +1,7 @@
 // Голосовой каст Инвокера: говоришь название способности — она собирается и применяется.
 // Хук клавиатуры и нажатия — в отдельном потоке (hook-worker.js), распознавание речи —
 // офлайн через Vosk в окне оверлея, состояние способностей — из Dota GSI.
-const { ipcMain, app, BrowserWindow, screen, session, Tray, Menu, dialog, shell, clipboard, nativeImage } = require('electron');
+const { ipcMain, app, screen, session, Tray, Menu, dialog, shell, clipboard, nativeImage } = require('electron');
 const { Worker } = require('worker_threads');
 // Acquire before touching logs, model or native hooks. Same app name across releases.
 if (!app.requestSingleInstanceLock()) {
@@ -23,31 +23,32 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
+const {settingsWindow,gameWindow}=require('./src/desktop/app-windows');
 const {setupDota,storedFolder}=require('./gsi-setup');
-const {holdDuration}=require('./input-compat');
-const {effectiveHotkeys,validateHotkeys,describeHotkeys}=require('./hotkeys');
-const {createRecovery}=require('./recovery');
-const {voskBrowserBundle}=require('./vosk-worker-diagnostics');
-const {errorDetails,reportError}=require('./error-details');
-const {rotateRunLog}=require('./log-rotation');
-const autorun = require('./autorun');
+const {holdDuration}=require('./src/game/input-compat');
+const {effectiveHotkeys,validateHotkeys,describeHotkeys}=require('./src/game/hotkeys');
+const {createRecovery}=require('./src/desktop/recovery');
+const {voskBrowserBundle}=require('./src/voice/vosk-worker-diagnostics');
+const {errorDetails,reportError}=require('./src/app/error-details');
+const {rotateRunLog}=require('./src/app/log-rotation');
+const autorun = require('./src/desktop/autorun');
 const koffi = require('koffi');
-const SPELLS = require('./spells');
-const heroProfiles = require('./hero-profiles');
-const { overlaySettings, displayOptions } = require('./overlay-settings');
-const { readGameState } = require('./game-state');
-const { ITEM_KEYS, ITEM_SLOTS, validateItemCastModes, namedItemTargets } = require('./items');
-const { readModelWords, checkDictionary, suggestWords } = require('./model-words');
-const { resolveCommands } = require('./custom-commands');
-const { importBindings,steamRoot } = require('./dota-bindings');
-const { processStatus, supportReport, bindingSignature,discoverDota } = require('./diagnostics');
-const {bindingUpdate,watchBindingFile,BUFFER_SIZE,writeBindingUpdate}=require('./binding-sync');
-const { allowedHost, allowedOrigin, jsonContentType, readJson } = require('./local-http');
-const { validateKeys } = require('./key-validation');
-const { saveJsonAtomic } = require('./config-storage');
-const { vkOf, effectiveSlotMode } = require('./logic');
-const { profileLabel } = require('./timing-profiles');
-const { WM_APP_VOICE_READY, WM_APP_QUIT, WM_APP_TOGGLE, WM_APP_BINDINGS } = require('./messages');
+const SPELLS = require('./src/game/spells');
+const heroProfiles = require('./src/game/hero-profiles');
+const { overlaySettings, displayOptions } = require('./src/app/overlay-settings');
+const { readGameState } = require('./src/game/game-state');
+const { ITEM_KEYS, ITEM_SLOTS, validateItemCastModes, namedItemTargets } = require('./src/game/items');
+const { readModelWords, checkDictionary, suggestWords } = require('./src/voice/model-words');
+const { resolveCommands } = require('./src/voice/custom-commands');
+const { importBindings,steamRoot } = require('./src/game/dota-bindings');
+const { processStatus, supportReport, bindingSignature,discoverDota } = require('./src/app/diagnostics');
+const {bindingUpdate,watchBindingFile,BUFFER_SIZE,writeBindingUpdate}=require('./src/game/binding-sync');
+const { allowedHost, allowedOrigin, jsonContentType, readJson } = require('./src/app/local-http');
+const { validateKeys } = require('./src/game/key-validation');
+const { saveJsonAtomic } = require('./src/app/config-storage');
+const { vkOf, effectiveSlotMode } = require('./src/game/logic');
+const { profileLabel } = require('./src/game/timing-profiles');
+const { WM_APP_VOICE_READY, WM_APP_QUIT, WM_APP_TOGGLE, WM_APP_BINDINGS } = require('./src/game/messages');
 
 /** @type {{port:number,authToken:string,keys:Record<string,string>,voiceChatKey:string,blockKeys:string[],listen:string,castMode:string,timingProfile:string,keyDelayMs:number,castDelayMs:number,slotWaitMs:number,clickDelayMs:number,altDelayMs:number,chainGapMs:number,microphone:string,windowTitle:string,phrases:Record<string,string[]>,acceptInjected:boolean,debugSteps:boolean,inputHoldMs?:number,hotkeys?:Record<string,string>,experimentalFrames?:boolean,experimentalModel?:string,testOnly?:boolean,disabledPhrases?:Record<string,string[]>,customSpellPhrases?:Record<string,string[]>,itemPhrases?:Record<string,string[]>,expandedVocabulary?:boolean,slotCastModes?:Record<string,string>,itemCastModes?:Record<string,string>,namedItemPhrases?:Record<string,string[]>,syncedItemCastModes?:Record<string,string>,autoSyncBindings?:boolean,syncQuickcast?:boolean,heroProfileMode?:string,manualHero?:string,useV3?:boolean,abilityCastModes?:Record<string,string>,disabledHeroPhrases?:Record<string,string[]>,customHeroPhrases?:Record<string,string[]>,selectHeroBeforeCast?:boolean,screamEnabled?:boolean,screamThresholds?:Record<string,number|null>,gamePanel?:boolean,gameNotices?:boolean,obsEnabled?:boolean,obsLive?:boolean,screamOverlay?:boolean,screamStartDb?:number,abilityHoldMs?:Record<string,number>,screamHoldMs?:number}} */
 const config = {
@@ -127,9 +128,9 @@ const config = {
   debugSteps: false,
 };
 const EXTRA_PHRASES = require('./extra-phrases.json');
-const { catalog, exclusions, mergeCatalog } = require('./phrase-preferences');
-const { experimentalModel, EXPERIMENTS } = require('./experimental-model');
-const {initializeUserData}=require('./user-data');
+const { catalog, exclusions, mergeCatalog } = require('./src/voice/phrase-preferences');
+const { experimentalModel, EXPERIMENTS } = require('./src/voice/experimental-model');
+const {initializeUserData}=require('./src/app/user-data');
 let DATA_DIR;
 try {DATA_DIR=initializeUserData(__dirname);}
 catch(e){
@@ -178,8 +179,8 @@ config.experimentalModel=typeof userConfig.experimentalModel==='string'&&Object.
 // Клавиши ещё ни разу не настраивались — при запуске откроем окно настроек
 const firstRun = !userConfig.keys;
 
-const { prepareExpandedModel } = require('./model-selection');
-const {selectModel:selectV3,importModel:importV3,downloadModel:downloadV3,manifest:v3Manifest}=require('./v31-model');
+const { prepareExpandedModel } = require('./src/voice/model-selection');
+const {selectModel:selectV3,importModel:importV3,downloadModel:downloadV3,manifest:v3Manifest}=require('./src/voice/v31-model');
 const MODEL_DIR = path.join(__dirname, 'model');
 const RU_NAME = 'vosk-model-small-ru-0.22';
 const RU_URL = `https://alphacephei.com/vosk/models/${RU_NAME}.zip`;
@@ -340,7 +341,7 @@ function handleGsi(data) {
   casts.resume();
 }
 
-const casts = require('./cast-queue').createCastQueue({
+const casts = require('./src/game/cast-queue').createCastQueue({
   config, phraseToSpell, screen, log, logProblem, toHook, broadcast, heroProfileOptions,
   get gsi(){ return gsi; },
   get last(){ return last; },
@@ -353,13 +354,13 @@ const {discardWaiting, castByPhrase, castHeroByPhrase, handleCastComplete, check
 
 // ---------- HTTP + SSE для оверлея ----------
 let last = null;
-const events = require('./overlay-events').createOverlayEvents();
-const hud = require('./hud-controller').createHudController({
+const events = require('./src/app/overlay-events').createOverlayEvents();
+const hud = require('./src/desktop/hud-controller').createHudController({
   file:path.join(DATA_DIR,'hud-position.json'),
   cursor:()=>screen.getCursorScreenPoint(),
   fault:error=>logProblem('overlay','position',error),
   notify(data){
-    if(overlayWindow && !overlayWindow.isDestroyed() && !overlayWindow.webContents.isDestroyed()){
+    if(overlayWindow && !overlayWindow.isDestroyed() && !overlayWindow.webContents.isDestroyed() && !overlayWindow.webContents.isCrashed()){
       overlayWindow.webContents.send('hud-edit',data);
     }
     if(!data.until)publishDisplay();
@@ -647,7 +648,7 @@ async function diagnostics(force=false) {
   const gameName=value=>typeof value==='string'&&/^[a-z0-9_]{1,100}$/i.test(value)?value:null;
   const abilities=gsi?Object.fromEntries(Object.values(gsi.abilities).filter(a=>gameName(a.name)).map(a=>[a.name,{level:Number.isFinite(a.level)?a.level:null,cooldown:Number.isFinite(a.cooldown)?a.cooldown:null,canCast:a.can_cast===true}])):null;
   const hp=currentHeroProfile();
-  return {version:require('./package.json').releaseVersion,electron:process.versions.electron,os:require('node:os').release(),dotaFound,running:proc.running,steamRunning:proc.steamRunning,windowedLaunch:proc.windowedLaunch,launchOptionsConflict:proc.launchOptionsConflict??null,savedWindowedLaunch:proc.savedWindowedLaunch??null,launchOptionsIssue:proc.launchOptionsIssue??null,launchFlag:proc.launchFlag,savedLaunchFlag:proc.savedLaunchFlag,bindingMatches,bindingGeneration,bindingNotice,bindingsChanged,bindingWatching:!!bindingWatcher&&!bindingWatcher.closed,bindingsIssue:binds?null:proc.bindingsIssue,bindingWarningsCount:binds?.warnings.length||0,gsiRejected:gsiRejectedAt!==null&&Date.now()-gsiRejectedAt<15000,local:{gsiPath,tracked,dataDir:DATA_DIR,steamFound:!!proc.steamPath,voiceMessage:voiceInfo.message,hookError,keys:config.keys,voiceChatKey:config.voiceChatKey,slotCastModes:config.slotCastModes||{},importedCastModes:binds?.slotCastModes||{},bindingWarnings:binds?.warnings||[]},itemsConfigured,gsiInstalled:installed,gsiConfigMatches:cfgMatches,gsiAgeMs:gsi?Date.now()-gsi.at:null,hero:gameName(gsi?.hero),heroProfile:hp,heroAbilities:heroProfiles.profileAbilities(hp.hero,hp.form,{...heroProfileOptions(),words:modelWords}),disabledHeroPhrases:config.disabledHeroPhrases||{},customHeroPhrases:config.customHeroPhrases||{},alive:gsi?.alive??null,selected:gsi?.selected??null,slots:gsi?.slots.map(gameName)||null,abilities,items:gsi?.items?.map(x=>gameName(x?.name))||null,modelVerified:modelInfo.active,modelVersion:activeModelVersion,modelAvailable:fs.existsSync(RU_PATH),modelDictionaryReady:!!modelWords,configInvalid,configBackup,experimentalActive:!!experimental,experimentalModel:config.experimentalModel||'',voiceReady:voiceInfo.ready,voicePhase,voiceFailed:voiceError,safeGraphics:fs.existsSync(safeGraphicsFile)||diagnosticInput,diagnosticInput,inputRights:proc.running===false?{appElevated:inputRights.appElevated,dotaElevated:null}:inputRights,hookReady:!!hookThreadId,hookFailed,enabled:!!last?.state.enabled,profile:last?.state.timingProfile||config.timingProfile,port:config.port,serverReady,testOnly,lastTest,activePhrases:Object.keys(phraseToSpell).length,repairFailed,restartingDota,setupFailedAtStartup,...casts.status,chatOpen:!!last?.state.chat,lastListenIssue,listening:!!last?.state.listening,inputReady:!!last?.state.voiceReady,effectiveSettings};
+  return {version:require('./package.json').releaseVersion,electron:process.versions.electron,os:require('node:os').release(),dotaFound,running:proc.running,steamRunning:proc.steamRunning,windowedLaunch:proc.windowedLaunch,launchOptionsConflict:proc.launchOptionsConflict??null,savedWindowedLaunch:proc.savedWindowedLaunch??null,launchOptionsIssue:proc.launchOptionsIssue??null,launchFlag:proc.launchFlag,savedLaunchFlag:proc.savedLaunchFlag,bindingMatches,bindingGeneration,bindingNotice,bindingsChanged,bindingWatching:!!bindingWatcher&&!bindingWatcher.closed,bindingsIssue:binds?null:proc.bindingsIssue,bindingWarningsCount:binds?.warnings.length||0,gsiRejected:gsiRejectedAt!==null&&Date.now()-gsiRejectedAt<15000,local:{gsiPath,tracked,dataDir:DATA_DIR,steamFound:!!proc.steamPath,voiceMessage:voiceInfo.message,hookError,keys:config.keys,voiceChatKey:config.voiceChatKey,slotCastModes:config.slotCastModes||{},importedCastModes:binds?.slotCastModes||{},bindingWarnings:binds?.warnings||[]},itemsConfigured,gsiInstalled:installed,gsiConfigMatches:cfgMatches,gsiAgeMs:gsi?Date.now()-gsi.at:null,hero:gameName(gsi?.hero),heroProfile:hp,heroAbilities:heroProfiles.profileAbilities(hp.hero,hp.form,{...heroProfileOptions(),words:modelWords}),disabledHeroPhrases:config.disabledHeroPhrases||{},customHeroPhrases:config.customHeroPhrases||{},alive:gsi?.alive??null,selected:gsi?.selected??null,slots:gsi?.slots.map(gameName)||null,abilities,items:gsi?.items?.map(x=>gameName(x?.name))||null,modelVerified:modelInfo.active,modelVersion:activeModelVersion,modelAvailable:fs.existsSync(RU_PATH),modelDictionaryReady:!!modelWords,configInvalid,configBackup,experimentalActive:!!experimental,experimentalModel:experimental?.experiment||'',voiceReady:voiceInfo.ready,voicePhase,voiceFailed:voiceError,safeGraphics:fs.existsSync(safeGraphicsFile)||diagnosticInput,diagnosticInput,inputRights:proc.running===false?{appElevated:inputRights.appElevated,dotaElevated:null}:inputRights,hookReady:!!hookThreadId,hookFailed,enabled:!!last?.state.enabled,profile:last?.state.timingProfile||config.timingProfile,port:config.port,serverReady,testOnly,lastTest,activePhrases:Object.keys(phraseToSpell).length,repairFailed,restartingDota,setupFailedAtStartup,...casts.status,chatOpen:!!last?.state.chat,lastListenIssue,listening:!!last?.state.listening,inputReady:!!last?.state.voiceReady,effectiveSettings};
 }
 function previewSpell() {
   const profile = heroProfiles.snapshot(gsi, Date.now(), modelWords, heroProfileOptions());
@@ -671,16 +672,7 @@ function openSettings(focus=true) {
     if(focus){settingsWin.show();return settingsWin.focus();}
     settingsWin.showInactive();return;
   }
-  settingsWin = new BrowserWindow({
-    width: Math.min(980,screen.getPrimaryDisplay().workAreaSize.width), height: Math.min(880,screen.getPrimaryDisplay().workAreaSize.height), minWidth: 480, title: 'Voice Invoker — настройки',
-    titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#1c1917', symbolColor: '#fff3dc', height: 44 },
-    backgroundColor: '#151310', autoHideMenuBar: true, show:focus, icon: path.join(__dirname,'icon.png'),
-  });
-  if(!focus)settingsWin.once('ready-to-show',()=>settingsWin?.showInactive());
-  settingsWin.setMenu(null);
-  settingsWin.webContents.setWindowOpenHandler(()=>({action:'deny'}));
-  settingsWin.webContents.on('will-navigate',e=>e.preventDefault());
+  settingsWin = settingsWindow(focus);
   settingsWin.loadURL(`http://localhost:${config.port}/settings`).catch(e => logProblem('settings','load-window',e));
   settingsWin.on('closed', () => (settingsWin = null));
 }
@@ -723,9 +715,9 @@ async function handleRequest(req,res){
     return res.end(JSON.stringify({until}));
   }
   if(['/settings-ui.js','/overlay-ui.js','/overlay.css','/settings.css'].includes(p)){
-    return sendFile(res,path.join(__dirname,p.slice(1)),p.endsWith('.css')?'text/css':'text/javascript');
+    return sendFile(res,path.join(__dirname,'ui',p.slice(1)),p.endsWith('.css')?'text/css':'text/javascript');
   }
-  if (p === '/' || p === '/overlay.html') return sendFile(res, path.join(__dirname, 'overlay.html'), 'text/html; charset=utf-8');
+  if (p === '/' || p === '/overlay.html') return sendFile(res, path.join(__dirname, 'ui/overlay.html'), 'text/html; charset=utf-8');
   if (p === '/icon.png') return sendFile(res,path.join(__dirname,'icon.png'),'image/png');
   if (p === '/sounds/keys.wav') return sendFile(res, path.join(__dirname, 'keys.wav'), 'audio/wav');
   if (p === '/vosk.js') {
@@ -733,10 +725,10 @@ async function handleRequest(req,res){
     res.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'no-cache'});
     return res.end(bundle);
   }
-  if (p === '/voice-capture.js') return sendFile(res, path.join(__dirname, 'voice-capture.js'), 'text/javascript');
-  if (p === '/scream-detector.js') return sendFile(res,path.join(__dirname,'scream-detector.js'),'text/javascript');
-  if (p === '/phrase-parser.js') return sendFile(res, path.join(__dirname, 'phrase-parser.js'), 'text/javascript');
-  if (p === '/settings') return sendFile(res, path.join(__dirname, 'settings.html'), 'text/html; charset=utf-8');
+  if (p === '/voice-capture.js') return sendFile(res, path.join(__dirname, 'ui/voice-capture.js'), 'text/javascript');
+  if (p === '/scream-detector.js') return sendFile(res,path.join(__dirname,'src/voice/scream-detector.js'),'text/javascript');
+  if (p === '/phrase-parser.js') return sendFile(res, path.join(__dirname, 'src/voice/phrase-parser.js'), 'text/javascript');
+  if (p === '/settings') return sendFile(res, path.join(__dirname, 'ui/settings.html'), 'text/html; charset=utf-8');
   if ((p === '/repair-gsi'||p === '/pick-dota'||p === '/restart-dota') && req.method === 'POST') {
     res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify(await repairGsi(p==='/pick-dota',p==='/restart-dota')));
   }
@@ -1104,25 +1096,7 @@ function createWindow() {
   session.defaultSession.setPermissionCheckHandler((wc,permission,origin,details)=>permission==='media'&&ownOrigin(origin)&&(!details.mediaType||details.mediaType==='audio'));
 
 
-  const { bounds } = screen.getPrimaryDisplay();
-  const win = overlayWindow = new BrowserWindow({
-    ...bounds, icon:path.join(__dirname,'icon.png'),
-    transparent: true,
-    frame: false,
-    resizable: false,
-    movable: false,
-    focusable: false,
-    hasShadow: false,
-    skipTaskbar: true,
-    alwaysOnTop: true,
-    title: 'Voice Invoke',
-    webPreferences: { backgroundThrottling:false, preload:path.join(__dirname,'hud-preload.js'), contextIsolation:true, sandbox:true },
-  });
-  // Оверлей всегда поверх окна Dota и следует за основным дисплеем.
-  const updateOverlayBounds = () => { if (!win.isDestroyed()) win.setBounds(screen.getPrimaryDisplay().bounds); };
-  screen.on('display-metrics-changed', updateOverlayBounds);
-  win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
-  win.webContents.on('will-navigate',e=>e.preventDefault());
+  const win = overlayWindow = gameWindow();
   const load=()=>loadVoiceOverlay(win);
   voiceRecovery=createRecovery(load,()=>{clearTimeout(voiceWatchdog);markVoiceUnavailable('Оверлей неоднократно завершился; перезапусти распознавание или безопасный режим');log('Оверлей: бюджет восстановления исчерпан');openStartupDiagnostics();
     if(rendererCrashSeen&&!safeGraphicsOffered&&!diagnosticInput&&!fs.existsSync(safeGraphicsFile)&&!process.env.VI_LIFECYCLE_DIR&&!shutdown){safeGraphicsOffered=true;void dialog.showMessageBox({type:'warning',title:'Voice Invoker — Electron',message:'Оверлей неоднократно завершился. Включить безопасную графику?',detail:'Программа перезапустится без аппаратного ускорения. Steam и Dota не будут закрыты; защитные настройки Windows не меняются.',buttons:['Включить и перезапустить','Позже'],defaultId:1,cancelId:1}).then(answer=>{if(answer.response===0&&!shutdown){fs.writeFileSync(safeGraphicsFile,'1');requestShutdown(true);}}).catch(e=>log('Безопасная графика:',e.message));}
@@ -1135,8 +1109,6 @@ function createWindow() {
     voiceRecovery.fail();
   });
   win.webContents.on('unresponsive',()=>{if(!shutdown&&!voiceRecovery.isStopped()){markVoiceUnavailable('Оверлей не отвечает');logProblem('overlay','renderer-response',{code:'UNRESPONSIVE',message:'Electron renderer unresponsive'},{attempt:voiceAttempt});voiceRecovery.fail();}});
-  win.setAlwaysOnTop(true, 'screen-saver');
-  win.setIgnoreMouseEvents(true);
   win.webContents.on('did-start-loading',()=>hud.lock());
   win.webContents.on('render-process-gone',()=>hud.lock());
   win.on('closed',()=>hud.lock());
@@ -1158,8 +1130,7 @@ function createWindow() {
     }
   });
   load();
-  const topTimer = setInterval(() => !win.isDestroyed() && win.moveTop(), 3000);
-  win.on('closed', () => { clearInterval(topTimer); screen.off('display-metrics-changed', updateOverlayBounds); clearTimeout(voiceWatchdog);voiceRecovery?.close();overlayWindow=null; });
+  win.on('closed', () => { clearTimeout(voiceWatchdog);voiceRecovery?.close();overlayWindow=null; });
 }
 
 app.whenReady().then(async () => {

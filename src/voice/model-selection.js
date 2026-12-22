@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const manifest = require('./model-manifest.json');
+const manifest = require('../../model-manifest.json');
 
 function verifyBytes(bytes, expected) {
   return bytes.length === expected.size && crypto.createHash('sha256').update(bytes).digest('hex') === expected.sha256;

@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { execFileSync } = require('node:child_process');
-const { experimentalModel, EXPERIMENTS } = require('../experimental-model');
+const { experimentalModel, EXPERIMENTS } = require('../src/voice/experimental-model');
 
 function makeModel(dir) {
   const folder = path.join(dir, 'model');

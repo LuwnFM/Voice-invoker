@@ -4,7 +4,7 @@ const path = require('node:path');
 const {
   AUTORUN_KEY, VALUE_NAME, isVoiceInvokerEntry, parseRegQuery,
   cleanupAutorun, setAutorun, getAutorunStatus, launcherPathFor,
-} = require('../autorun');
+} = require('../src/desktop/autorun');
 
 const QUERY = [
   'HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run',

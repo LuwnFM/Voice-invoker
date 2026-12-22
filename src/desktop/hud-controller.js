@@ -1,5 +1,5 @@
 const fs = require('node:fs');
-const {saveJsonAtomic} = require('./config-storage');
+const {saveJsonAtomic} = require('../app/config-storage');
 
 const EDIT_MS = 10000;
 const unit = n => Math.max(0, Math.min(1, n));

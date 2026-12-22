@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const {checkDictionary,suggestWords}=require('../model-words');
+const {checkDictionary,suggestWords}=require('../src/voice/model-words');
 test('dictionary check normalizes case and spacing, validates every unique word',()=>{
  const words=new Set(['буря','ураган','щит']);
  assert.deepEqual(checkDictionary(words,['  БУРЯ ураган ','буря щит неизвестно']),{ready:true,words:[{word:'буря',available:true},{word:'ураган',available:true},{word:'щит',available:true},{word:'неизвестно',available:false}]});

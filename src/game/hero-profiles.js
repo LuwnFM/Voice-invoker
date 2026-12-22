@@ -1,6 +1,6 @@
 'use strict';
-const catalog = require('./hero-profiles.json');
-const heroNames=require('./hero-names.json');
+const catalog = require('../../hero-profiles.json');
+const heroNames=require('../../hero-names.json');
 const variantsById={
   nevermore_shadowraze1:'ближний',nevermore_shadowraze2:'средний',nevermore_shadowraze3:'дальний',
   templar_assassin_self_trap:'рядом с героем',
@@ -13,9 +13,9 @@ function displayAbility(id,name){
   const title=name.replace(/ (Of|In|The) /g,word=>word.toLowerCase());
   return variantsById[id]?title+' · '+variantsById[id]:title;
 }
-const neutral = require('./neutral-profiles.json');
+const neutral = require('../../neutral-profiles.json');
 const { ITEM_SLOTS } = require('./items');
-const { PREPARE_PREFIXES } = require('./phrase-parser');
+const { PREPARE_PREFIXES } = require('../voice/phrase-parser');
 const INVOKER = 'npc_dota_hero_invoker';
 const RUBICK = 'npc_dota_hero_rubick';
 const MORPH = 'npc_dota_hero_morphling';

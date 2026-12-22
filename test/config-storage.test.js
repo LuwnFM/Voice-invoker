@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { saveJsonAtomic } = require('../config-storage');
+const { saveJsonAtomic } = require('../src/app/config-storage');
 test('atomic settings save replaces valid JSON and keeps Unicode and unknown fields', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vi-config-'));
   try {

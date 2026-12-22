@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
-const {bindingUpdate,watchBindingFile,BUFFER_SIZE,writeBindingUpdate,readBindingUpdate}=require('../binding-sync');
-const {createVoiceCast,ACTION,vkOf}=require('../logic');
+const {bindingUpdate,watchBindingFile,BUFFER_SIZE,writeBindingUpdate,readBindingUpdate}=require('../src/game/binding-sync');
+const {createVoiceCast,ACTION,vkOf}=require('../src/game/logic');
 const base={keys:{quas:'Q',wex:'W',exort:'E',invoke:'R',slot1:'D',slot2:'F'},voiceChatKey:'G',listen:'hold',castMode:'click',blockKeys:['invoke']};
 const input={keys:{...base.keys,quas:'A',voice:'T'},slotCastModes:{slot1:'quickcast'},warnings:[]};
 test('validated live binding update preserves mode when mode sync off and rejects conflicts',()=>{

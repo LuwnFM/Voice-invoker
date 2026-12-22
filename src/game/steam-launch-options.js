@@ -2,7 +2,7 @@
 // Never serialize the whole VDF or expose its contents to diagnostics.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {chooseSteamAccount,registry,parseVdf}=require('./dota-bindings');
-const {listProcesses}=require('./windows-process');
+const {listProcesses}=require('../desktop/windows-process');
 const REQUIRED=Object.freeze(['-gamestateintegration','-windowed','-noborder']);
 const aliases=new Map([['-sw','-windowed'],['-window','-windowed'],['-startwindowed','-windowed']]);
 const incompatible=new Set(['-fullscreen','-full','-exclusivefullscreen','-border','-nogamestateintegration']);

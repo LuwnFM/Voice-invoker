@@ -1,4 +1,4 @@
-const {ITEM_SLOTS}=require('./items');
+const {ITEM_SLOTS}=require('../game/items');
 const {PREPARE_PREFIXES}=require('./phrase-parser');
 const normalize=p=>String(p).trim().toLowerCase().replace(/\s+/g,' ');
 const cues=new Set([...PREPARE_PREFIXES.map(p=>p.split(' ')[0]),'фолиант']);

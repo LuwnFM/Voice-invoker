@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
-const {planLaunchOptions,planVdf,reconcileLaunchOptions}=require('../steam-launch-options');
+const {planLaunchOptions,planVdf,reconcileLaunchOptions}=require('../src/game/steam-launch-options');
 const vdf=value=>'"UserLocalConfigStore" { "Software" { "Valve" { "Steam" { "apps" { "570" { "LaunchOptions" '+JSON.stringify(value)+' } "730" { "LaunchOptions" "-fullscreen -novid" } } } } } }';
 test('conflicting display flags and duplicates replaced; other options preserved',()=>{
  const p=planLaunchOptions('-novid -fullscreen -SW -windowed -border -language "russian" +fps_max 120');

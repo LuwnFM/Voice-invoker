@@ -1,5 +1,5 @@
-const {namedItemTargets}=require('./items');
-const SPELLS=require('./spells');
+const {namedItemTargets}=require('../game/items');
+const SPELLS=require('../game/spells');
 const {mergeCatalog,exclusions,enabledPhrases}=require('./phrase-preferences');
 const {validatePhrases,validateItemPhrases}=require('./item-phrases');
 // A single validation pass over the proposed state: built-in and custom spell

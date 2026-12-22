@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
-const {hasFlag,savedLaunchOptions,discoverDota,chooseAccount,supportReport}=require('../diagnostics');
+const {hasFlag,savedLaunchOptions,discoverDota,chooseAccount,supportReport}=require('../src/app/diagnostics');
 test('launch flag is checked separately from running game and exact token only',()=>{
  assert.ok(hasFlag('-windowed -gamestateintegration -noborder'));assert.ok(!hasFlag('-gamestateintegration2'));
  const v=flag=>'"UserLocalConfigStore" { "Software" { "Valve" { "Steam" { "apps" { "570" { "LaunchOptions" "'+flag+'" } } } } } }';
@@ -24,7 +24,7 @@ test('support report excludes sensitive fields, transcripts and raw logs',()=>{
 test('unique MostRecent is fallback only; active registry identity wins',()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'vi-login-'));
  try{
-   const {BINDING_SUFFIX}=require('../dota-bindings');
+   const {BINDING_SUFFIX}=require('../src/game/dota-bindings');
    const file=path.join(dir,'userdata','12',BINDING_SUFFIX);
    fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,'KeyBindings { Keys {} }');
    fs.mkdirSync(path.join(dir,'userdata','34'),{recursive:true});
@@ -40,7 +40,7 @@ test('unique MostRecent is fallback only; active registry identity wins',()=>{
 });
 
 test('borderless command line flags are distinct from GSI and actual display mode',()=>{
- const {hasBorderlessFlags}=require('../diagnostics');
+ const {hasBorderlessFlags}=require('../src/app/diagnostics');
  assert.equal(hasBorderlessFlags(null),null);
  assert.equal(hasBorderlessFlags('dota2.exe -windowed -noborder -gamestateintegration'),true);
  assert.equal(hasBorderlessFlags('dota2.exe -windowed -noborder -fullscreen'),false);
@@ -49,7 +49,7 @@ test('borderless command line flags are distinct from GSI and actual display mod
 });
 
 test('borderless command line flags are distinct from GSI and actual display mode',()=>{
- const {hasBorderlessFlags}=require('../diagnostics');
+ const {hasBorderlessFlags}=require('../src/app/diagnostics');
  assert.equal(hasBorderlessFlags(null),null);
  assert.equal(hasBorderlessFlags('dota2.exe -windowed -noborder -gamestateintegration'),true);
  assert.equal(hasBorderlessFlags('dota2.exe -windowed -noborder -fullscreen'),false);

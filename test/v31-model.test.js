@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const crypto = require('node:crypto');
-const { selectModel, importModel, downloadModel, verifyModel } = require('../v31-model');
+const { selectModel, importModel, downloadModel, verifyModel } = require('../src/voice/v31-model');
 
 function expectedFor(bytes, filename = 'v3.1.tar.gz') {
   return {

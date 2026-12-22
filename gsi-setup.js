@@ -1,12 +1,12 @@
-const {reportError,errorLine}=require('./error-details');
+const {reportError,errorLine}=require('./src/app/error-details');
 // Shared setup for the launcher, repair action and uninstaller. No PowerShell.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {spawn}=require('node:child_process');
-const {steamRoot}=require('./dota-bindings');
-const {discoverDota}=require('./diagnostics');
-const {listProcesses,processPath,closeDota}=require('./windows-process');
-const {dataDirectory}=require('./user-data');
-const {REQUIRED,reconcileLaunchOptions}=require('./steam-launch-options');
+const {steamRoot}=require('./src/game/dota-bindings');
+const {discoverDota}=require('./src/app/diagnostics');
+const {listProcesses,processPath,closeDota}=require('./src/desktop/windows-process');
+const {dataDirectory}=require('./src/app/user-data');
+const {REQUIRED,reconcileLaunchOptions}=require('./src/game/steam-launch-options');
 const CFG='gamestate_integration_voice_invoke.cfg';
 const DOTA_LAUNCH_ARGS=Object.freeze(['-applaunch','570',...REQUIRED]);
 const hash=bytes=>crypto.createHash('sha256').update(bytes).digest('hex').toUpperCase();

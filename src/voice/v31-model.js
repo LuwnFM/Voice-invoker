@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const manifest = require('./model-manifest-v3.1.json');
+const manifest = require('../../model-manifest-v3.1.json');
 
 function verifyBytes(bytes, expected) {
   return bytes.length === expected.size &&

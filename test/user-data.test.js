@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
-const {dataDirectory,initializeUserData}=require('../user-data');
+const {dataDirectory,initializeUserData}=require('../src/app/user-data');
 test('RC6/RC7 migration keeps all bytes, unknown keys and old data without overwriting newer AppData',()=>{
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'vi-data-'));
  try{

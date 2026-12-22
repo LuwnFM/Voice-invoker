@@ -1,9 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { PREPARE_PREFIXES, createPhraseParser, decodeVoiceCommand, recognitionGrammar, createRecognitionGate } = require('../phrase-parser');
-const { createVoiceCast, ACTION } = require('../logic');
-const { NORMAL } = require('../timing-profiles');
-const spells = require('../spells');
+const { PREPARE_PREFIXES, createPhraseParser, decodeVoiceCommand, recognitionGrammar, createRecognitionGate } = require('../src/voice/phrase-parser');
+const { createVoiceCast, ACTION } = require('../src/game/logic');
+const { NORMAL } = require('../src/game/timing-profiles');
+const spells = require('../src/game/spells');
 const phrases = ['торнадо','метеор','сан страйк','катаклизм','моржи'];
 test('exactly six accepted preparation prefixes, ordinary commands unchanged',()=>{
   assert.deepEqual(PREPARE_PREFIXES,['запиши в фолиант','записать в фолиант','подготовить','подготовь','готовь','готовить']);

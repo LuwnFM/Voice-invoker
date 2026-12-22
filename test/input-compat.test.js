@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const {expandTaps,holdDuration}=require('../input-compat');
+const {expandTaps,holdDuration}=require('../src/game/input-compat');
 test('optional held taps preserve key order and waits; default unchanged',()=>{
  const steps=[{type:'key',vk:69,wait:0},{type:'key',vk:82,wait:35},{type:'click',wait:60}];
  assert.equal(expandTaps(steps,0),steps);

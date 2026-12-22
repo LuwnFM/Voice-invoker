@@ -1,10 +1,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {createCastQueue}=require('../cast-queue');
-const {ITEM_SLOTS}=require('../items');
-const SPELLS = require('../spells');
-const { ACTION, createVoiceCast, vkOf, SELECT_HERO_ACTION } = require('../logic');
-const { NORMAL, decodeCast } = require('../timing-profiles');
+const {createCastQueue}=require('../src/game/cast-queue');
+const {ITEM_SLOTS}=require('../src/game/items');
+const SPELLS = require('../src/game/spells');
+const { ACTION, createVoiceCast, vkOf, SELECT_HERO_ACTION } = require('../src/game/logic');
+const { NORMAL, decodeCast } = require('../src/game/timing-profiles');
 
 function harness(withGsi = false, realPlan = false) {
   let now=1000;

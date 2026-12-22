@@ -2,9 +2,9 @@
 // separately. Never edit Steam, close the game or apply input.
 const {execFile}=require('node:child_process');
 const fs=require('node:fs'),path=require('node:path');
-const {parseVdf,readBindings,readVdfFile,chooseSteamAccount,BINDING_SUFFIX,steamRoot,registry}=require('./dota-bindings');
-const {listProcesses,processPath}=require('./windows-process');
-const {inspectLaunchOptions}=require('./steam-launch-options');
+const {parseVdf,readBindings,readVdfFile,chooseSteamAccount,BINDING_SUFFIX,steamRoot,registry}=require('../game/dota-bindings');
+const {listProcesses,processPath}=require('../desktop/windows-process');
+const {inspectLaunchOptions}=require('../game/steam-launch-options');
 const flag=/ (?:-gamestateintegration)(?=\s|$)/i;
 const hasFlag=value=>flag.test(' '+String(value||'').trim());
 function hasBorderlessFlags(value){

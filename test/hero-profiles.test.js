@@ -1,10 +1,10 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {snapshot,resolve,resolveScream,planHero,heroList,profileAbilities,previewAbility,profileIdentity,normalizeDisabledPhrases,normalizeCustomHeroPhrases,validateCustomHeroPhrases,normalizeScreamThresholds}=require('../hero-profiles');
-const {createVoiceCast,ACTION}=require('../logic');
-const {readBindings}=require('../dota-bindings');
-const {bindingUpdate}=require('../binding-sync');
-const {createScreamDetector}=require('../scream-detector');
+const {snapshot,resolve,resolveScream,planHero,heroList,profileAbilities,previewAbility,profileIdentity,normalizeDisabledPhrases,normalizeCustomHeroPhrases,validateCustomHeroPhrases,normalizeScreamThresholds}=require('../src/game/hero-profiles');
+const {createVoiceCast,ACTION}=require('../src/game/logic');
+const {readBindings}=require('../src/game/dota-bindings');
+const {bindingUpdate}=require('../src/game/binding-sync');
+const {createScreamDetector}=require('../src/voice/scream-detector');
 const g=(hero,ids,extra={})=>({hero:'npc_dota_hero_'+hero,at:1000,alive:true,abilities:Object.fromEntries(ids.map(id=>[id,{}])),selected:null,...extra});
 test('default, known, stale and unknown heroes',()=>{
   assert.equal(snapshot(null).mode,'default');
@@ -81,7 +81,7 @@ test('scream thresholds use profile defaults and can be disabled',()=>{
   assert.equal(resolveScream(pudge,-10,1000,disabled),null);
 });
 test('scream start and hold settings are clamped and validated',()=>{
-  const hp=require('../hero-profiles');
+  const hp=require('../src/game/hero-profiles');
   assert.equal(hp.normalizeScreamStartDb(-30,{a:-17,b:-9}),-30);
   assert.equal(hp.normalizeScreamStartDb(-10,{a:-17,b:-9}),-17);
   assert.equal(hp.normalizeScreamStartDb(-80,{a:-17}),-60);
@@ -380,7 +380,7 @@ test('a brief peak cannot promote a cast or latch below the first threshold',()=
 });
 
 test('volume scale ends at the highest unique action and handles extreme or empty profiles',()=>{
-  const {createScreamScale}=require('../scream-detector');
+  const {createScreamScale}=require('../src/voice/scream-detector');
   const scale=createScreamScale([-9,-17,-24,-17]);
   assert.deepEqual(scale.levels,[-24,-17,-9]);
   assert.equal(scale.position(-9),'100%');
@@ -391,7 +391,7 @@ test('volume scale ends at the highest unique action and handles extreme or empt
 });
 
 test('individual holds use ultimate flags and independent Invoker overrides',()=>{
-  const hp=require('../hero-profiles');
+  const hp=require('../src/game/hero-profiles');
   assert.equal(hp.defaultHoldMs('queenofpain_sonic_wave',null),500);
   assert.equal(hp.defaultHoldMs('queenofpain_scream_of_pain',null),300);
   assert.equal(hp.defaultHoldMs('new_spell',{abilities:{new_spell:{ultimate:true}}}),500);
@@ -433,7 +433,7 @@ test('all profiles have readable distinct labels and usable Russian commands',()
     assert.equal(new Set(abilities.map(a=>a.name)).size,abilities.length,hero.id);
     for(const a of abilities)assert.ok(a.phrases.some(f=>/[а-яё]/i.test(f)),a.id);
   }
-  const {defaultHoldMs}=require('../hero-profiles');
+  const {defaultHoldMs}=require('../src/game/hero-profiles');
   assert.equal(defaultHoldMs('spectre_haunt',null),500);
   assert.equal(defaultHoldMs('bex_howling_mass',null),500);
   assert.equal(defaultHoldMs('bex_cosmic_horrors',null),300);

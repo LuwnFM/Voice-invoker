@@ -1,8 +1,8 @@
 const test=require('node:test'),assert=require('node:assert/strict');
-const SPELLS=require('../spells');
-const {resolveCommands}=require('../custom-commands');
-const {mergeCatalog}=require('../phrase-preferences');
-const {createPhraseParser,recognitionGrammar,PREPARE_PREFIXES}=require('../phrase-parser');
+const SPELLS=require('../src/game/spells');
+const {resolveCommands}=require('../src/voice/custom-commands');
+const {mergeCatalog}=require('../src/voice/phrase-preferences');
+const {createPhraseParser,recognitionGrammar,PREPARE_PREFIXES}=require('../src/voice/phrase-parser');
 const words=new Set(['ураган','буря','торнадо','эмп','щит','готовь']);
 const base={invoker_tornado:['торнадо'],invoker_emp:['эмп']};
 const extra={};

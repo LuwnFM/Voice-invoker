@@ -3,7 +3,7 @@ const { ITEM_SLOTS, planItem } = require('./items');
 const heroProfiles = require('./hero-profiles');
 const { writeBindingUpdate } = require('./binding-sync');
 const { ACTION, vkOf, SELECT_HERO_ACTION } = require('./logic');
-const { decodeVoiceCommand } = require('./phrase-parser');
+const { decodeVoiceCommand } = require('../voice/phrase-parser');
 const { normalizeProfile, getTiming, encodeCast, MAX_CAST_ID } = require('./timing-profiles');
 const { WM_APP_CAST, WM_APP_HERO_CAST } = require('./messages');
 

@@ -1,4 +1,4 @@
-const profiles=require('./hero-profiles');
+const profiles=require('../game/hero-profiles');
 
 const switches = Object.freeze({
   screamOverlay:true, gamePanel:true, gameNotices:true, obsEnabled:true, obsLive:false,
