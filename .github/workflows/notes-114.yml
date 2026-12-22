@@ -21,7 +21,7 @@ jobs:
           path='releases/493296129'
           old=api(path)
           assert old['tag_name']=='v1.1.4' and not old['draft']
-          assert hashlib.sha256(old['body'].encode()).hexdigest()=='5102975b06320f28db34e5d2dc4d6829565afc0d84dfe5e33bb236eb843bba47'
+          assert hashlib.sha256(old['body'].encode()).hexdigest()=='36b42fea13d2035c7bdc46be3d81a535d52a1a34cd40fdeb4ab641ffe20f65da'
           def files(r):
               return {str(a['id']):a['digest'] for a in r['assets']}
           assert files(old)=={"923112288":"sha256:3fd8f5bd81641ace5bbb607cd6fde923950f4b67fd5dd75072b3a095878c9c6a","923112293":"sha256:4c02aaed49b94076d8a97ae746efc7d6e3a61f10a58e9d6d96280e2c375bdfcd"}
