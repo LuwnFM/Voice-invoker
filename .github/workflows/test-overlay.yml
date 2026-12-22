@@ -1,0 +1,33 @@
+name: Overlay checks without packaging
+on:
+  push:
+    branches: [test/overlay-controls]
+permissions:
+  contents: read
+concurrency:
+  group: test-overlay-controls
+  cancel-in-progress: true
+jobs:
+  quality:
+    uses: ./.github/workflows/quality.yml
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Diagnostics BAT in temporary AppData
+        shell: powershell
+        run: .\scripts\check-diagnostics.ps1
+      - run: npm ci
+      - run: node scripts/ensure-runtime.js
+      - run: npm test
+      - name: Check Dota restart with mock processes
+        shell: powershell
+        run: .\scripts\dota-restart-test.ps1
+      - run: node scripts/fetch-model.js model
+      - name: Electron lifecycle and diagnostic logs
+        run: node scripts/lifecycle-check.js

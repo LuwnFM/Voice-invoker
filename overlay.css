@@ -1,0 +1,200 @@
+  :root {
+    --bg-hi: #1b2126; --bg-lo: #0b0e11;
+    --head-hi: #232a31; --head-lo: #171c21;
+    --edge: #3a444d; --edge-lo: #000;
+    --text: #e6ecef; --muted: #7d8a94; --dim: #39424a;
+    --accent: #5fb4ea; --ready: #6fbf45; --bad: #e0463a; --gold: #e9bf62;
+    --q: #3fa9f5; --w: #d25cf0; --e: #ff9a2e;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --scale: 1;
+  }
+  html, body {
+    margin: 0; width: 100%; height: 100%; overflow: hidden;
+    background: transparent; color: var(--text); user-select: none; pointer-events: none;
+    font-family: "Barlow Condensed", "Arial Narrow", sans-serif;
+  }
+  .panel {
+    background: linear-gradient(180deg, var(--bg-hi), var(--bg-lo));
+    border: 1px solid var(--edge-lo);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .05), 0 0 0 1px var(--edge),
+                0 14px 36px rgba(0, 0, 0, .75);
+  }
+  .title {
+    display:flex; align-items:center; gap:6px; color:#f1ce96;
+    font:600 13px "Segoe UI",sans-serif; letter-spacing:.09em; text-transform:uppercase;
+  }
+  .title img { width:18px; height:18px; }
+
+  /* ---------- Индикатор «слушаю» ---------- */
+  #mic {
+    position: absolute; left: 50%; top: 5.2vh;
+    transform: translateX(-50%) scale(var(--scale)); transform-origin: top center;
+    display: none; align-items: center; flex-wrap: wrap; gap: 6px 12px; width: 468px; max-width: 94vw; box-sizing: border-box; pointer-events: none;
+    padding: 7px 14px; border-radius: 12px;
+    background: #131a22f5; font-family: "Segoe UI", sans-serif;
+    box-shadow: 0 5px 16px #0007, inset 0 0 0 1px #ffffff12;
+    border-left: 3px solid var(--accent);
+  }
+  #mic.on { display: flex; }
+  .hold-row { display:flex; flex:0 0 100%; align-items:center; gap:8px; min-width:0; font-size:13px; color:#bfccd9 }
+  .hud-credit { display:flex; align-items:center; gap:6px; flex:none; color:var(--muted); font:600 12px "Segoe UI",sans-serif }
+  .hud-credit img { width:20px; height:20px }
+  .hold-row[hidden],.hold-row.unavailable .hold-track { display:none }
+  @media(max-width:440px){.hud-credit span{display:none}.meter{width:36px}}
+  .hold-row { flex-basis:auto; flex-wrap:wrap; margin:4px 0 0; font-variant-numeric:tabular-nums }
+  .hold-track { height:4px; flex:1; border-radius:4px; background:#39434f; overflow:hidden }
+  #holdFill { height:100%; background:#f7c97c; transform-origin:left; transform:scaleX(0); transition:transform 55ms linear }
+  #holdTime { max-width:100%; overflow-wrap:anywhere; text-align:right; min-width:108px; color:#ffdaa1 }
+  #mic svg { width: 20px; height: 20px; fill: var(--accent); flex: none; filter: drop-shadow(0 0 4px rgba(95, 180, 234, .6)); }
+  .meter {
+    width: 64px; height: 6px; flex: none; overflow: hidden;
+    background: #05070a; border: 1px solid #000; box-shadow: 0 0 0 1px var(--edge);
+  }
+  #level { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), #bfe3fa); transition: width 60ms linear; }
+  #partial {
+    flex: 1; min-width: 0; height: 24px; line-height: 24px; overflow: hidden; position: relative;
+    font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--muted); text-shadow: 0 2px 2px #000;
+  }
+  #partialTrack { display: inline-block; white-space: nowrap; transform-origin: left center; }
+  #partial.heard { color: var(--text); }
+  /* Компактный индикатор крика: полоса уровня, текущий дБ и пороги срабатывания под полосой */
+  #screamMeter { flex-basis: 100%; display: flex; flex-direction: column; gap: 2px; pointer-events: none; }
+  #screamMeter[hidden] { display: none; }
+  .scream-row { display: flex; align-items: center; gap: 8px; }
+  .scream-main { position:relative; margin-top:7px; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .scream-track {
+    position: relative; flex: none; height: 16px; border-radius: 8px; overflow: hidden;
+    background:linear-gradient(#0b1019bd,#0b1019bd),var(--spectrum);
+    border:1px solid #06090c; box-shadow:0 0 0 1px var(--edge);
+  }
+  .scream-main::before {
+    content:""; position:absolute; z-index:1; top:-7px; left:var(--peak-db,0%);
+    transform:translateX(-50%); border:5px solid transparent; border-top:7px solid #ffd070;
+    filter:drop-shadow(0 1px 2px #000); transition:left 80ms linear;
+  }
+  .scream-track::after {
+    content:""; position:absolute; left:clamp(0px,var(--voice-db,0%),calc(100% - 2px)); top:0; bottom:0;
+    width:2px; background:white; box-shadow:0 0 5px white; transition:left 85ms linear;
+  }
+  @keyframes thresholdPulse {
+    0%,100% { transform:translateX(0) }
+    25% { transform:translateX(var(--shake)) }
+    75% { transform:translateX(calc(-1 * var(--shake))) }
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    #screamMeter[data-pulse="near"] .scream-track { --shake:0.8px; animation:thresholdPulse 165ms linear infinite }
+    #screamMeter[data-pulse="high"] .scream-track { --shake:1.5px; animation:thresholdPulse 115ms linear infinite }
+  }
+  #screamFill {
+    position: absolute; inset: 0; width:100%; clip-path:inset(0 calc(100% - var(--voice-db, 0%)) 0 0);
+    background:var(--spectrum);
+    transition:clip-path 85ms linear;
+  }
+  #screamMarks { position: absolute; inset: 0; }
+  .scream-mark {
+    position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; opacity: .85;
+    transform: translateX(-1px);
+  }
+  #screamDb {
+    flex: none; width: 76px; text-align: right; font-size: 14px; font-weight: 600;
+    font-variant-numeric: tabular-nums; color: var(--muted);
+  }
+  #zoneName { display:block; font-size:12px; line-height:16px; }
+  .scream-threshold.active { text-decoration:underline; text-underline-offset:2px; }
+  #screamThresholds {
+    position: relative; height: 16px; font-size: 12px; line-height: 16px; color: #b6c4d2; font-variant-numeric: tabular-nums;
+  }
+  .scream-threshold { position: absolute; top: 0; white-space: nowrap; }
+  .scream-mark.scream-start { background: var(--accent); opacity: 1; }
+  .scream-threshold.scream-start { color: var(--accent); }
+
+  /* ---------- Применённая способность: компактная плашка над прицелом ---------- */
+  /* left/top задаются в render — точка над курсором в момент каста */
+  #cast {
+    position: absolute; left: 50%; top: 22%;
+    transform: translate(-50%, -100%) scale(var(--scale)); transform-origin: bottom center;
+    display: flex; align-items: center; gap: 10px;
+    padding: 6px 14px 6px 6px; border-radius:10px; background:#131a22f5;
+    max-width:min(360px,calc(92vw / var(--scale))); box-sizing:border-box;
+    opacity: 0; pointer-events: none;
+  }
+  #cast.show { animation: castfloat 900ms ease-out; }
+  #castIcon {
+    display: block; width: 50px; height: 50px; flex: none;
+    border: 1px solid #000; box-shadow: 0 0 0 1px var(--edge);
+  }
+  .castText { min-width:0; display: flex; flex-direction: column; gap: 4px; }
+  #castName {
+    font:600 18px/1.15 "Segoe UI",sans-serif; overflow-wrap:anywhere; text-shadow: 0 2px 2px #000;
+  }
+  @keyframes castfloat {
+    0% { opacity: 0; transform: translate(-50%, -100%) translateY(6px) scale(var(--scale)); }
+    12% { opacity: 1; transform: translate(-50%, -100%) scale(var(--scale)); }
+    50% { opacity: 1; transform: translate(-50%, -100%) scale(var(--scale)); }
+    100% { opacity: 0; transform: translate(-50%, -100%) translateY(-24px) scale(var(--scale)); }
+  }
+
+  /* ---------- Статус загрузки ---------- */
+  #status {
+    position: absolute; top: 12px; left: 12px; display: none; pointer-events: none;
+    padding: 6px 14px; font-size: 16px; font-weight: 600; letter-spacing: .05em;
+    border-left: 3px solid var(--accent);
+  }
+  #status.on { display: block; }
+  #status.bad { color: var(--bad); border-left-color: var(--bad); }
+
+  #toast {
+    position: absolute; left: 50%; top: 18%;
+    transform: translateX(-50%) translateY(-4px);
+    font-size: 26px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+    text-shadow: 0 2px 6px #000, 0 0 2px #000;
+    opacity: 0; white-space: nowrap; pointer-events: none;
+    transition: opacity 150ms ease, transform 150ms var(--ease-out);
+  }
+  #mic.on ~ #toast { top:calc(5.2vh + var(--hud-height,150px) + 10px); font-size:18px; max-width:90vw; white-space:normal; text-align:center }
+  #toast.show { opacity: 1; transform: translateX(-50%); transition-duration: 200ms; }
+
+  @media (prefers-reduced-motion: reduce) {
+    #cast.show { animation-name: fadeonly; }
+    #toast { transform: translateX(-50%); }
+  }
+  @keyframes fadeonly {
+    0% { opacity: 0; transform: translate(-50%, -100%) scale(var(--scale)); }
+    12%, 50% { opacity: 1; transform: translate(-50%, -100%) scale(var(--scale)); }
+    100% { opacity: 0; transform: translate(-50%, -100%) scale(var(--scale)); }
+  }
+  #mic,#cast,#status{background:linear-gradient(120deg,#1b2b3dfc,#0d1826f7);border:1px solid #649abe;border-radius:12px;color:#e3f2ff}
+  #mic{border-left:3px solid #82cefa}
+  .title{color:#bedfff}
+  #partial{color:#bac8da;letter-spacing:.025em}
+  #partial.heard{color:white}
+  :root{--accent:#f0bb70;--muted:#cbbfa5;--text:#fff6e3}
+  :root :is(#mic,#cast,#status){background:linear-gradient(165deg,#302920fa,#14110ffb);border:1px solid #edba6d;border-radius:3px;box-shadow:inset 0 0 0 3px #20180f,inset 0 0 0 4px #876234,0 6px 18px #0009}
+  :root :is(.title,#castName,#partial){font-family:Georgia,"Times New Roman",serif;color:#fff0ce}
+  :root #mic::before,:root #mic::after{content:"";position:absolute;left:50%;width:7px;height:7px;border:1px solid #fbd48d;background:#916231;transform:rotate(45deg)}
+  :root #mic::before{top:-5px}
+  :root #mic::after{bottom:-5px}
+  :root .scream-track{border-radius:2px}
+  #toast{color:var(--text)}
+  :root #mic{
+    --corner:linear-gradient(135deg,#d39445,#ffdea1);
+    background:var(--corner) left top/20px 2px,var(--corner) left top/2px 15px,
+      var(--corner) right top/20px 2px,var(--corner) right top/2px 15px,
+      var(--corner) left bottom/20px 2px,var(--corner) left bottom/2px 15px,
+      var(--corner) right bottom/20px 2px,var(--corner) right bottom/2px 15px,
+      linear-gradient(165deg,#302920fa,#14110ffb);
+    background-repeat:no-repeat;
+  }
+
+  body.quiet :is(#cast,#toast,#status){display:none!important}
+  #mic.editing{
+    display:flex!important;pointer-events:auto;cursor:move;touch-action:none;
+    user-select:none;outline:2px solid #ffd78b;outline-offset:-2px;
+  }
+  #mic.editing *{pointer-events:none}
+  #mic.editing::before{
+    content:attr(data-edit);top:6px;left:50%;transform:translateX(-50%);
+    width:max-content;height:auto;z-index:5;padding:3px 12px;
+    background:#382615;color:#ffe1a0;font:600 14px "Segoe UI",sans-serif;
+  }

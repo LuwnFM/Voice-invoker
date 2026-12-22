@@ -20,7 +20,7 @@ Copy-Item -Path (Join-Path $root 'node_modules\electron\dist\*') -Destination $s
 Rename-Item -LiteralPath (Join-Path $stage 'electron.exe') -NewName 'VoiceInvoker.exe'
 $iconFile=Join-Path $out 'VoiceInvoker.ico'
 & (Join-Path $PSScriptRoot 'brand-windows.ps1') -Exe (Join-Path $stage 'VoiceInvoker.exe') -Png (Join-Path $root 'icon.png') -Ico $iconFile
-Get-ChildItem -LiteralPath $root -File | Where-Object { $_.Extension -in @('.js','.html','.json','.cfg','.wav','.bat','.ps1','.md','.png') -and $_.Name -notlike '.*' } | Copy-Item -Destination $app
+Get-ChildItem -LiteralPath $root -File | Where-Object { $_.Extension -in @('.js','.css','.html','.json','.cfg','.wav','.bat','.ps1','.md','.png') -and $_.Name -notlike '.*' } | Copy-Item -Destination $app
 foreach ($dir in @('scripts','docs')) { Copy-Item -LiteralPath (Join-Path $root $dir) -Destination $app -Recurse }
 New-Item -ItemType Directory -Path (Join-Path $app 'node_modules'),(Join-Path $app 'model') | Out-Null
 Get-ChildItem -LiteralPath (Join-Path $root 'node_modules') -Force | Where-Object { $_.Name -notin @('electron','.bin','.package-lock.json') } | Copy-Item -Destination (Join-Path $app 'node_modules') -Recurse -Force

@@ -1,7 +1,7 @@
 // Голосовой каст Инвокера: говоришь название способности — она собирается и применяется.
 // Хук клавиатуры и нажатия — в отдельном потоке (hook-worker.js), распознавание речи —
 // офлайн через Vosk в окне оверлея, состояние способностей — из Dota GSI.
-const { app, BrowserWindow, screen, session, Tray, Menu, dialog, shell, clipboard, nativeImage } = require('electron');
+const { ipcMain, app, BrowserWindow, screen, session, Tray, Menu, dialog, shell, clipboard, nativeImage } = require('electron');
 const { Worker } = require('worker_threads');
 // Acquire before touching logs, model or native hooks. Same app name across releases.
 if (!app.requestSingleInstanceLock()) {
@@ -34,7 +34,9 @@ const autorun = require('./autorun');
 const koffi = require('koffi');
 const SPELLS = require('./spells');
 const heroProfiles = require('./hero-profiles');
-const { ITEM_KEYS, ITEM_SLOTS, readInventory, planItem, validateItemCastModes, namedItemTargets } = require('./items');
+const { overlaySettings, displayOptions } = require('./overlay-settings');
+const { readGameState } = require('./game-state');
+const { ITEM_KEYS, ITEM_SLOTS, validateItemCastModes, namedItemTargets } = require('./items');
 const { readModelWords, checkDictionary, suggestWords } = require('./model-words');
 const { resolveCommands } = require('./custom-commands');
 const { importBindings,steamRoot } = require('./dota-bindings');
@@ -43,12 +45,11 @@ const {bindingUpdate,watchBindingFile,BUFFER_SIZE,writeBindingUpdate}=require('.
 const { allowedHost, allowedOrigin, jsonContentType, readJson } = require('./local-http');
 const { validateKeys } = require('./key-validation');
 const { saveJsonAtomic } = require('./config-storage');
-const { ACTION, vkOf, SELECT_HERO_ACTION, effectiveSlotMode } = require('./logic');
-const { decodeVoiceCommand } = require('./phrase-parser');
-const { normalizeProfile, getTiming, encodeCast, MAX_CAST_ID, profileLabel } = require('./timing-profiles');
-const { WM_APP_VOICE_READY, WM_APP_CAST, WM_APP_QUIT, WM_APP_TOGGLE, WM_APP_BINDINGS, WM_APP_HERO_CAST } = require('./messages');
+const { vkOf, effectiveSlotMode } = require('./logic');
+const { profileLabel } = require('./timing-profiles');
+const { WM_APP_VOICE_READY, WM_APP_QUIT, WM_APP_TOGGLE, WM_APP_BINDINGS } = require('./messages');
 
-/** @type {{port:number,authToken:string,keys:Record<string,string>,voiceChatKey:string,blockKeys:string[],listen:string,castMode:string,timingProfile:string,keyDelayMs:number,castDelayMs:number,slotWaitMs:number,clickDelayMs:number,altDelayMs:number,chainGapMs:number,microphone:string,windowTitle:string,phrases:Record<string,string[]>,acceptInjected:boolean,debugSteps:boolean,inputHoldMs?:number,hotkeys?:Record<string,string>,experimentalFrames?:boolean,experimentalModel?:string,testOnly?:boolean,disabledPhrases?:Record<string,string[]>,customSpellPhrases?:Record<string,string[]>,itemPhrases?:Record<string,string[]>,expandedVocabulary?:boolean,slotCastModes?:Record<string,string>,itemCastModes?:Record<string,string>,namedItemPhrases?:Record<string,string[]>,syncedItemCastModes?:Record<string,string>,autoSyncBindings?:boolean,syncQuickcast?:boolean,heroProfileMode?:string,manualHero?:string,useV3?:boolean,abilityCastModes?:Record<string,string>,disabledHeroPhrases?:Record<string,string[]>,customHeroPhrases?:Record<string,string[]>,selectHeroBeforeCast?:boolean,screamEnabled?:boolean,screamThresholds?:Record<string,number|null>,screamOverlay?:boolean,screamStartDb?:number,abilityHoldMs?:Record<string,number>,screamHoldMs?:number}} */
+/** @type {{port:number,authToken:string,keys:Record<string,string>,voiceChatKey:string,blockKeys:string[],listen:string,castMode:string,timingProfile:string,keyDelayMs:number,castDelayMs:number,slotWaitMs:number,clickDelayMs:number,altDelayMs:number,chainGapMs:number,microphone:string,windowTitle:string,phrases:Record<string,string[]>,acceptInjected:boolean,debugSteps:boolean,inputHoldMs?:number,hotkeys?:Record<string,string>,experimentalFrames?:boolean,experimentalModel?:string,testOnly?:boolean,disabledPhrases?:Record<string,string[]>,customSpellPhrases?:Record<string,string[]>,itemPhrases?:Record<string,string[]>,expandedVocabulary?:boolean,slotCastModes?:Record<string,string>,itemCastModes?:Record<string,string>,namedItemPhrases?:Record<string,string[]>,syncedItemCastModes?:Record<string,string>,autoSyncBindings?:boolean,syncQuickcast?:boolean,heroProfileMode?:string,manualHero?:string,useV3?:boolean,abilityCastModes?:Record<string,string>,disabledHeroPhrases?:Record<string,string[]>,customHeroPhrases?:Record<string,string[]>,selectHeroBeforeCast?:boolean,screamEnabled?:boolean,screamThresholds?:Record<string,number|null>,gamePanel?:boolean,gameNotices?:boolean,obsEnabled?:boolean,obsLive?:boolean,screamOverlay?:boolean,screamStartDb?:number,abilityHoldMs?:Record<string,number>,screamHoldMs?:number}} */
 const config = {
   port: 3055,
   // Должен совпадать с "token" в gamestate_integration_voice_invoke.cfg
@@ -70,17 +71,7 @@ const config = {
   // Универсальные профили героев: auto — по GSI, manual — выбранный профиль.
   heroProfileMode: 'auto',
   manualHero: '',
-  // Применение способностей громким криком: выключено по умолчанию.
-  screamEnabled: false,
-  screamThresholds: {},
-  // Оверлей с уровнем крика и распознаваемыми словами включён по умолчанию.
-  screamOverlay: true,
-  // Начало крика (дБ) и минимальное удержание уровня (мс) для срабатывания.
-  screamStartDb: -26,
-  screamHoldMs: 500,
-  // Выбирать героя перед кастом (клавиша HeroSelect перемещает камеру к герою).
-  // По умолчанию выключено: способность кастуется без принудительного выбора героя.
-  selectHeroBeforeCast: false,
+  ...overlaySettings({}),
   // Полная модель Vosk V3.1 по умолчанию; V2 остаётся резервной.
   useV3: true,
   abilityCastModes: {},
@@ -182,13 +173,7 @@ config.manualHero=typeof userConfig.manualHero==='string'&&Object.hasOwn(require
 config.abilityCastModes=userConfig.abilityCastModes&&typeof userConfig.abilityCastModes==='object'?{...userConfig.abilityCastModes}:{};
 config.customHeroPhrases=heroProfiles.normalizeCustomHeroPhrases(userConfig.customHeroPhrases);
 config.disabledHeroPhrases=heroProfiles.normalizeDisabledPhrases(userConfig.disabledHeroPhrases,config.customHeroPhrases);
-config.screamEnabled=userConfig.screamEnabled===true;
-config.screamThresholds=heroProfiles.normalizeScreamThresholds(userConfig.screamThresholds);
-config.screamOverlay=userConfig.screamOverlay!==false;
-config.screamStartDb=heroProfiles.normalizeScreamStartDb(userConfig.screamStartDb,config.screamThresholds);
-config.screamHoldMs=heroProfiles.normalizeScreamHoldMs(userConfig.screamHoldMs);
-config.abilityHoldMs=heroProfiles.normalizeAbilityHolds(userConfig.abilityHoldMs);
-config.selectHeroBeforeCast=userConfig.selectHeroBeforeCast===true;
+Object.assign(config,overlaySettings(userConfig));
 config.experimentalModel=typeof userConfig.experimentalModel==='string'&&Object.hasOwn(EXPERIMENTS,userConfig.experimentalModel)?userConfig.experimentalModel:(userConfig.experimentalFrames===true?'frames3':'');
 // Клавиши ещё ни разу не настраивались — при запуске откроем окно настроек
 const firstRun = !userConfig.keys;
@@ -308,7 +293,7 @@ function toHook(msg,wParam,lParam=0){
 
 // ---------- Состояние игры из Dota GSI ----------
 let gsi = null; // { at, hero, abilities: { name: {cooldown, can_cast, level} }, slots: [name, name] }
-let gsiWarned = false;
+
 let gsiRejectedAt = null;
 let lastHookReadiness=null;
 let heroProfileRevision=0, heroProfileKey='', heroProfileIdentity='';
@@ -345,425 +330,54 @@ function handleGsi(data) {
     return;
   }
   gsiRejectedAt = null;
-  const abilities = {};
-  const slots = [];
-  // Порядок ability0..N совпадает с порядком на панели: два слота способностей идут
-  // после сфер (invoker_empty1/2, пока слот пуст)
-  const keys = Object.keys(data.abilities || {}).sort((a, b) => parseInt(a.slice(7)) - parseInt(b.slice(7)));
-  for (const k of keys) {
-    const a = data.abilities[k];
-    if (!a || !a.name) continue;
-    const slot = parseInt(k.slice(7), 10);
-    abilities[a.name] = { ...a, slot };
-    if ((a.name.startsWith('invoker_empty') || SPELLS.some((s) => s.id === a.name)) && slots.length<2) slots.push(a.name);
-  }
-  if(gsi?.hero !== (data.hero?.name || null)){discardWaiting();predicted=null;lastQueued={id:null,at:0};}
+  if(gsi?.hero !== (data.hero?.name || null)){casts.resetHero();}
   if (!gsi || Date.now()-gsi.at>30000) {log('Данные от Dota получены (GSI работает)');void watchBindings(true);}
-  gsi = {
-    at: Date.now(),
-    hero: data.hero?.name || null,
-    alive: data.hero?.alive === true,
-    selected: typeof data.hero?.selected_unit==='boolean'?data.hero.selected_unit:null,
-    scepter: data.hero?.aghanims_scepter, // undefined, если игра не сообщает
-    abilities,
-    slots,
-    items: readInventory(data.items),
-  };
+  gsi = readGameState(data);
   refreshHeroProfile();
   checkSlot();
   // Очередь могла ждать свежих данных об Invoke
   updateHookReadiness();
-  if (queue.length) pump();
+  casts.resume();
 }
 
-// Пока Dota не прислала данные после нашего каста, состояние слотов считаем сами:
-// собранная способность встаёт в слот 1, бывшая из слота 1 уходит во второй.
-// { after, slots, used, invoked } — сбрасывается первым пакетом GSI, пришедшим позже after.
-let predicted = null;
-function prediction() {
-  if (predicted && gsi && gsi.at > predicted.after) predicted = null;
-  return predicted;
-}
-
-// Решаем, что нажимать для способности: { action }, { refuse: причина } или { wait: true }
-function plan(spell, prepareOnly = false) {
-  if (spell.itemSlot||spell.itemName) return planItem(spell,gsi,config,prepareOnly,Date.now());
-  if (spell.keyName) return heroProfiles.planHero(gsi, spell, config, Date.now());
-  const fresh = gsi && Date.now() - gsi.at < 5000 && gsi.hero;
-  if (!fresh) {
-    if (!gsiWarned) log('Нет свежих данных Dota (GSI) — голосовые нажатия приостановлены');
-    gsiWarned = true;
-    return {refuse:'Нет свежих данных GSI; проверь диагностику'};
-  }
-  gsiWarned = false;
-  if (gsi.hero !== 'npc_dota_hero_invoker') return { refuse: 'Герой не Инвокер' };
-  if (!gsi.alive) return { refuse: 'Герой мёртв' };
-
-  if (!prepareOnly && spell.needsScepter && gsi.scepter === false) return { refuse: `${spell.name}: нужен Аганим` };
-
-  // Cataclysm — это Sun Strike, поэтому смотрим на слот базовой способности
-  const id = spell.base || spell.id;
-  const pr = prediction();
-  if (!prepareOnly && pr && pr.used.has(id)) return { refuse: `${spell.name} на перезарядке` };
-  const slot = (pr ? pr.slots : gsi.slots).indexOf(id);
-  if (slot >= 0) {
-    if (prepareOnly) return gsi.slots.includes(id) ? { prepared: true } : { wait: true };
-    const own = gsi.abilities[id];
-    if (own && own.cooldown > 0) return { refuse: `${spell.name} на перезарядке (${Math.ceil(own.cooldown)} сек)` };
-    if (own && own.can_cast === false) return { refuse: `${spell.name}: нельзя применить (мана или контроль)` };
-    return { action: slot === 1 ? ACTION.SLOT2 : ACTION.SLOT1 };
-  }
-  // Invoke только что нажат — его перезарядку узнаем из следующего пакета Dota
-  if (pr && pr.invoked) return { wait: true };
-  const invoke = gsi.abilities.invoker_invoke;
-  if (invoke && invoke.cooldown > 0) return { refuse: `Invoke на перезарядке (${Math.ceil(invoke.cooldown)} сек)` };
-  if (invoke && invoke.can_cast === false) return { refuse: 'Invoke: нельзя применить (мана или контроль)' };
-  return { action: prepareOnly ? ACTION.PREPARE : ACTION.INVOKE };
-}
-
-// ---------- Очередь кастов ----------
-// Способности, названные подряд, применяются одна за другой: следующая начинается, как только
-// поток хука закончит нажатия предыдущей.
-const queue = [];          // { spell, phrase, at }
-let lastClickAt=null,lastSelectAt=null,selectionTimer=null;
-// Selection packets are optional in GSI. Only use explicit booleans; never infer
-// selection from the hero name or treat missing data as a different hero.
-function selectionStatus(now){
-  return gsi&&now-gsi.at<5000&&gsi.hero==='npc_dota_hero_invoker'&&gsi.alive===true?gsi.selected:null;
-}
-function ensureSelection(entry,profile,resume){
-  if(config.selectHeroBeforeCast!==true)return {};
-  const now=Date.now(),selected=selectionStatus(now);
-  const freshHero=gsi&&now-gsi.at<5000&&gsi.hero;
-  const wrongHero=!!freshHero&&freshHero!=='npc_dota_hero_invoker';
-  clearTimeout(selectionTimer);selectionTimer=null;
-  const delay=ms=>{selectionTimer=setTimeout(resume,ms);return {wait:true};};
-  if(selected===true&&(lastClickAt===null||gsi.at>lastClickAt)){lastClickAt=null;}
-  if(entry.selectionAt!==undefined){
-    if(now<busyUntil)return delay(busyUntil-now);
-    if(selected===true&&gsi.at>entry.selectionAt){lastClickAt=null;return {};}
-    if(entry.confirmHero&&freshHero==='npc_dota_hero_invoker'&&gsi.alive===true&&selected!==false&&gsi.at>entry.selectionAt){lastClickAt=null;return {};}
-    if(selected===false||entry.confirmSelection||entry.confirmHero||wrongHero){
-      if(now<entry.selectionAt+1000)return delay(50);
-      return {refuse:'Инвокер не выбран после восстановления; выбери героя вручную'};
-    }
-    // Older clients omit selected_unit. One confirmed key dispatch, no retry loop.
-    lastClickAt=null;return {};
-  }
-  if(selected!==false&&lastClickAt===null)return {};
-  if(!vkOf(config.keys?.selectHero)){
-    if(selected===false)return {refuse:'Инвокер не выбран; назначь клавишу «Выбрать героя» в настройках'};
-    return {}; // legacy config without a verified selection key
-  }
-  // Avoid double-tapping the selection key (which can center the camera).
-  if(lastSelectAt!==null&&now-lastSelectAt<450)return delay(450-(now-lastSelectAt));
-  entry.selectionAt=now;entry.confirmSelection=selected===false;entry.confirmHero=!!wrongHero;
-  if(!dispatchCast(entry.spell,SELECT_HERO_ACTION,profile))return {refuse:'Не удалось восстановить выбор Инвокера'};
-  lastSelectAt=now;
-  return {wait:true};
-}
-let busyUntil = 0;         // пауза после подтверждённой серии
-let activeCast = null;
-let castRequestId = 0;
-let pumpTimer = null;
-let gsiWaitUntil = 0;
-let lastQueued = { id: null, at: 0 };
-const GSI_WAIT_MS = 400;   // сколько ждём данных Dota об Invoke перед следующей сборкой
-const QUEUE_TTL_MS = 3000; // слишком долго ждавшие команды выбрасываем
-// Only one request can be in flight; no estimated completion from nominal waits.
-function dispatchCast(spell, action, profile) {
-  if (activeCast || restartingDota) return false;
-  castRequestId = castRequestId % MAX_CAST_ID + 1;
-  const id = castRequestId;
-  // Scream resolution returns an annotated spell, not the original array object.
-  const spellIndex=action===SELECT_HERO_ACTION?1:spell.itemSlot?SPELLS.length+spell.itemSlot:SPELLS.findIndex(s=>s.id===spell.id)+1;
-  if (!spellIndex || !toHook(WM_APP_CAST, spellIndex, encodeCast(action, profile, id))) return false;
-  activeCast = { id, spell, action, profile, timedOut: false, watchdog: null };
-  const timing = getTiming(config, profile);
-  // Fail closed if the worker stops responding; do not send another series until it replies.
-  const limit = 5000 + 5 * (config.inputHoldMs||0) + 3 * timing.keyDelayMs + timing.castDelayMs + timing.clickDelayMs + 2 * timing.altDelayMs;
-  activeCast.watchdog = setTimeout(() => {
-    if (activeCast?.id !== id) return;
-    activeCast.timedOut = true;
-    discardWaiting();
-    log('Поток ввода не подтвердил завершение; новые команды остановлены до ответа');
-  }, limit);
-  return true;
-}
-function dispatchHeroCast(spell, plan, profile) {
-  if (activeCast || restartingDota) return false;
-  castRequestId = castRequestId % MAX_CAST_ID + 1;
-  const id = castRequestId;
-  const payload = { id: spell.id, name: spell.name, keyName: plan.keyName, target: plan.target === true, altCast: plan.altCast === true };
-  try { writeBindingUpdate(heroCastBuffer, payload); }
-  catch (e) { logProblem('input', 'hero-cast-buffer', e); return false; }
-  if (!toHook(WM_APP_HERO_CAST, id, encodeCast(ACTION.HERO, profile, id))) return false;
-  activeCast = { id, spell, action: ACTION.HERO, profile, timedOut: false, watchdog: null };
-  const timing = getTiming(config, profile);
-  const limit = 5000 + 5 * (config.inputHoldMs||0) + 3 * timing.keyDelayMs + timing.castDelayMs + timing.clickDelayMs + 2 * timing.altDelayMs;
-  activeCast.watchdog = setTimeout(() => {
-    if (activeCast?.id !== id) return;
-    activeCast.timedOut = true;
-    discardWaiting();
-    log('Поток ввода не подтвердил завершение; новые команды остановлены до ответа');
-  }, limit);
-  return true;
-}
-
-function handleCastComplete(m) {
-  if (!activeCast || m.id !== activeCast.id) return;
-  lastCastStatus=m.ok?'sent':'failed';
-  lastCastReason=m.ok?null:({'Dota lost focus':'focus','Dota chat is open':'chat','Previous cast still active':'busy','Voice casting disabled':'disabled','Microphone or model unavailable':'voice-not-ready','Microphone unavailable':'input-not-ready','Voice casting disabled or microphone unavailable':'input-not-ready'}[m.reason]||'input-error');
-  if(m.clicked===true||m.selectionRisk===true)lastClickAt=Date.now();
-  const finished = activeCast;
-  clearTimeout(finished.watchdog);
-  activeCast = null;
-  if (finished.timedOut) m = { ...m, ok: false, reason: 'Тайм-аут подтверждения ввода' };
-  if (config.debugSteps || !m.ok) log('Каст:', finished.spell.name, m.profile, Math.round(m.elapsedMs) + ' мс', m.ok ? 'SendInput accepted (game confirmation separate)' : m.reason);
-  if (!m.ok) {
-    logProblem('input','cast',{code:m.errorCode??lastCastReason,message:m.reason||'Ошибка ввода'},
-      {castId:m.id,spell:finished.spell.id,profile:m.profile,elapsedMs:m.elapsedMs,...m.input});
-    discardWaiting();
-    predicted = null;
-    busyUntil = 0;
-    return broadcast({ ...last, event: 'refuse', spell: finished.spell, reason: m.reason || 'Ошибка ввода' });
-  }
-  if(finished.action===SELECT_HERO_ACTION){
-    busyUntil=Date.now()+60;
-    log('Восстановление выбора Инвокера: клавиша отправлена');
-    if(awaitingSlot)checkSlot();else pump();
-    return;
-  }
-  if (finished.action === ACTION.PREPARE && awaitingSlot && last?.state.enabled) {
-    if (awaitingSlot.prepareOnly && awaitingSlot.unconfirmed) {
-      const waiting = awaitingSlot;
-      awaitingSlot = null;
-      busyUntil = Date.now() + getTiming(config, waiting.profile).chainGapMs;
-      notifyPrepared(waiting.spell, false);
-    } else {
-      awaitingSlot.timer = setTimeout(slotTimeout, config.slotWaitMs);
-      checkSlot();
-    }
-  } else {
-    busyUntil = Date.now() + getTiming(config, finished.profile).chainGapMs;
-    if (predicted) predicted.after = busyUntil;
-  }
-  pump();
-}
-
-function discardWaiting() {
-  queue.length = 0;
-  clearTimeout(selectionTimer);selectionTimer=null;
-  if (awaitingSlot) clearTimeout(awaitingSlot.timer);
-  awaitingSlot = null;
-  clearTimeout(pumpTimer);
-  pumpTimer = null;
-  gsiWaitUntil = 0;
-}
-
-function castByPhrase(command) {
-  if(restartingDota)return;
-  const { phrase, prepareOnly } = decodeVoiceCommand(command);
-  const id=phraseToSpell[phrase];
-  const spell = SPELLS.find(s=>s.id===id) || ITEM_SLOTS.find(s=>s.id===id) || (id?.startsWith('item_')?{id,name:id,itemName:id}:null);
-  if (!spell) return;
-  if (!last || !last.state.enabled || !last.state.voiceReady || activeCast?.timedOut) return;
-  if(queue.length>=32)return;
-  // Одну и ту же фразу могут услышать обе модели — второй раз не кастуем
-  const dedupId = (prepareOnly ? 'prepare:' : 'cast:') + spell.id;
-  if (lastQueued.id === dedupId && Date.now() - lastQueued.at < 2500) return;
-  lastQueued = { id: dedupId, at: Date.now() };
-  queue.push({ spell, phrase, prepareOnly, at: Date.now() });
-  pump();
-}
-function castHeroByPhrase(command) {
-  if (restartingDota) return;
-  const { phrase, prepareOnly } = decodeVoiceCommand(command);
-  if (prepareOnly) { log(`"${phrase}" -> отказ: подготовка доступна только Инвокеру`); return; }
-  const profile = heroProfiles.snapshot(gsi, Date.now(), modelWords, heroProfileOptions());
-  if (profile.mode !== 'active') return;
-  const spell = heroProfiles.resolve(gsi, phrase, Date.now(), modelWords, heroProfileOptions());
-  if (!spell || !spell.dispatch) return;
-  if (!last || !last.state.enabled || !last.state.voiceReady || activeCast?.timedOut) return;
-  if (queue.length >= 32) return;
-  const dedupId = 'hero:' + spell.id + (spell.altCast ? ':alt' : '') + (spell.intent !== 'cast' ? ':' + spell.intent : '');
-  if (lastQueued.id === dedupId && Date.now() - lastQueued.at < 2500) return;
-  lastQueued = { id: dedupId, at: Date.now() };
-  queue.push({ spell, phrase, prepareOnly: false, at: Date.now(), hero: true });
-  pump();
-}
-
-
-function pump() {
-  clearTimeout(pumpTimer);
-  pumpTimer = null;
-  if (restartingDota || !last?.state.enabled || !last.state.voiceReady) { discardWaiting(); return; }
-  while (queue.length && !awaitingSlot && !activeCast) {
-    const now = Date.now();
-    if (now < busyUntil) {
-      pumpTimer = setTimeout(pump, busyUntil - now);
-      return;
-    }
-    const entry=queue[0];
-    const { spell, phrase, at, prepareOnly } = entry;
-    if (now - at > QUEUE_TTL_MS) {
-      queue.shift();
-      log(`"${phrase}" -> пропущено: слишком долго ждало в очереди`);
-      continue;
-    }
-    const profile=normalizeProfile(last?.state.timingProfile || config.timingProfile);
-    const selection=entry.hero||entry.item?{}:ensureSelection(entry,profile,pump);
-    if(selection.wait)return;
-    if(selection.refuse){queue.shift();cast(spell,phrase,selection,profile,prepareOnly);continue;}
-    let p = plan(spell, prepareOnly);
-    if (p.wait) {
-      if (!gsiWaitUntil) gsiWaitUntil = now + GSI_WAIT_MS;
-      if (now < gsiWaitUntil) {
-        pumpTimer = setTimeout(pump, 25); // а скорее раньше — с приходом пакета GSI
-        return;
-      }
-      p = { refuse: 'Invoke на перезарядке' };
-    }
-    gsiWaitUntil = 0;
-    queue.shift();
-    cast(spell, phrase, p, profile, prepareOnly);
-  }
-}
-
-function cast(spell, phrase, p, profile = normalizeProfile(config.timingProfile), prepareOnly = false) {
-  if (p.refuse) {
-    lastCastStatus='refused';lastCastReason='game-state';
-    log(`"${phrase}" -> отказ: ${p.refuse}`);
-    return broadcast({ ...last, event: 'refuse', spell, reason: p.refuse });
-  }
-  if (p.action === 'hero') {
-    if (prepareOnly) return cast(spell, phrase, { refuse: 'Подготовка доступна только Инвокеру' });
-    const how = `${spell.keyName}${p.altCast ? ' + Alt' : ''}${p.target ? ' + клик' : ''}`;
-    log(`"${phrase}" -> ${spell.name} (${how})`);
-    if (!dispatchHeroCast(spell, p, profile)) return cast(spell, phrase, { refuse: 'Поток ввода недоступен' });
-    return broadcast({ ...last, event: 'cast', spell, aim: overlayAim() });
-  }
-  if (p.itemSlot) {
-    const item=ITEM_SLOTS[p.itemSlot-1];
-    if(!dispatchCast(item,p.action,profile))return cast(spell,phrase,{refuse:'Поток ввода недоступен'});
-    log('Предмет: '+(spell.itemName||gsi?.items?.[p.itemSlot-1]?.name||item.name)+' / '+item.name+' / '+(p.action===ACTION.SLOT1?'обычный каст':'Quickcast'));
-    return broadcast({...last,event:'item',spell:item});
-  }
-  if (prepareOnly) {
-    if (p.prepared) return notifyPrepared(spell, true);
-    if (p.action !== ACTION.PREPARE) return cast(spell, phrase, { refuse: 'Невозможно подготовить способность' });
-    log(`"${phrase}" -> подготовка ${spell.name}`);
-    const from = Date.now();
-    if (!dispatchCast(spell, ACTION.PREPARE, profile)) return cast(spell, phrase, { refuse: 'Поток ввода недоступен' });
-    awaitingSlot = { spell, phrase, from, profile, prepareOnly: true, unconfirmed: !!p.unconfirmed, timer: null };
-    return;
-  }
-  // Есть данные от Dota: собираем и ждём, пока способность появится в слоте (см. checkSlot).
-  // Вслепую остаётся только фиксированная пауза castDelayMs.
-  if (p.action === ACTION.INVOKE && gsi?.hero && Date.now() - gsi.at < 5000) {
-    log(`"${phrase}" -> ${spell.name}: Invoke, жду появления в слоте`);
-    const from = Date.now();
-    if (!dispatchCast(spell, ACTION.PREPARE, profile)) return cast(spell, phrase, { refuse: 'Поток ввода недоступен' });
-    awaitingSlot = { spell, phrase, from, profile, timer: null };
-    return;
-  }
-  const how = { [ACTION.SLOT1]: 'уже в слоте 1', [ACTION.SLOT2]: 'уже в слоте 2', [ACTION.INVOKE]: 'Invoke + слот 1' }[p.action];
-  press(spell, phrase, p.action, how, profile);
-}
-
-// ---------- Ожидание способности в слоте после Invoke ----------
-// Из-за пинга способность появляется в слоте не сразу. Клавишу слота нажимаем, только когда
-// пакет GSI показал её там, — а не через фиксированную паузу.
-let awaitingSlot = null; // { spell, phrase, from, timer }
-
-function notifyPrepared(spell, confirmed) {
-  const displaySpell = SPELLS.find(s => s.id === (spell.base || spell.id)) || spell;
-  log(confirmed ? 'Подготовлено:' : 'Invoke отправлен без подтверждения GSI:', displaySpell.name);
-  broadcast({ ...last, event: confirmed ? 'prepared' : 'prepare-unconfirmed', spell: displaySpell });
-}
-
-function checkSlot() {
-  if (!awaitingSlot || activeCast || !gsi || !last?.state.enabled || !last.state.voiceReady) return;
-  const { spell, phrase, from, timer, profile, prepareOnly } = awaitingSlot;
-  if (gsi.at < from) return;
-  // When the unit was deselected during Invoke, restore selection before
-  // interpreting the slot list; an enemy packet may have no Invoker slots.
-  if(!prepareOnly&&(gsi.selected===false||awaitingSlot.selectionAt!==undefined||(lastClickAt!==null&&gsi.hero!=='npc_dota_hero_invoker'))){
-    const selection=ensureSelection(awaitingSlot,profile,checkSlot);
-    if(selection.wait)return;
-    if(selection.refuse){clearTimeout(timer);awaitingSlot=null;cast(spell,phrase,selection,profile);return pump();}
-  }
-  if(gsi.hero!=='npc_dota_hero_invoker'||gsi.alive!==true||(!prepareOnly&&spell.needsScepter&&gsi.scepter===false)){
-    clearTimeout(timer);awaitingSlot=null;
-    cast(spell,phrase,{refuse:'Состояние героя изменилось после Invoke'});return pump();
-  }
-  const id = spell.base || spell.id;
-  const slot = gsi.slots.indexOf(id);
-  if (slot < 0) return;
-  if(!prepareOnly&&awaitingSlot.selectionAt===undefined){
-    const selection=ensureSelection(awaitingSlot,profile,checkSlot);
-    if(selection.wait)return;
-    if(selection.refuse){clearTimeout(timer);awaitingSlot=null;cast(spell,phrase,selection,profile);return pump();}
-  }
-  clearTimeout(timer);
-  awaitingSlot = null;
-  if (prepareOnly) {
-    predicted = null;
-    busyUntil = Date.now() + getTiming(config, profile).chainGapMs;
-    notifyPrepared(spell, true);
-    return pump();
-  }
-  const own = gsi.abilities[id];
-  if (own && own.cooldown > 0) {
-    cast(spell, phrase, { refuse: `${spell.name} на перезарядке (${Math.ceil(own.cooldown)} сек)` });
-    return pump();
-  }
-  if(own?.can_cast===false){cast(spell,phrase,{refuse:spell.name+': нельзя применить'});return pump();}
-  press(spell, phrase, slot === 1 ? ACTION.SLOT2 : ACTION.SLOT1, `в слоте ${slot + 1} через ${Date.now() - from} мс`, profile);
-}
-
-function slotTimeout() {
-  if(!awaitingSlot)return;
-  const { spell, phrase } = awaitingSlot;
-  awaitingSlot = null;clearTimeout(selectionTimer);selectionTimer=null;predicted=null;
-  if(selectionStatus(Date.now())!==true)lastClickAt=Date.now();
-  lastCastStatus='refused';lastCastReason='invoke-unconfirmed';
-  log('Invoke не подтверждён:',gsi?`GSI ${Date.now()-gsi.at} мс; выделение ${gsi.selected??'неизвестно'}; Invoke cooldown ${gsi.abilities?.invoker_invoke?.cooldown??'неизвестно'}`:'нет GSI');
-  cast(spell, phrase, { refuse: `${spell.name} не появилась в слоте` });
-  lastCastReason='invoke-unconfirmed';
-  pump();
-}
-
-function press(spell, phrase, action, how, profile) {
-  log(`"${phrase}" -> ${spell.name} (${how})${queue.length ? `, дальше в очереди: ${queue.length}` : ''}`);
-  if (!dispatchCast(spell, action, profile)) return cast(spell, phrase, { refuse: 'Поток ввода недоступен' });
-  if (gsi) {
-    const pr = prediction() || { slots: [...gsi.slots], used: new Set(), invoked: false };
-    const id = spell.base || spell.id;
-    if (action === ACTION.INVOKE) {
-      pr.slots = [id, ...pr.slots.filter((x) => x !== id)].slice(0, 2);
-      pr.invoked = true;
-    }
-    pr.used.add(id);
-    pr.after = Infinity;
-    predicted = pr;
-  }
-  // Положение курсора для плашки способности (подходит и для OBS)
-  broadcast({ ...last, event: 'cast', spell, aim: overlayAim() });
-}
-function overlayAim() {
-  const bounds=overlayWindow&&!overlayWindow.isDestroyed()?overlayWindow.getBounds():screen.getPrimaryDisplay().bounds;
-  const pt = screen.getCursorScreenPoint();
-  return { x: (pt.x - bounds.x) / bounds.width, y: (pt.y - bounds.y) / bounds.height };
-}
+const casts = require('./cast-queue').createCastQueue({
+  config, phraseToSpell, screen, log, logProblem, toHook, broadcast, heroProfileOptions,
+  get gsi(){ return gsi; },
+  get last(){ return last; },
+  get restartingDota(){ return restartingDota; },
+  get modelWords(){ return modelWords; },
+  get overlayWindow(){ return overlayWindow; },
+  get heroCastBuffer(){ return heroCastBuffer; },
+});
+const {discardWaiting, castByPhrase, castHeroByPhrase, handleCastComplete, checkSlot} = casts;
 
 // ---------- HTTP + SSE для оверлея ----------
 let last = null;
-const clients = new Set();
-function broadcast(msg) {
-  const data = `data: ${JSON.stringify({...msg,heroProfile:currentHeroProfile(),screamOverlay:config.screamOverlay!==false})}\n\n`;
-  for (const res of clients) res.write(data);
+const events = require('./overlay-events').createOverlayEvents();
+const hud = require('./hud-controller').createHudController({
+  file:path.join(DATA_DIR,'hud-position.json'),
+  cursor:()=>screen.getCursorScreenPoint(),
+  fault:error=>logProblem('overlay','position',error),
+  notify(data){
+    if(overlayWindow && !overlayWindow.isDestroyed() && !overlayWindow.webContents.isDestroyed()){
+      overlayWindow.webContents.send('hud-edit',data);
+    }
+    if(!data.until)publishDisplay();
+  },
+});
+ipcMain.on('hud-pointer',(event,data)=>{
+  if(event.sender===overlayWindow?.webContents && data)hud.pointer(data);
+});
+ipcMain.on('hud-meter',(event,data)=>{
+  if(event.sender===overlayWindow?.webContents && last?.state.enabled && !last.state.chat)
+    events.meter(data,config);
+});
+function overlayMessage(msg){
+  return {...msg,heroProfile:currentHeroProfile(),screamOverlay:config.screamOverlay,
+    display:displayOptions(config),position:hud.position};
 }
+function publishDisplay(){if(last)broadcast({...last,event:null});}
+function broadcast(msg){events.publish(overlayMessage(msg));}
 
 function sendFile(res, file, type) {
   fs.stat(file, (err, st) => {
@@ -820,13 +434,8 @@ function settingsData() {
     heroAbilities: heroProfiles.profileAbilities(hp.hero, hp.form, {...heroProfileOptions(),words:modelWords}),
     disabledHeroPhrases: config.disabledHeroPhrases || {},
     customHeroPhrases: config.customHeroPhrases || {},
-    screamEnabled: config.screamEnabled === true,
-    screamThresholds: config.screamThresholds || {},
-    screamOverlay: config.screamOverlay !== false,
-    screamStartDb: config.screamStartDb,
-    screamHoldMs: config.screamHoldMs,
-    abilityHoldMs: config.abilityHoldMs,
-    selectHeroBeforeCast: config.selectHeroBeforeCast === true,
+    ...overlaySettings(config),
+    unlockUntil:hud.until,
     screamDefaults: heroProfiles.DEFAULT_SCREAM_THRESHOLDS,
     autorun: autorun.getAutorunStatus(),
     slotCastModes: userConfig.slotCastModes || {},
@@ -859,14 +468,8 @@ function saveSettings(body) {
   if (body.disabledPhrases !== undefined) out.disabledPhrases = body.disabledPhrases;
   if (body.customHeroPhrases !== undefined) out.customHeroPhrases = body.customHeroPhrases;
   if (body.disabledHeroPhrases !== undefined) out.disabledHeroPhrases = body.disabledHeroPhrases;
-  if (typeof body.screamEnabled === 'boolean') out.screamEnabled = body.screamEnabled;
   delete out.theme;
-  if (typeof body.screamOverlay === 'boolean') out.screamOverlay = body.screamOverlay;
-  if (typeof body.selectHeroBeforeCast === 'boolean') out.selectHeroBeforeCast = body.selectHeroBeforeCast;
-  if (body.screamThresholds !== undefined) out.screamThresholds = heroProfiles.normalizeScreamThresholds(body.screamThresholds);
-  if (body.screamStartDb !== undefined) out.screamStartDb = heroProfiles.normalizeScreamStartDb(body.screamStartDb, out.screamThresholds ?? config.screamThresholds);
-  if (body.abilityHoldMs !== undefined) out.abilityHoldMs=heroProfiles.normalizeAbilityHolds(body.abilityHoldMs);
-  if (body.screamHoldMs !== undefined) out.screamHoldMs = heroProfiles.normalizeScreamHoldMs(body.screamHoldMs);
+  Object.assign(out,overlaySettings(body,userConfig));
   if (body.customSpellPhrases !== undefined) out.customSpellPhrases = body.customSpellPhrases;
   if(typeof body.useV3==='boolean')out.useV3=body.useV3;
   else if(typeof body.useV3Preview==='boolean')out.useV3=body.useV3Preview;
@@ -892,13 +495,7 @@ function saveSettings(body) {
   userConfig = out;
   config.customHeroPhrases = out.customHeroPhrases || {};
   config.disabledHeroPhrases = out.disabledHeroPhrases || {};
-  config.screamEnabled = out.screamEnabled === true;
-  config.screamThresholds = out.screamThresholds || {};
-  config.screamOverlay = out.screamOverlay !== false;
-  config.screamStartDb = heroProfiles.normalizeScreamStartDb(out.screamStartDb, out.screamThresholds || {});
-  config.screamHoldMs = heroProfiles.normalizeScreamHoldMs(out.screamHoldMs);
-  config.abilityHoldMs=heroProfiles.normalizeAbilityHolds(out.abilityHoldMs);
-  config.selectHeroBeforeCast = out.selectHeroBeforeCast === true;
+  Object.assign(config,overlaySettings(out));
   configInvalid=false;
   config.heroProfileMode=out.heroProfileMode==='manual'?'manual':'auto';
   config.manualHero=out.manualHero||'';
@@ -913,11 +510,12 @@ function saveSettings(body) {
   if(out.autoSyncBindings===false){bindingPending=null;clearTimeout(bindingRetry);}
   else if(syncOptionsChanged){lastBindingSignature=null;bindingWatcher?.refresh();}
   refreshHeroProfile();
+  publishDisplay();
   log('Настройки сохранены в config.json');
 }
 
 let restartingDota=false;
-let repairingGsi=false, repairFailed=false, hookFailed=false, hookError='', lastCastStatus=null, lastCastReason=null;
+let repairingGsi=false, repairFailed=false, hookFailed=false, hookError='';
 let bindingWatcher=null, watchedBindingFile=null, lastBindingSignature=null, bindingsChanged=false, checkingBindings=false;
 let bindingPending=null,bindingInFlight=null,bindingRetry=null,bindingAckTimer=null,bindingGeneration=0,bindingNotice='',latestBindings=null;
 const bindingBuffer=new SharedArrayBuffer(BUFFER_SIZE);
@@ -939,8 +537,8 @@ async function repairGsi(pick=false,restart=false){
     if(confirm.response!==0)return {ok:false,error:'Отменено'};
     if(shutdown)return {ok:false,error:'Приложение завершает работу'};
     if(restart){
-      if(activeCast)return {ok:false,error:'Дождись завершения текущего каста и повтори перезапуск'};
-      restartingDota=true;discardWaiting();gsi=null;predicted=null;gsiRejectedAt=null;lastClickAt=null;lastSelectAt=null;busyUntil=0;lastQueued={id:null,at:0};updateHookReadiness();
+      if(casts.getActive())return {ok:false,error:'Дождись завершения текущего каста и повтори перезапуск'};
+      restartingDota=true;casts.resetGame();gsi=null;gsiRejectedAt=null;updateHookReadiness();
     }
     const choose=async()=>{
       const choice=await dialog.showOpenDialog({title:'Выбери папку установки Dota 2 (с папкой game)',properties:['openDirectory']});
@@ -972,7 +570,7 @@ function maybeApplyBindings(){
   clearTimeout(bindingRetry);bindingRetry=null;
   if(shutdown||!bindingPending||bindingInFlight)return;
   if(userConfig.autoSyncBindings===false){bindingPending=null;return;}
-  if(activeCast||awaitingSlot||queue.length||!hookThreadId){bindingRetry=setTimeout(maybeApplyBindings,100);return;}
+  if(casts.busy||!hookThreadId){bindingRetry=setTimeout(maybeApplyBindings,100);return;}
   const patch=bindingPending;bindingPending=null;
   const id=bindingGeneration+1;
   try{
@@ -1009,7 +607,7 @@ function onBindingRead(bindings){
     if((userConfig.keys&&differs({...config.keys,...userConfig.keys},config.keys))||(userConfig.voiceChatKey&&userConfig.voiceChatKey!==config.voiceChatKey)||(userConfig.slotCastModes&&differs(userConfig.slotCastModes,config.slotCastModes||{})))throw Error('Есть сохранённые настройки, ожидающие перезапуска.');
     const patch=bindingUpdate(bindings,config,userConfig.syncQuickcast!==false);
     if(!bindingInFlight&&!differs(patch.keys,config.keys)&&patch.voiceChatKey===config.voiceChatKey&&!differs(patch.slotCastModes,config.slotCastModes||{})&&!differs(patch.syncedItemCastModes??config.syncedItemCastModes,config.syncedItemCastModes||{})&&!differs(patch.abilityCastModes??config.abilityCastModes,config.abilityCastModes||{})){bindingPending=null;bindingsChanged=false;return;}
-    bindingPending=patch;queue.length=0;bindingsChanged=true;bindingNotice='Ожидается завершение текущего каста.';maybeApplyBindings();
+    bindingPending=patch;casts.clearPending();bindingsChanged=true;bindingNotice='Ожидается завершение текущего каста.';maybeApplyBindings();
   }catch(e){bindingPending=null;logProblem('bindings','validate-change',e);bindingAlert('Бинды не изменены: '+e.message);}
 }
 async function watchBindings(force=false){
@@ -1049,7 +647,7 @@ async function diagnostics(force=false) {
   const gameName=value=>typeof value==='string'&&/^[a-z0-9_]{1,100}$/i.test(value)?value:null;
   const abilities=gsi?Object.fromEntries(Object.values(gsi.abilities).filter(a=>gameName(a.name)).map(a=>[a.name,{level:Number.isFinite(a.level)?a.level:null,cooldown:Number.isFinite(a.cooldown)?a.cooldown:null,canCast:a.can_cast===true}])):null;
   const hp=currentHeroProfile();
-  return {version:require('./package.json').releaseVersion,electron:process.versions.electron,os:require('node:os').release(),dotaFound,running:proc.running,steamRunning:proc.steamRunning,windowedLaunch:proc.windowedLaunch,launchOptionsConflict:proc.launchOptionsConflict??null,savedWindowedLaunch:proc.savedWindowedLaunch??null,launchOptionsIssue:proc.launchOptionsIssue??null,launchFlag:proc.launchFlag,savedLaunchFlag:proc.savedLaunchFlag,bindingMatches,bindingGeneration,bindingNotice,bindingsChanged,bindingWatching:!!bindingWatcher&&!bindingWatcher.closed,bindingsIssue:binds?null:proc.bindingsIssue,bindingWarningsCount:binds?.warnings.length||0,gsiRejected:gsiRejectedAt!==null&&Date.now()-gsiRejectedAt<15000,local:{gsiPath,tracked,dataDir:DATA_DIR,steamFound:!!proc.steamPath,voiceMessage:voiceInfo.message,hookError,keys:config.keys,voiceChatKey:config.voiceChatKey,slotCastModes:config.slotCastModes||{},importedCastModes:binds?.slotCastModes||{},bindingWarnings:binds?.warnings||[]},itemsConfigured,gsiInstalled:installed,gsiConfigMatches:cfgMatches,gsiAgeMs:gsi?Date.now()-gsi.at:null,hero:gameName(gsi?.hero),heroProfile:hp,heroAbilities:heroProfiles.profileAbilities(hp.hero,hp.form,{...heroProfileOptions(),words:modelWords}),disabledHeroPhrases:config.disabledHeroPhrases||{},customHeroPhrases:config.customHeroPhrases||{},alive:gsi?.alive??null,selected:gsi?.selected??null,slots:gsi?.slots.map(gameName)||null,abilities,items:gsi?.items?.map(x=>gameName(x?.name))||null,modelVerified:modelInfo.active,modelVersion:activeModelVersion,modelAvailable:fs.existsSync(RU_PATH),modelDictionaryReady:!!modelWords,configInvalid,configBackup,experimentalActive:!!experimental,experimentalModel:config.experimentalModel||'',voiceReady:voiceInfo.ready,voicePhase,voiceFailed:voiceError,safeGraphics:fs.existsSync(safeGraphicsFile)||diagnosticInput,diagnosticInput,inputRights:proc.running===false?{appElevated:inputRights.appElevated,dotaElevated:null}:inputRights,hookReady:!!hookThreadId,hookFailed,enabled:!!last?.state.enabled,profile:last?.state.timingProfile||config.timingProfile,port:config.port,serverReady,testOnly,lastTest,activePhrases:Object.keys(phraseToSpell).length,repairFailed,restartingDota,setupFailedAtStartup,lastCastStatus,lastCastReason,chatOpen:!!last?.state.chat,lastListenIssue,listening:!!last?.state.listening,inputReady:!!last?.state.voiceReady,effectiveSettings};
+  return {version:require('./package.json').releaseVersion,electron:process.versions.electron,os:require('node:os').release(),dotaFound,running:proc.running,steamRunning:proc.steamRunning,windowedLaunch:proc.windowedLaunch,launchOptionsConflict:proc.launchOptionsConflict??null,savedWindowedLaunch:proc.savedWindowedLaunch??null,launchOptionsIssue:proc.launchOptionsIssue??null,launchFlag:proc.launchFlag,savedLaunchFlag:proc.savedLaunchFlag,bindingMatches,bindingGeneration,bindingNotice,bindingsChanged,bindingWatching:!!bindingWatcher&&!bindingWatcher.closed,bindingsIssue:binds?null:proc.bindingsIssue,bindingWarningsCount:binds?.warnings.length||0,gsiRejected:gsiRejectedAt!==null&&Date.now()-gsiRejectedAt<15000,local:{gsiPath,tracked,dataDir:DATA_DIR,steamFound:!!proc.steamPath,voiceMessage:voiceInfo.message,hookError,keys:config.keys,voiceChatKey:config.voiceChatKey,slotCastModes:config.slotCastModes||{},importedCastModes:binds?.slotCastModes||{},bindingWarnings:binds?.warnings||[]},itemsConfigured,gsiInstalled:installed,gsiConfigMatches:cfgMatches,gsiAgeMs:gsi?Date.now()-gsi.at:null,hero:gameName(gsi?.hero),heroProfile:hp,heroAbilities:heroProfiles.profileAbilities(hp.hero,hp.form,{...heroProfileOptions(),words:modelWords}),disabledHeroPhrases:config.disabledHeroPhrases||{},customHeroPhrases:config.customHeroPhrases||{},alive:gsi?.alive??null,selected:gsi?.selected??null,slots:gsi?.slots.map(gameName)||null,abilities,items:gsi?.items?.map(x=>gameName(x?.name))||null,modelVerified:modelInfo.active,modelVersion:activeModelVersion,modelAvailable:fs.existsSync(RU_PATH),modelDictionaryReady:!!modelWords,configInvalid,configBackup,experimentalActive:!!experimental,experimentalModel:config.experimentalModel||'',voiceReady:voiceInfo.ready,voicePhase,voiceFailed:voiceError,safeGraphics:fs.existsSync(safeGraphicsFile)||diagnosticInput,diagnosticInput,inputRights:proc.running===false?{appElevated:inputRights.appElevated,dotaElevated:null}:inputRights,hookReady:!!hookThreadId,hookFailed,enabled:!!last?.state.enabled,profile:last?.state.timingProfile||config.timingProfile,port:config.port,serverReady,testOnly,lastTest,activePhrases:Object.keys(phraseToSpell).length,repairFailed,restartingDota,setupFailedAtStartup,...casts.status,chatOpen:!!last?.state.chat,lastListenIssue,listening:!!last?.state.listening,inputReady:!!last?.state.voiceReady,effectiveSettings};
 }
 function previewSpell() {
   const profile = heroProfiles.snapshot(gsi, Date.now(), modelWords, heroProfileOptions());
@@ -1111,10 +709,21 @@ async function handleRequest(req,res){
   }
   if (p === '/events') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
-    if (last) res.write(`data: ${JSON.stringify({ ...last, event: null,heroProfile:currentHeroProfile(),screamOverlay:config.screamOverlay!==false })}\n\n`);
-    clients.add(res);
-    req.on('close', () => clients.delete(res));
+    const obs=new URL(req.url,'http://localhost').searchParams.get('obs')==='1';
+    events.add(res,obs,last && overlayMessage({...last,event:null}));
     return;
+  }
+  if(p==='/unlock-hud' && req.method==='POST'){
+    await readJson(req);
+    if(!overlayWindow || overlayWindow.isDestroyed() || overlayWindow.webContents.isLoadingMainFrame()){
+      res.writeHead(409);return res.end();
+    }
+    const until=hud.unlock(overlayWindow);
+    res.writeHead(200,{'Content-Type':'application/json'});
+    return res.end(JSON.stringify({until}));
+  }
+  if(['/settings-ui.js','/overlay-ui.js','/overlay.css','/settings.css'].includes(p)){
+    return sendFile(res,path.join(__dirname,p.slice(1)),p.endsWith('.css')?'text/css':'text/javascript');
   }
   if (p === '/' || p === '/overlay.html') return sendFile(res, path.join(__dirname, 'overlay.html'), 'text/html; charset=utf-8');
   if (p === '/icon.png') return sendFile(res,path.join(__dirname,'icon.png'),'image/png');
@@ -1140,7 +749,7 @@ async function handleRequest(req,res){
     if(save.canceled||!save.filePath){res.writeHead(409);return res.end();}
     const temp=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'vi-support-'));
     try{
-      const names=['log.txt','log.previous.txt','log.previous2.txt','launcher.log','launcher.log.previous','launcher-startup.log','launcher-startup.log.previous','installer.log','installer.log.previous'];
+      const names=['diagnostics.log','log.txt','log.previous.txt','log.previous2.txt','launcher.log','launcher.log.previous','launcher-startup.log','launcher-startup.log.previous','installer.log','installer.log.previous'];
       for(const name of names){const file=path.join(DATA_DIR,name);if(fs.existsSync(file)&&fs.lstatSync(file).isFile())fs.copyFileSync(file,path.join(temp,name));}
       fs.writeFileSync(path.join(temp,'report.txt'),supportReport(await diagnostics()),'utf8');
       const tar=path.join(process.env.SystemRoot||'C:\\Windows','System32','tar.exe');
@@ -1229,7 +838,7 @@ async function handleRequest(req,res){
     const spell=Number.isFinite(body.scream)?heroProfiles.resolveScream(gsi,body.scream,Date.now(),options):typeof body.phrase==='string'&&body.phrase.length<=200?heroProfiles.resolve(gsi,body.phrase,Date.now(),modelWords,options):null;
     if(!spell)return done();
     if(spell.dispatch&&!testOnly){
-      if(queue.length<32){queue.push({spell,phrase:body.phrase||spell.name,prepareOnly:false,at:Date.now(),hero:spell.kind!=='item',item:spell.kind==='item'});pump();}
+      casts.enqueueResolved(spell, body.phrase);
     }else{
       log('Hero preview:',spell.id);
       broadcast({...last,event:'hero-preview',spell});
@@ -1269,7 +878,13 @@ async function handleRequest(req,res){
     if(restartingVoice||(!fullRestart&&voiceLoading())){res.writeHead(409);return res.end();}
     restartingVoice=true;
     try{
-    if(typeof body.diagnosticInput==='boolean'){if(body.diagnosticInput)fs.writeFileSync(diagnosticInputFile,'1');else fs.rmSync(diagnosticInputFile,{force:true});done();return requestShutdown(true);}
+    if(typeof body.diagnosticInput==='boolean'){
+      if(body.diagnosticInput)fs.writeFileSync(diagnosticInputFile,'1');
+      else fs.rmSync(diagnosticInputFile,{force:true});
+      log('Input diagnostics requested:',body.diagnosticInput?'enable':'disable');
+      done();
+      return requestShutdown(true);
+    }
     if(typeof body.safeGraphics==='boolean'){if(body.safeGraphics)fs.writeFileSync(safeGraphicsFile,'1');else fs.rmSync(safeGraphicsFile,{force:true});done();return requestShutdown(true);}
     if(body.resetCache===true){const answer=await dialog.showMessageBox({type:'question',buttons:['Очистить кеш модели','Отмена'],defaultId:1,cancelId:1,message:'Очистить только локальный кеш Vosk и перезапустить распознавание?',detail:'Настройки, архив модели и журналы останутся.'});if(answer.response!==0){res.writeHead(409);return res.end();}}
     log('Голос: ручной перезапуск',JSON.stringify({previousAttempt:voiceAttempt,previousPhase:voicePhase,resetCache:body.resetCache===true}));
@@ -1303,7 +918,7 @@ async function handleRequest(req,res){
   res.writeHead(404);
   res.end();
 }
-setInterval(() => clients.forEach((res) => res.write(': ping\n\n')), 15000);
+setInterval(()=>events.ping(),15000);
 setInterval(()=>{if(serverReady&&!shutdown){updateHookReadiness();refreshHeroProfile();}},500);
 
 // ---------- Хук клавиатуры ----------
@@ -1335,7 +950,7 @@ function startWorker() {
     }
     if (m.type === 'bindings-applied') return applyBindingResult(m);
     if (m.type === 'cast-complete') return handleCastComplete(m);
-    if(m.type==='manual-selection-risk'){if(gsi?.hero==='npc_dota_hero_invoker'&&gsi.selected!==true)lastClickAt=Date.now();return;}
+    if(m.type==='manual-selection-risk'){if(gsi?.hero==='npc_dota_hero_invoker'&&gsi.selected!==true)casts.noteSelectionRisk();return;}
     if (m.type === 'step' && config.debugSteps) return log('Шаг:', m.edge, m.step, Math.round(m.elapsedMs) + ' мс');
     if (m.type === 'settings') return openSettings();
     if (m.type === 'ready') {
@@ -1368,6 +983,7 @@ function startWorker() {
     logProblem('input','hook-exit',{code,message:'Поток ввода неожиданно завершился'});
     discardWaiting();
     if(last){last={state:{...last.state,enabled:false,listening:false}};broadcast({...last,event:'toggle'});}
+    const activeCast=casts.getActive();
     if (activeCast) handleCastComplete({ id: activeCast.id, ok: false, reason: 'Поток ввода завершён', profile: activeCast.profile, elapsedMs: 0 });
     fatalError('Поток ввода неожиданно завершился',new Error('Код: '+code));
   });
@@ -1401,8 +1017,8 @@ function finishShutdown() {
   clearInterval(shutdown.retry);
   bindingWatcher?.close();clearTimeout(bindingRetry);clearTimeout(bindingAckTimer);
   clearTimeout(startupDiagnosticTimer);clearTimeout(voiceWatchdog);voiceRecovery?.close();
-  for (const client of clients) client.end();
-  clients.clear();
+  hud.lock();
+  events.close();
   serverReady = false;
   if (tray && !tray.isDestroyed()) tray.destroy();
   // Wait for the listening socket to close before allowing another process.
@@ -1500,7 +1116,7 @@ function createWindow() {
     skipTaskbar: true,
     alwaysOnTop: true,
     title: 'Voice Invoke',
-    webPreferences: { backgroundThrottling: false },
+    webPreferences: { backgroundThrottling:false, preload:path.join(__dirname,'hud-preload.js'), contextIsolation:true, sandbox:true },
   });
   // Оверлей всегда поверх окна Dota и следует за основным дисплеем.
   const updateOverlayBounds = () => { if (!win.isDestroyed()) win.setBounds(screen.getPrimaryDisplay().bounds); };
@@ -1521,6 +1137,9 @@ function createWindow() {
   win.webContents.on('unresponsive',()=>{if(!shutdown&&!voiceRecovery.isStopped()){markVoiceUnavailable('Оверлей не отвечает');logProblem('overlay','renderer-response',{code:'UNRESPONSIVE',message:'Electron renderer unresponsive'},{attempt:voiceAttempt});voiceRecovery.fail();}});
   win.setAlwaysOnTop(true, 'screen-saver');
   win.setIgnoreMouseEvents(true);
+  win.webContents.on('did-start-loading',()=>hud.lock());
+  win.webContents.on('render-process-gone',()=>hud.lock());
+  win.on('closed',()=>hud.lock());
   // Модель сообщает о словах, которых нет в её словаре, — показываем это в консоли
   const unknown = new Set();
   win.webContents.on('console-message', (...args) => {

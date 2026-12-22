@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 test('capture loss aborts active recognizer and pending finals without submitting a cast',()=>{
- const source=fs.readFileSync(path.join(__dirname,'..','overlay.html'),'utf8');
+ const source=fs.readFileSync(path.join(__dirname,'..','overlay-ui.js'),'utf8');
  const start=source.indexOf('  function abortRecognition()'),end=source.indexOf('  function stopCapture(',start);
  assert.ok(start>=0&&end>start);
  let removed=0,reset=0,cleared=0,screamResets=0;
@@ -11,7 +11,7 @@ test('capture loss aborts active recognizer and pending finals without submittin
 });
 
 test('the HUD distinguishes the saved switch, test mode and temporary game availability',()=>{
- const source=fs.readFileSync(path.join(__dirname,'..','overlay.html'),'utf8');
+ const source=fs.readFileSync(path.join(__dirname,'..','overlay-ui.js'),'utf8');
  const start=source.indexOf('  function holdStatus('),end=source.indexOf('  let holdState=',start);
  assert.ok(start>=0&&end>start);
  const status=vm.runInNewContext(source.slice(start,end)+';holdStatus');
@@ -21,7 +21,8 @@ test('the HUD distinguishes the saved switch, test mode and temporary game avail
  assert.equal(status({...profile,mode:'default'},false),'Ожидание данных Dota');
  assert.equal(status(profile,true),'Тест без нажатий');
  assert.equal(status({...profile,screamReady:true},false),'ready');
- const panel=source.slice(source.indexOf('<div id="mic"'),source.indexOf('<div id="cast"'));
+ const html=fs.readFileSync(path.join(__dirname,'..','overlay.html'),'utf8');
+ const panel=html.slice(html.indexOf('<div id="mic"'),html.indexOf('<div id="cast"'));
  assert.doesNotMatch(panel,/Слушаю|Voice Invoker|listeningHero/);
  assert.match(panel,/LuwnFM/);
 });

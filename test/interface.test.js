@@ -2,7 +2,14 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
+const file=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
+function read(name){
+  if(!name.endsWith('.html'))return file(name);
+  const base=name.slice(0,-5);
+  const html=file(name);
+  assert.ok(html.includes('href="/'+base+'.css"') && html.includes('src="/'+base+'-ui.js"'));
+  return html.replace('</head>',()=>'<style>'+file(base+'.css')+'</style></head>')+file(base+'-ui.js');
+}
 
 test('settings UI: static controls are visible, styled and wired',()=>{
   const html=read('settings.html');

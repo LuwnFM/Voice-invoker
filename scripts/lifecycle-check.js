@@ -199,7 +199,26 @@ async function ready(previous=0) {
   assert.ok(!fs.readFileSync(path.join(dataDir,'log.txt'),'utf8').includes('"торнадо" ->'));
   console.log('Disabled aliases persisted, test mode records match without dispatch');
   console.log('Restarted Electron PID',second,'processes',pids());
-  fs.writeFileSync(path.join(dir,'quit-'+second),'quit');
+  let activePid=second;
+  if(!packaged){
+    const savedConfig=fs.readFileSync(migratedConfig,'utf8');
+    for(const enabled of [true,false]){
+      const result=await fetch(base+'/restart-voice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({diagnosticInput:enabled})});
+      assert.equal(result.status,204);
+      activePid=await ready(activePid);
+      const current=await (await fetch(base+'/config')).json();
+      assert.equal(current.diagnosticInput,enabled);
+      assert.equal(fs.existsSync(path.join(dataDir,'input-diagnostics')),enabled);
+      assert.equal(current.debugSteps,enabled);
+      if(enabled){
+        assert.equal(current.inputHoldMs,40);
+        assert.match(fs.readFileSync(logFile,'utf8'),/Input diagnostics: hold=40 ms; safeGraphics=true; diagnosticInput=true/);
+      }
+      assert.equal(fs.readFileSync(migratedConfig,'utf8'),savedConfig);
+    }
+    console.log('PASS: diagnostics across both restarts, actual log, config preserved');
+  }
+  fs.writeFileSync(path.join(dir,'quit-'+activePid),'quit');
   await waitFor('all Electron processes gone',()=>pids().length===0);
   const running = id => { try { process.kill(id,0); return true; } catch(e) { if(e.code==='ESRCH') return false; throw e; } };
   await waitFor('both background supervisors exited',()=>!running(supervisor)&&!running(duplicate));

@@ -11,3 +11,11 @@ declare function createScreamDetector(options?: {minDb?:number;holdMs?:number;re
 declare function createScreamScale(values:number[]):{
   levels:number[];max:number;min:number;position(db:number):string;colors:string[];
 };
+
+interface Window {
+  hudBridge?: {
+    pointer(data:object):void;
+    meter(data:object):void;
+    onEdit(handler:(data:{position:{x:number,y:number}|null,until:number,id?:number,saved?:boolean})=>void):void;
+  };
+}

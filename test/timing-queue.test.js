@@ -1,41 +1,34 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
+const {createCastQueue}=require('../cast-queue');
+const {ITEM_SLOTS}=require('../items');
 const SPELLS = require('../spells');
-const { ITEM_SLOTS, planItem } = require('../items');
 const { ACTION, createVoiceCast, vkOf, SELECT_HERO_ACTION } = require('../logic');
-const { decodeVoiceCommand } = require('../phrase-parser');
-const { NORMAL, getTiming, normalizeProfile, encodeCast, decodeCast, MAX_CAST_ID } = require('../timing-profiles');
+const { NORMAL, decodeCast } = require('../timing-profiles');
 
 function harness(withGsi = false, realPlan = false) {
-  const source = fs.readFileSync(path.join(__dirname, '..', 'main.js'), 'utf8');
-  const start = source.indexOf(realPlan ? 'function plan(' : 'const queue = [];');
-  const end = source.indexOf('// ---------- HTTP + SSE', start);
-  assert.ok(start >= 0 && end > start);
   let now=1000;
   const requests=[], timers=new Map(), events=[];
   let timerId=0;
-  const ctx=vm.createContext({
-    SPELLS, ITEM_SLOTS, planItem, ACTION, SELECT_HERO_ACTION, vkOf, decodeVoiceCommand, getTiming, normalizeProfile, encodeCast, MAX_CAST_ID, WM_APP_CAST:0x8006,
+  /** @type {Record<string, any>} */
+  const ctx={
     config:{...NORMAL,slotWaitMs:1500,timingProfile:'normal'},
     last:{state:{enabled:true,voiceReady:true,timingProfile:'normal'}},
     gsi:withGsi?{at:now,hero:'npc_dota_hero_invoker',alive:true,slots:[],abilities:{}}:null,
     gsiWarned:false, restartingDota:false,
-    predicted:null, prediction:()=>ctx.predicted,
+
     phraseToSpell:{a:SPELLS[0].id,b:SPELLS[1].id,c:ITEM_SLOTS[0].id},
-    plan:()=>({action:ACTION.INVOKE}),
+    plan:realPlan ? undefined : ()=>({action:ACTION.INVOKE}),
     toHook:(message,spell,encoded)=>{requests.push({spell,...decodeCast(encoded)});return true;},
     log(){}, logProblem(){}, broadcast:m=>events.push(m),
     overlayWindow:null,
     screen:{getPrimaryDisplay:()=>({bounds:{width:100,height:100}}),getCursorScreenPoint:()=>({x:0,y:0})},
-    Date:{now:()=>now},
+    clock:{Date:{now:()=>now},
     setTimeout:(fn,ms)=>{const id=++timerId;timers.set(id,{fn,ms});return id;},
     clearTimeout:id=>timers.delete(id)
-  });
-  vm.runInContext(source.slice(start,end)+'\nthis.api={dispatchCast,castByPhrase,handleCastComplete,checkSlot,pump,discardWaiting,getActive:()=>activeCast,getAwaiting:()=>awaitingSlot};',ctx);
-  return {ctx,requests,events,timers,api:ctx.api,advance:ms=>{now+=ms;},ack:(request,ok=true)=>ctx.api.handleCastComplete({...request,ok,elapsedMs:1})};
+  }};
+  const api=createCastQueue(ctx);
+  return {ctx,requests,events,timers,api,advance:ms=>{now+=ms;},ack:(request,ok=true)=>api.handleCastComplete({...request,ok,elapsedMs:1})};
 }
 test('queue waits for actual acknowledgement, ignores wrong IDs and observes chain gap',()=>{
   const h=harness();
@@ -240,5 +233,37 @@ test('scream variants dispatch distinct native IDs for Sun Strike and Cataclysm'
     assert.ok(index>=0);
     assert.equal(h.api.dispatchCast({...SPELLS[index],dispatch:true},ACTION.SLOT1,'normal'),true);
     assert.equal(h.requests[0].spell,index+1);
+  }
+});
+
+test('the same phrase is suppressed for 2499 ms and accepted at 2500 ms',()=>{
+  const h=harness();
+  h.api.castByPhrase('a');
+  h.ack(h.requests[0]);
+  h.advance(2499);
+  h.api.castByPhrase('a');
+  assert.equal(h.requests.length,1);
+  h.advance(1);
+  h.api.castByPhrase('a');
+  assert.equal(h.requests.length,2);
+});
+test('rejected input discards pending casts without retrying',()=>{
+  const h=harness();
+  h.api.castByPhrase('a');h.api.castByPhrase('b');
+  h.ack(h.requests[0],false);
+  h.advance(3000);h.api.pump();
+  assert.equal(h.requests.length,1);
+  assert.equal(h.events.at(-1).event,'refuse');
+});
+test('all speed profiles keep the same spell and slot for a prepared Sun Strike',()=>{
+  for(const speed of ['normal','fast','turbo']){
+    const h=harness(true,true);
+    h.ctx.last.state.timingProfile=speed;
+    h.ctx.gsi.slots=['invoker_empty1','invoker_sun_strike'];
+    h.ctx.phraseToSpell.a='invoker_sun_strike';
+    h.api.castByPhrase('a');
+    assert.equal(h.requests[0].action,ACTION.SLOT2);
+    assert.equal(h.requests[0].profile,speed);
+    assert.equal(h.requests.length,1);
   }
 });
