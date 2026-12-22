@@ -1,7 +1,7 @@
 name: RC checks
 on:
   push:
-    branches: [main, voice-dictionary-setup, rc2-model-download, timing-profiles, prepare-prefixes, rc5-install-lifecycle, rc6-instance-lifecycle, rc7-diagnostics-controls]
+    branches: [main, release/1.1.4, voice-dictionary-setup, rc2-model-download, timing-profiles, prepare-prefixes, rc5-install-lifecycle, rc6-instance-lifecycle, rc7-diagnostics-controls]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -33,7 +33,7 @@ jobs:
         run: |
           node -e "const r=require('node:child_process').spawnSync('node_modules/electron/dist/electron.exe',['scripts/hook-smoke.js'],{env:{...process.env,ELECTRON_RUN_AS_NODE:'1'},stdio:'inherit',timeout:60000});if(r.error)console.error(r.error);process.exit(r.status===0?0:1)"
           if ($LASTEXITCODE -ne 0) { throw 'Native hook smoke test failed' }
-      - name: Dependency audit (moderate or higher blocks release)
+      - name: Dependency check (moderate or higher blocks release)
         run: npm audit --audit-level=moderate
       - run: npm test
       - name: Check application JavaScript and inline scripts
@@ -108,14 +108,14 @@ jobs:
           path: windows-packages
       - name: Verify Windows package checksums
         run: cd windows-packages && sha256sum --check SHA256SUMS.txt
-      - name: Publish the V3.1 installer in release 1.1.3c
+      - name: Publish the V3.1 installer in release 1.1.4
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
           tag="v$(node -p "require('./package.json').releaseVersion || require('./package.json').version")"
-          if [[ "$tag" != "v1.1.3c" ]]; then exit 0; fi
+          if [[ "$tag" != "v1.1.4" ]]; then exit 0; fi
           [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" == "$GITHUB_SHA" ]] || exit 0
 
           archive="$(node -p "require('./model-manifest-v3.1.json').filename")"
@@ -124,12 +124,15 @@ jobs:
           release_installer="windows-packages/VoiceInvoker-Installer-${tag#v}-V3.1.exe"
           mv "$installer" "$release_installer"
           installer_sha="$(sha256sum "$release_installer" | cut -d ' ' -f1)"
-          asset_digests="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq '.assets[] | [.name, .digest] | @tsv')"
-          grep -Fxq "$(printf '%s\tsha256:%s' "$archive" "$archive_sha")" <<< "$asset_digests"
-          # Always replace the installer so a re-release of the same tag ships the new build.
-          gh release upload "$tag" "$release_installer" --repo "$GITHUB_REPOSITORY" --clobber
-
+          archive_path="windows-packages/$archive"
+          echo "$archive_sha  $archive_path" | sha256sum --check
           cp RELEASE_NOTES.md release-notes.txt
           printf '\n## SHA-256\n\n```text\n%s  %s\n%s  %s\n```\n' \
             "$installer_sha" "$(basename "$release_installer")" "$archive_sha" "$archive" >> release-notes.txt
-          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --notes-file release-notes.txt
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag already exists, leaving it unchanged."
+            exit 0
+          fi
+          gh release create "$tag" --target "$GITHUB_SHA" --latest --repo "$GITHUB_REPOSITORY" \
+            --title "Voice Invoker 1.1.4 · Голос, крик и новый оверлей" \
+            --notes-file release-notes.txt "$release_installer" "$archive_path"

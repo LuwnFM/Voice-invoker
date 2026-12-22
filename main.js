@@ -48,7 +48,7 @@ const { decodeVoiceCommand } = require('./phrase-parser');
 const { normalizeProfile, getTiming, encodeCast, MAX_CAST_ID, profileLabel } = require('./timing-profiles');
 const { WM_APP_VOICE_READY, WM_APP_CAST, WM_APP_QUIT, WM_APP_TOGGLE, WM_APP_BINDINGS, WM_APP_HERO_CAST } = require('./messages');
 
-/** @type {{port:number,authToken:string,keys:Record<string,string>,voiceChatKey:string,blockKeys:string[],listen:string,castMode:string,timingProfile:string,keyDelayMs:number,castDelayMs:number,slotWaitMs:number,clickDelayMs:number,altDelayMs:number,chainGapMs:number,microphone:string,windowTitle:string,phrases:Record<string,string[]>,acceptInjected:boolean,debugSteps:boolean,inputHoldMs?:number,hotkeys?:Record<string,string>,experimentalFrames?:boolean,experimentalModel?:string,testOnly?:boolean,disabledPhrases?:Record<string,string[]>,customSpellPhrases?:Record<string,string[]>,itemPhrases?:Record<string,string[]>,expandedVocabulary?:boolean,slotCastModes?:Record<string,string>,itemCastModes?:Record<string,string>,namedItemPhrases?:Record<string,string[]>,syncedItemCastModes?:Record<string,string>,autoSyncBindings?:boolean,syncQuickcast?:boolean,heroProfileMode?:string,manualHero?:string,useV3?:boolean,abilityCastModes?:Record<string,string>,disabledHeroPhrases?:Record<string,string[]>,customHeroPhrases?:Record<string,string[]>,screamEnabled?:boolean,screamThresholds?:Record<string,number>}} */
+/** @type {{port:number,authToken:string,keys:Record<string,string>,voiceChatKey:string,blockKeys:string[],listen:string,castMode:string,timingProfile:string,keyDelayMs:number,castDelayMs:number,slotWaitMs:number,clickDelayMs:number,altDelayMs:number,chainGapMs:number,microphone:string,windowTitle:string,phrases:Record<string,string[]>,acceptInjected:boolean,debugSteps:boolean,inputHoldMs?:number,hotkeys?:Record<string,string>,experimentalFrames?:boolean,experimentalModel?:string,testOnly?:boolean,disabledPhrases?:Record<string,string[]>,customSpellPhrases?:Record<string,string[]>,itemPhrases?:Record<string,string[]>,expandedVocabulary?:boolean,slotCastModes?:Record<string,string>,itemCastModes?:Record<string,string>,namedItemPhrases?:Record<string,string[]>,syncedItemCastModes?:Record<string,string>,autoSyncBindings?:boolean,syncQuickcast?:boolean,heroProfileMode?:string,manualHero?:string,useV3?:boolean,abilityCastModes?:Record<string,string>,disabledHeroPhrases?:Record<string,string[]>,customHeroPhrases?:Record<string,string[]>,selectHeroBeforeCast?:boolean,screamEnabled?:boolean,screamThresholds?:Record<string,number|null>,screamOverlay?:boolean,screamStartDb?:number,abilityHoldMs?:Record<string,number>,screamHoldMs?:number}} */
 const config = {
   port: 3055,
   // Должен совпадать с "token" в gamestate_integration_voice_invoke.cfg
@@ -73,6 +73,14 @@ const config = {
   // Применение способностей громким криком: выключено по умолчанию.
   screamEnabled: false,
   screamThresholds: {},
+  // Оверлей с уровнем крика и распознаваемыми словами включён по умолчанию.
+  screamOverlay: true,
+  // Начало крика (дБ) и минимальное удержание уровня (мс) для срабатывания.
+  screamStartDb: -26,
+  screamHoldMs: 500,
+  // Выбирать героя перед кастом (клавиша HeroSelect перемещает камеру к герою).
+  // По умолчанию выключено: способность кастуется без принудительного выбора героя.
+  selectHeroBeforeCast: false,
   // Полная модель Vosk V3.1 по умолчанию; V2 остаётся резервной.
   useV3: true,
   abilityCastModes: {},
@@ -176,6 +184,11 @@ config.customHeroPhrases=heroProfiles.normalizeCustomHeroPhrases(userConfig.cust
 config.disabledHeroPhrases=heroProfiles.normalizeDisabledPhrases(userConfig.disabledHeroPhrases,config.customHeroPhrases);
 config.screamEnabled=userConfig.screamEnabled===true;
 config.screamThresholds=heroProfiles.normalizeScreamThresholds(userConfig.screamThresholds);
+config.screamOverlay=userConfig.screamOverlay!==false;
+config.screamStartDb=heroProfiles.normalizeScreamStartDb(userConfig.screamStartDb,config.screamThresholds);
+config.screamHoldMs=heroProfiles.normalizeScreamHoldMs(userConfig.screamHoldMs);
+config.abilityHoldMs=heroProfiles.normalizeAbilityHolds(userConfig.abilityHoldMs);
+config.selectHeroBeforeCast=userConfig.selectHeroBeforeCast===true;
 config.experimentalModel=typeof userConfig.experimentalModel==='string'&&Object.hasOwn(EXPERIMENTS,userConfig.experimentalModel)?userConfig.experimentalModel:(userConfig.experimentalFrames===true?'frames3':'');
 // Клавиши ещё ни разу не настраивались — при запуске откроем окно настроек
 const firstRun = !userConfig.keys;
@@ -299,10 +312,16 @@ let gsiWarned = false;
 let gsiRejectedAt = null;
 let lastHookReadiness=null;
 let heroProfileRevision=0, heroProfileKey='', heroProfileIdentity='';
-function heroProfileOptions(){return {mode:config.heroProfileMode,manualHero:config.manualHero,disabledHeroPhrases:config.disabledHeroPhrases||{},customHeroPhrases:config.customHeroPhrases||{},screamEnabled:config.screamEnabled===true,screamThresholds:config.screamThresholds||{}};}
-function currentHeroProfile(){return {...heroProfiles.snapshot(gsi,Date.now(),modelWords,heroProfileOptions()),revision:heroProfileRevision,speechReady:voiceReady};}
+function heroProfileOptions(){return {gsi,abilityHoldMs:config.abilityHoldMs,screamHoldMs:config.screamHoldMs,mode:config.heroProfileMode,manualHero:config.manualHero,disabledHeroPhrases:config.disabledHeroPhrases||{},customHeroPhrases:config.customHeroPhrases||{},screamEnabled:config.screamEnabled===true,screamThresholds:config.screamThresholds||{}};}
+function currentHeroProfile(){
+ const options=heroProfileOptions();
+ const p=heroProfiles.snapshot(gsi,Date.now(),modelWords,options);
+ const screamTimers=p.scream?heroProfiles.screamTimers(gsi,p,options):[];
+ const screamReady=p.scream && screamTimers.length>0 && ['active','invoker'].includes(p.mode)
+   && gsi?.alive===true && gsi.selected!==false;
+ return {...p,screamEnabled:options.screamEnabled,screamReady,screamTimers,revision:heroProfileRevision,speechReady:voiceReady,screamStartDb:config.screamStartDb,screamHoldMs:config.screamHoldMs};}
 function refreshHeroProfile(){
- const p=heroProfiles.snapshot(gsi,Date.now(),modelWords,heroProfileOptions()), key=JSON.stringify([p.hero,p.mode,p.grammar,p.scream,p.screamThresholds,p.form,p.manual,p.gsiHero]);
+ const p=currentHeroProfile(), key=JSON.stringify([p.screamEnabled,p.screamReady,p.screamTimers,p.hero,p.mode,p.grammar,p.scream,p.screamThresholds,p.form,p.manual,p.gsiHero,config.screamOverlay!==false,config.screamStartDb,config.screamHoldMs]);
  if(key===heroProfileKey)return;
  const identity=heroProfiles.profileIdentity(p), identityChanged=identity!==heroProfileIdentity;
  heroProfileKey=key;heroProfileIdentity=identity;heroProfileRevision++;
@@ -413,6 +432,7 @@ function selectionStatus(now){
   return gsi&&now-gsi.at<5000&&gsi.hero==='npc_dota_hero_invoker'&&gsi.alive===true?gsi.selected:null;
 }
 function ensureSelection(entry,profile,resume){
+  if(config.selectHeroBeforeCast!==true)return {};
   const now=Date.now(),selected=selectionStatus(now);
   const freshHero=gsi&&now-gsi.at<5000&&gsi.hero;
   const wrongHero=!!freshHero&&freshHero!=='npc_dota_hero_invoker';
@@ -455,7 +475,9 @@ function dispatchCast(spell, action, profile) {
   if (activeCast || restartingDota) return false;
   castRequestId = castRequestId % MAX_CAST_ID + 1;
   const id = castRequestId;
-  if (!toHook(WM_APP_CAST, (action===SELECT_HERO_ACTION?1:spell.itemSlot ? SPELLS.length + spell.itemSlot : SPELLS.indexOf(spell) + 1), encodeCast(action, profile, id))) return false;
+  // Scream resolution returns an annotated spell, not the original array object.
+  const spellIndex=action===SELECT_HERO_ACTION?1:spell.itemSlot?SPELLS.length+spell.itemSlot:SPELLS.findIndex(s=>s.id===spell.id)+1;
+  if (!spellIndex || !toHook(WM_APP_CAST, spellIndex, encodeCast(action, profile, id))) return false;
   activeCast = { id, spell, action, profile, timedOut: false, watchdog: null };
   const timing = getTiming(config, profile);
   // Fail closed if the worker stops responding; do not send another series until it replies.
@@ -739,7 +761,7 @@ function overlayAim() {
 let last = null;
 const clients = new Set();
 function broadcast(msg) {
-  const data = `data: ${JSON.stringify({...msg,heroProfile:currentHeroProfile()})}\n\n`;
+  const data = `data: ${JSON.stringify({...msg,heroProfile:currentHeroProfile(),screamOverlay:config.screamOverlay!==false})}\n\n`;
   for (const res of clients) res.write(data);
 }
 
@@ -795,11 +817,17 @@ function settingsData() {
     manualHero: config.manualHero,
     heroProfiles: heroProfiles.heroList(),
     heroProfile: hp,
-    heroAbilities: heroProfiles.profileAbilities(hp.hero, hp.form, heroProfileOptions()),
+    heroAbilities: heroProfiles.profileAbilities(hp.hero, hp.form, {...heroProfileOptions(),words:modelWords}),
     disabledHeroPhrases: config.disabledHeroPhrases || {},
     customHeroPhrases: config.customHeroPhrases || {},
     screamEnabled: config.screamEnabled === true,
     screamThresholds: config.screamThresholds || {},
+    screamOverlay: config.screamOverlay !== false,
+    screamStartDb: config.screamStartDb,
+    screamHoldMs: config.screamHoldMs,
+    abilityHoldMs: config.abilityHoldMs,
+    selectHeroBeforeCast: config.selectHeroBeforeCast === true,
+    screamDefaults: heroProfiles.DEFAULT_SCREAM_THRESHOLDS,
     autorun: autorun.getAutorunStatus(),
     slotCastModes: userConfig.slotCastModes || {},
     abilityCastModes: config.abilityCastModes || {},
@@ -832,7 +860,13 @@ function saveSettings(body) {
   if (body.customHeroPhrases !== undefined) out.customHeroPhrases = body.customHeroPhrases;
   if (body.disabledHeroPhrases !== undefined) out.disabledHeroPhrases = body.disabledHeroPhrases;
   if (typeof body.screamEnabled === 'boolean') out.screamEnabled = body.screamEnabled;
+  delete out.theme;
+  if (typeof body.screamOverlay === 'boolean') out.screamOverlay = body.screamOverlay;
+  if (typeof body.selectHeroBeforeCast === 'boolean') out.selectHeroBeforeCast = body.selectHeroBeforeCast;
   if (body.screamThresholds !== undefined) out.screamThresholds = heroProfiles.normalizeScreamThresholds(body.screamThresholds);
+  if (body.screamStartDb !== undefined) out.screamStartDb = heroProfiles.normalizeScreamStartDb(body.screamStartDb, out.screamThresholds ?? config.screamThresholds);
+  if (body.abilityHoldMs !== undefined) out.abilityHoldMs=heroProfiles.normalizeAbilityHolds(body.abilityHoldMs);
+  if (body.screamHoldMs !== undefined) out.screamHoldMs = heroProfiles.normalizeScreamHoldMs(body.screamHoldMs);
   if (body.customSpellPhrases !== undefined) out.customSpellPhrases = body.customSpellPhrases;
   if(typeof body.useV3==='boolean')out.useV3=body.useV3;
   else if(typeof body.useV3Preview==='boolean')out.useV3=body.useV3Preview;
@@ -860,6 +894,11 @@ function saveSettings(body) {
   config.disabledHeroPhrases = out.disabledHeroPhrases || {};
   config.screamEnabled = out.screamEnabled === true;
   config.screamThresholds = out.screamThresholds || {};
+  config.screamOverlay = out.screamOverlay !== false;
+  config.screamStartDb = heroProfiles.normalizeScreamStartDb(out.screamStartDb, out.screamThresholds || {});
+  config.screamHoldMs = heroProfiles.normalizeScreamHoldMs(out.screamHoldMs);
+  config.abilityHoldMs=heroProfiles.normalizeAbilityHolds(out.abilityHoldMs);
+  config.selectHeroBeforeCast = out.selectHeroBeforeCast === true;
   configInvalid=false;
   config.heroProfileMode=out.heroProfileMode==='manual'?'manual':'auto';
   config.manualHero=out.manualHero||'';
@@ -873,6 +912,7 @@ function saveSettings(body) {
   }
   if(out.autoSyncBindings===false){bindingPending=null;clearTimeout(bindingRetry);}
   else if(syncOptionsChanged){lastBindingSignature=null;bindingWatcher?.refresh();}
+  refreshHeroProfile();
   log('Настройки сохранены в config.json');
 }
 
@@ -1005,11 +1045,11 @@ async function diagnostics(force=false) {
   const binds=watchedBindingFile?latestBindings:proc.bindings;
   const required=['quas','wex','exort','invoke','slot1','slot2'];
   const bindingMatches=binds ? required.every(k=>!!binds.keys[k]) && Object.entries(binds.keys).every(([key,value])=>(key==='voice'?config.voiceChatKey:config.keys[key])===value) && Object.entries(binds.slotCastModes).every(([key,value])=>(config.slotCastModes?.[key]||(ITEM_KEYS.includes(key)?'quickcast':config.castMode))===value) && Object.entries(binds.abilityCastModes||{}).every(([key,value])=>(config.abilityCastModes?.[key]||config.castMode)===value) : null;
-  const effectiveSettings={hotkeys:effectiveHotkeys(config.hotkeys),castMode:config.castMode,effectiveSpellSlotModes:{slot1:effectiveSlotMode(config,'slot1'),slot2:effectiveSlotMode(config,'slot2')},listen:config.listen,keys:Object.fromEntries([...KEY_NAMES,...ITEM_KEYS,'selectHero'].filter(k=>okKey(config.keys[k])).map(k=>[k,config.keys[k]])),voiceChatKey:okKey(config.voiceChatKey)?config.voiceChatKey:null,slotCastModes:Object.fromEntries(Object.entries(config.slotCastModes||{}).filter(([k,v])=>['slot1','slot2',...ITEM_KEYS].includes(k)&&['click','quickcast'].includes(v))),microphone:config.microphone?'selected':'default',itemCastModes:Object.fromEntries(Object.entries(config.itemCastModes||{}).filter(([k,v])=>/^item_[a-z0-9_]{1,100}$/.test(k)&&['click','quickcast'].includes(v)))};
+  const effectiveSettings={hotkeys:effectiveHotkeys(config.hotkeys),castMode:config.castMode,effectiveSpellSlotModes:{slot1:effectiveSlotMode(config,'slot1'),slot2:effectiveSlotMode(config,'slot2')},listen:config.listen,keys:Object.fromEntries([...KEY_NAMES,...ITEM_KEYS,'selectHero'].filter(k=>okKey(config.keys[k])).map(k=>[k,config.keys[k]])),voiceChatKey:okKey(config.voiceChatKey)?config.voiceChatKey:null,slotCastModes:Object.fromEntries(Object.entries(config.slotCastModes||{}).filter(([k,v])=>['slot1','slot2',...ITEM_KEYS].includes(k)&&['click','quickcast'].includes(v))),selectHeroBeforeCast:config.selectHeroBeforeCast===true,screamStartDb:config.screamStartDb,screamHoldMs:config.screamHoldMs,microphone:config.microphone?'selected':'default',itemCastModes:Object.fromEntries(Object.entries(config.itemCastModes||{}).filter(([k,v])=>/^item_[a-z0-9_]{1,100}$/.test(k)&&['click','quickcast'].includes(v)))};
   const gameName=value=>typeof value==='string'&&/^[a-z0-9_]{1,100}$/i.test(value)?value:null;
   const abilities=gsi?Object.fromEntries(Object.values(gsi.abilities).filter(a=>gameName(a.name)).map(a=>[a.name,{level:Number.isFinite(a.level)?a.level:null,cooldown:Number.isFinite(a.cooldown)?a.cooldown:null,canCast:a.can_cast===true}])):null;
   const hp=currentHeroProfile();
-  return {version:require('./package.json').releaseVersion,electron:process.versions.electron,os:require('node:os').release(),dotaFound,running:proc.running,steamRunning:proc.steamRunning,windowedLaunch:proc.windowedLaunch,launchOptionsConflict:proc.launchOptionsConflict??null,savedWindowedLaunch:proc.savedWindowedLaunch??null,launchOptionsIssue:proc.launchOptionsIssue??null,launchFlag:proc.launchFlag,savedLaunchFlag:proc.savedLaunchFlag,bindingMatches,bindingGeneration,bindingNotice,bindingsChanged,bindingWatching:!!bindingWatcher&&!bindingWatcher.closed,bindingsIssue:binds?null:proc.bindingsIssue,bindingWarningsCount:binds?.warnings.length||0,gsiRejected:gsiRejectedAt!==null&&Date.now()-gsiRejectedAt<15000,local:{gsiPath,tracked,dataDir:DATA_DIR,steamFound:!!proc.steamPath,voiceMessage:voiceInfo.message,hookError,keys:config.keys,voiceChatKey:config.voiceChatKey,slotCastModes:config.slotCastModes||{},importedCastModes:binds?.slotCastModes||{},bindingWarnings:binds?.warnings||[]},itemsConfigured,gsiInstalled:installed,gsiConfigMatches:cfgMatches,gsiAgeMs:gsi?Date.now()-gsi.at:null,hero:gameName(gsi?.hero),heroProfile:hp,heroAbilities:heroProfiles.profileAbilities(hp.hero,hp.form,heroProfileOptions()),disabledHeroPhrases:config.disabledHeroPhrases||{},customHeroPhrases:config.customHeroPhrases||{},alive:gsi?.alive??null,selected:gsi?.selected??null,slots:gsi?.slots.map(gameName)||null,abilities,items:gsi?.items?.map(x=>gameName(x?.name))||null,modelVerified:modelInfo.active,modelVersion:activeModelVersion,modelAvailable:fs.existsSync(RU_PATH),modelDictionaryReady:!!modelWords,configInvalid,configBackup,experimentalActive:!!experimental,experimentalModel:config.experimentalModel||'',voiceReady:voiceInfo.ready,voicePhase,voiceFailed:voiceError,safeGraphics:fs.existsSync(safeGraphicsFile)||diagnosticInput,diagnosticInput,inputRights:proc.running===false?{appElevated:inputRights.appElevated,dotaElevated:null}:inputRights,hookReady:!!hookThreadId,hookFailed,enabled:!!last?.state.enabled,profile:last?.state.timingProfile||config.timingProfile,port:config.port,serverReady,testOnly,lastTest,activePhrases:Object.keys(phraseToSpell).length,repairFailed,restartingDota,setupFailedAtStartup,lastCastStatus,lastCastReason,chatOpen:!!last?.state.chat,lastListenIssue,listening:!!last?.state.listening,inputReady:!!last?.state.voiceReady,effectiveSettings};
+  return {version:require('./package.json').releaseVersion,electron:process.versions.electron,os:require('node:os').release(),dotaFound,running:proc.running,steamRunning:proc.steamRunning,windowedLaunch:proc.windowedLaunch,launchOptionsConflict:proc.launchOptionsConflict??null,savedWindowedLaunch:proc.savedWindowedLaunch??null,launchOptionsIssue:proc.launchOptionsIssue??null,launchFlag:proc.launchFlag,savedLaunchFlag:proc.savedLaunchFlag,bindingMatches,bindingGeneration,bindingNotice,bindingsChanged,bindingWatching:!!bindingWatcher&&!bindingWatcher.closed,bindingsIssue:binds?null:proc.bindingsIssue,bindingWarningsCount:binds?.warnings.length||0,gsiRejected:gsiRejectedAt!==null&&Date.now()-gsiRejectedAt<15000,local:{gsiPath,tracked,dataDir:DATA_DIR,steamFound:!!proc.steamPath,voiceMessage:voiceInfo.message,hookError,keys:config.keys,voiceChatKey:config.voiceChatKey,slotCastModes:config.slotCastModes||{},importedCastModes:binds?.slotCastModes||{},bindingWarnings:binds?.warnings||[]},itemsConfigured,gsiInstalled:installed,gsiConfigMatches:cfgMatches,gsiAgeMs:gsi?Date.now()-gsi.at:null,hero:gameName(gsi?.hero),heroProfile:hp,heroAbilities:heroProfiles.profileAbilities(hp.hero,hp.form,{...heroProfileOptions(),words:modelWords}),disabledHeroPhrases:config.disabledHeroPhrases||{},customHeroPhrases:config.customHeroPhrases||{},alive:gsi?.alive??null,selected:gsi?.selected??null,slots:gsi?.slots.map(gameName)||null,abilities,items:gsi?.items?.map(x=>gameName(x?.name))||null,modelVerified:modelInfo.active,modelVersion:activeModelVersion,modelAvailable:fs.existsSync(RU_PATH),modelDictionaryReady:!!modelWords,configInvalid,configBackup,experimentalActive:!!experimental,experimentalModel:config.experimentalModel||'',voiceReady:voiceInfo.ready,voicePhase,voiceFailed:voiceError,safeGraphics:fs.existsSync(safeGraphicsFile)||diagnosticInput,diagnosticInput,inputRights:proc.running===false?{appElevated:inputRights.appElevated,dotaElevated:null}:inputRights,hookReady:!!hookThreadId,hookFailed,enabled:!!last?.state.enabled,profile:last?.state.timingProfile||config.timingProfile,port:config.port,serverReady,testOnly,lastTest,activePhrases:Object.keys(phraseToSpell).length,repairFailed,restartingDota,setupFailedAtStartup,lastCastStatus,lastCastReason,chatOpen:!!last?.state.chat,lastListenIssue,listening:!!last?.state.listening,inputReady:!!last?.state.voiceReady,effectiveSettings};
 }
 function previewSpell() {
   const profile = heroProfiles.snapshot(gsi, Date.now(), modelWords, heroProfileOptions());
@@ -1034,8 +1074,10 @@ function openSettings(focus=true) {
     settingsWin.showInactive();return;
   }
   settingsWin = new BrowserWindow({
-    width: Math.min(680,screen.getPrimaryDisplay().workAreaSize.width), height: Math.min(880,screen.getPrimaryDisplay().workAreaSize.height), minWidth: 480, title: 'Voice Invoke — настройки',
-    backgroundColor: '#0b0e11', autoHideMenuBar: true, alwaysOnTop: true, show:focus, icon: path.join(__dirname,'icon.png'),
+    width: Math.min(980,screen.getPrimaryDisplay().workAreaSize.width), height: Math.min(880,screen.getPrimaryDisplay().workAreaSize.height), minWidth: 480, title: 'Voice Invoker — настройки',
+    titleBarStyle: 'hidden',
+    titleBarOverlay: { color: '#1c1917', symbolColor: '#fff3dc', height: 44 },
+    backgroundColor: '#151310', autoHideMenuBar: true, show:focus, icon: path.join(__dirname,'icon.png'),
   });
   if(!focus)settingsWin.once('ready-to-show',()=>settingsWin?.showInactive());
   settingsWin.setMenu(null);
@@ -1069,7 +1111,7 @@ async function handleRequest(req,res){
   }
   if (p === '/events') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
-    if (last) res.write(`data: ${JSON.stringify({ ...last, event: null,heroProfile:currentHeroProfile() })}\n\n`);
+    if (last) res.write(`data: ${JSON.stringify({ ...last, event: null,heroProfile:currentHeroProfile(),screamOverlay:config.screamOverlay!==false })}\n\n`);
     clients.add(res);
     req.on('close', () => clients.delete(res));
     return;
@@ -1455,10 +1497,14 @@ function createWindow() {
     movable: false,
     focusable: false,
     hasShadow: false,
+    skipTaskbar: true,
     alwaysOnTop: true,
     title: 'Voice Invoke',
     webPreferences: { backgroundThrottling: false },
   });
+  // Оверлей всегда поверх окна Dota и следует за основным дисплеем.
+  const updateOverlayBounds = () => { if (!win.isDestroyed()) win.setBounds(screen.getPrimaryDisplay().bounds); };
+  screen.on('display-metrics-changed', updateOverlayBounds);
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   win.webContents.on('will-navigate',e=>e.preventDefault());
   const load=()=>loadVoiceOverlay(win);
@@ -1494,7 +1540,7 @@ function createWindow() {
   });
   load();
   const topTimer = setInterval(() => !win.isDestroyed() && win.moveTop(), 3000);
-  win.on('closed', () => { clearInterval(topTimer); clearTimeout(voiceWatchdog);voiceRecovery?.close();overlayWindow=null; });
+  win.on('closed', () => { clearInterval(topTimer); screen.off('display-metrics-changed', updateOverlayBounds); clearTimeout(voiceWatchdog);voiceRecovery?.close();overlayWindow=null; });
 }
 
 app.whenReady().then(async () => {

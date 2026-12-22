@@ -27,6 +27,7 @@ if (app.hasSingleInstanceLock()) {
               if(support.contains(b)||b.closest('details')||!b.hidden)continue;
               if(!allowedHidden.includes(b.id))return fail('unexpected-hidden',b.id||b.textContent.trim().slice(0,30));
             }
+            for(const section of main.querySelectorAll('details.group'))section.open=true;
             const visible=[...document.querySelectorAll('button')].filter(b=>!support.contains(b)&&!b.hidden&&!(b.closest('details')&&!b.closest('details').open)&&b.getClientRects().length>0);
             if(visible.length<10)return fail('too-few-visible',visible.length);
             const hits=[];
@@ -41,9 +42,9 @@ if (app.hasSingleInstanceLock()) {
             }
             const previous=q('#mic').value;
             nav.click();
-            const opened=main.hidden&&!support.hidden&&q('#save').hidden&&q('#restart').hidden&&nav.getAttribute('aria-expanded')==='true';
-            nav.click();
-            const closed=!main.hidden&&support.hidden&&!q('#save').hidden&&!q('#restart').hidden&&q('#mic').value===previous&&nav.getAttribute('aria-expanded')==='false';
+            const opened=main.hidden&&!support.hidden&&q('#save').hidden&&q('#restart').hidden&&nav.getAttribute('aria-pressed')==='true';
+            q('#settingsNav').click();
+            const closed=!main.hidden&&support.hidden&&!q('#save').hidden&&!q('#restart').hidden&&q('#mic').value===previous&&nav.getAttribute('aria-pressed')==='false';
             return {ok:opened&&closed,hits};
           }catch(e){return fail('exception',String(e&&e.stack||e));}
         })()`).then(result=>{if(result&&result.ok)fs.writeFileSync(marker,'ready');}).catch(()=>{}).finally(()=>{checking=false;});

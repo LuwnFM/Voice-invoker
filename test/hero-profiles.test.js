@@ -49,7 +49,7 @@ test('scream casting works for any hero and invoker',()=>{
 });
 test('scream casting resolves item slots and named items for any hero',()=>{
   const pudge=g('pudge',['pudge_meat_hook']);
-  const options={screamEnabled:true,screamThresholds:{item_slot_item1:-14,item_slot_neutral:-18,item_rod_of_atos:-10}};
+  const options={screamEnabled:true,screamThresholds:{pudge_meat_hook:null,item_slot_item1:-14,item_slot_neutral:-18,item_rod_of_atos:-10}};
   const slot=resolveScream(pudge,-13,1000,options);
   assert.equal(slot.id,'item_slot_item1');
   assert.equal(slot.kind,'item');
@@ -69,18 +69,39 @@ test('normalizeScreamThresholds keeps known abilities, items and valid dB',()=>{
   assert.deepEqual(normalizeScreamThresholds({pudge_meat_hook:'-12.34',pudge_rot:-70,bad:-10}),{pudge_meat_hook:-12.3});
   assert.deepEqual(normalizeScreamThresholds({item_slot_item1:'-14.2',item_rod_of_atos:-10,item_slot_bad:-10,item_empty:-10}),{item_slot_item1:-14.2,item_rod_of_atos:-10});
   assert.deepEqual(normalizeScreamThresholds(null),{});
+  assert.deepEqual(normalizeScreamThresholds({pudge_meat_hook:null,pudge_rot:-18}),{pudge_meat_hook:null,pudge_rot:-18});
+});
+test('scream thresholds use profile defaults and can be disabled',()=>{
+  const pudge=g('pudge',['pudge_meat_hook','pudge_rot']);
+  const options={screamEnabled:true};
+  assert.equal(snapshot(pudge,1000,undefined,options).scream,true);
+  assert.equal(resolveScream(pudge,-17,1000,options).id,'pudge_meat_hook');
+  assert.equal(resolveScream(pudge,-25,1000,options),null);
+  const disabled={screamEnabled:true,screamThresholds:{pudge_meat_hook:null,pudge_rot:null}};
+  assert.equal(resolveScream(pudge,-10,1000,disabled),null);
+});
+test('scream start and hold settings are clamped and validated',()=>{
+  const hp=require('../hero-profiles');
+  assert.equal(hp.normalizeScreamStartDb(-30,{a:-17,b:-9}),-30);
+  assert.equal(hp.normalizeScreamStartDb(-10,{a:-17,b:-9}),-17);
+  assert.equal(hp.normalizeScreamStartDb(-80,{a:-17}),-60);
+  assert.equal(hp.normalizeScreamStartDb(undefined,{}),-26);
+  assert.equal(hp.normalizeScreamHoldMs(100),100);
+  assert.equal(hp.normalizeScreamHoldMs(50),100);
+  assert.equal(hp.normalizeScreamHoldMs(1500),1500);
+  assert.equal(hp.normalizeScreamHoldMs(undefined),500);
 });
 test('scream detector emits measured dB of a sustained voiced signal and rearms after silence',()=>{
   const detector=createScreamDetector(), rate=16000;
   const tone=amplitude=>Float32Array.from({length:1600},(_,i)=>amplitude*Math.sin(i*2*Math.PI*440/rate));
   const loud=tone(0.7), quiet=tone(0.13), zero=new Float32Array(1600);
-  for(let i=0;i<2;i++)assert.equal(detector.push(loud,rate),null);
+  for(let i=0;i<4;i++)assert.equal(detector.push(loud,rate),null);
   const level=detector.push(loud,rate);
   assert.equal(typeof level,'number');
   assert.ok(level>-12&&level<0,'loud level '+level);
   assert.equal(detector.push(quiet,rate),null);
   for(let i=0;i<3;i++)detector.push(zero,rate);
-  for(let i=0;i<2;i++)assert.equal(detector.push(quiet,rate),null);
+  for(let i=0;i<4;i++)assert.equal(detector.push(quiet,rate),null);
   const quietLevel=detector.push(quiet,rate);
   assert.equal(typeof quietLevel,'number');
   assert.ok(quietLevel<-15&&quietLevel>-30,'quiet level '+quietLevel);
@@ -163,7 +184,7 @@ test('every profile has explicit review metadata, no duplicate IDs, linked IDs e
     }
     for(const group of Object.values(p.formGroup?.forms || {}))for(const id of group)assert.ok(p.abilities[id],id);
   }
-  assert.equal(ids.size,645);
+  assert.equal(ids.size,655);
 });
 test('explicit toggle and desired form are intents, never blind key presses',()=>{
   const p=resolve(g('pudge',['pudge_rot']),'выключи вонючки',1000);
@@ -340,4 +361,94 @@ test('hero cast sequence uses the imported key, click mode and Alt for alt-cast'
   assert.deepEqual(quick.buildSequence({keyName:'quas',target:true,altCast:false},ACTION.HERO,'normal').map(step=>step.type),['key']);
   const alt=voice.buildSequence({keyName:'quas',target:false,altCast:true},ACTION.HERO,'normal');
   assert.deepEqual(alt.map(step=>step.type),['down','key','up']);
+});
+
+test('a brief peak cannot promote a cast or latch below the first threshold',()=>{
+  const detector=createScreamDetector({thresholds:[-17,-9],holdMs:500});
+  const tone=amplitude=>Float32Array.from({length:1600},(_,i)=>amplitude*Math.sin(i*2*Math.PI*440/16000));
+  const push=a=>detector.push(tone(a),16000);
+  for(let i=0;i<6;i++)assert.equal(push(0.13),null);
+  for(const a of [0.3,0.8,0.3,0.3])assert.equal(push(a),null);
+  assert.equal(detector.heldMs,400);
+  assert.equal(push(0.3),-17);
+  assert.equal(detector.heldMs,500);
+  for(let i=0;i<6;i++)assert.equal(push(0.8),null);
+  for(let i=0;i<3;i++)push(0);
+  assert.equal(detector.heldMs,0);
+  for(let i=0;i<4;i++)assert.equal(push(0.8),null);
+  assert.equal(push(0.8),-9);
+});
+
+test('volume scale ends at the highest unique action and handles extreme or empty profiles',()=>{
+  const {createScreamScale}=require('../scream-detector');
+  const scale=createScreamScale([-9,-17,-24,-17]);
+  assert.deepEqual(scale.levels,[-24,-17,-9]);
+  assert.equal(scale.position(-9),'100%');
+  assert.equal(scale.position(-4),'100%');
+  assert.equal(scale.position(-75),'0%');
+  assert.equal(createScreamScale([-60]).position(-60),'100%');
+  assert.equal(createScreamScale([]).position(0),'100%');
+});
+
+test('individual holds use ultimate flags and independent Invoker overrides',()=>{
+  const hp=require('../hero-profiles');
+  assert.equal(hp.defaultHoldMs('queenofpain_sonic_wave',null),500);
+  assert.equal(hp.defaultHoldMs('queenofpain_scream_of_pain',null),300);
+  assert.equal(hp.defaultHoldMs('new_spell',{abilities:{new_spell:{ultimate:true}}}),500);
+  const inv=g('invoker',['invoker_sun_strike'],{scepter:true});
+  const options={screamEnabled:true,screamThresholds:{invoker_sun_strike:-20,invoker_cataclysm:-9}};
+  const profile=snapshot(inv,1000,undefined,options);
+  const timers=hp.screamTimers(inv,profile,options);
+  assert.equal(timers.find(t=>t.id==='invoker_sun_strike').ms,300);
+  assert.equal(timers.find(t=>t.id==='invoker_cataclysm').ms,500);
+  const abilityHoldMs=hp.normalizeAbilityHolds({invoker_cataclysm:120000,invoker_sun_strike:20,bad:500});
+  assert.deepEqual(abilityHoldMs,{invoker_cataclysm:120000,invoker_sun_strike:100});
+  assert.equal(hp.screamTimers(inv,profile,{...options,abilityHoldMs})[0].ms,120000);
+  const cat=resolveScream(inv,-8,1000,options);
+  assert.equal(cat.id,'invoker_cataclysm');
+  assert.equal(/** @type {any} */ (cat).selfCast,true);
+  assert.equal(/** @type {any} */ (cat).needsScepter,true);
+  assert.equal(resolveScream(inv,-19,1000,options).id,'invoker_sun_strike');
+  assert.equal(normalizeScreamThresholds({invoker_cataclysm:-10}).invoker_cataclysm,-10);
+});
+
+test('a fast lower zone does not steal a sustained ultimate',()=>{
+  const detector=createScreamDetector({thresholds:[-17,-9],holdByDb:{'-17':300,'-9':500}});
+  const push=a=>detector.push(Float32Array.from({length:1600},(_,i)=>a*Math.sin(i*2*Math.PI*440/16000)),16000);
+  for(let i=0;i<4;i++)assert.equal(push(0.8),null);
+  assert.equal(detector.heldMs,400);
+  assert.equal(detector.targetMs,500);
+  assert.equal(push(0.8),-9);
+  detector.reset();
+  assert.equal(push(0.3),null);
+  assert.equal(push(0.3),null);
+  assert.equal(detector.targetMs,300);
+  assert.equal(push(0.3),-17);
+});
+
+test('all profiles have readable distinct labels and usable Russian commands',()=>{
+  for(const hero of heroList()){
+    assert.ok(hero.displayName&&!hero.displayName.includes('_'),hero.id);
+    const abilities=profileAbilities(hero.id,null);
+    assert.equal(new Set(abilities.map(a=>a.name)).size,abilities.length,hero.id);
+    for(const a of abilities)assert.ok(a.phrases.some(f=>/[а-яё]/i.test(f)),a.id);
+  }
+  const {defaultHoldMs}=require('../hero-profiles');
+  assert.equal(defaultHoldMs('spectre_haunt',null),500);
+  assert.equal(defaultHoldMs('bex_howling_mass',null),500);
+  assert.equal(defaultHoldMs('bex_cosmic_horrors',null),300);
+});
+
+test('conditional upgraded passives require an explicit active GSI ability',()=>{
+  const id='storm_spirit_overload';
+  const gs=g('storm_spirit',[id]);
+  for(const passive of [undefined,true,false]){
+    gs.abilities[id]={passive,slot:2};
+    const spell=resolve(gs,'перегрузка',1000);
+    assert.equal(!!spell,passive===false);
+    if(spell){
+      gs.abilities[id].passive=true;
+      assert.ok(planHero(gs,spell,{keys:{exort:'E'}},1000).refuse);
+    }
+  }
 });

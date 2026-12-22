@@ -1,4 +1,4 @@
-name: JavaScript quality audit
+name: JavaScript quality checks
 on:
   workflow_call:
   workflow_dispatch:
@@ -19,7 +19,7 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci --ignore-scripts
-      - name: Install pinned audit tools in an isolated folder
+      - name: Install pinned quality tools in an isolated folder
         run: npm install --prefix .quality-tools --no-package-lock --ignore-scripts eslint@9.39.1 typescript@5.9.3
       - name: Extract browser scripts
         run: node scripts/extract-inline.js
