@@ -56,3 +56,22 @@ test('borderless command line flags are distinct from GSI and actual display mod
  assert.equal(hasBorderlessFlags('dota2.exe -windowed2 -noborder'),false);
  assert.equal(hasBorderlessFlags('dota2.exe -gamestateintegration'),false);
 });
+
+test('support history is classified, bounded and separate from current state',()=>{
+ const {createIssueHistory}=require('../src/app/support-issues');
+ const history=createIssueHistory();
+ history.add('voice','PRIVATE_STAGE',{code:'PRIVATE_TOKEN',message:'C:/Users/PRIVATE_NAME'});
+ history.add('PRIVATE_COMPONENT','model-create',{code:23,stack:'PRIVATE_STACK'});
+ history.add('input','listen-rejected-focus');
+ history.add('input','listen-rejected-focus');
+ history.add('voice','microphone',{code:123},{stale:true});
+ const report=supportReport({running:false,inputRights:{appElevated:true}},history);
+ assert.match(report,/не запущена/);
+ assert.match(report,/от администратора/);
+ assert.match(report,/не в фокусе ×2/);
+ assert.match(report,/создать модель распознавания \(23\)/);
+ assert.doesNotMatch(report,/PRIVATE_|открыть микрофон/);
+ for(let i=0;i<15;i++)history.add('http','request',{code:i});
+ assert.equal(history.lines().length,10);
+ assert.match(history.lines()[0],/\(14\)/);
+});

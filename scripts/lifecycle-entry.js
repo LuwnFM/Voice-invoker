@@ -55,6 +55,12 @@ if (app.hasSingleInstanceLock()) {
         const overlay=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().includes('/overlay.html?voice=1'));
         const check=async()=>{
           if(!overlay)throw Error('Missing game overlay');
+          const controls=new BrowserWindow({show:false,webPreferences:{backgroundThrottling:false}});
+          try{
+            await controls.loadURL(settings.webContents.getURL());
+            const count=await controls.webContents.executeJavaScript('('+require('./check-controls').toString()+')()');
+            if(count<27)throw Error('Missing controls');
+          }finally{controls.destroy();}
           await settings.webContents.executeJavaScript("document.querySelector('#unlockHud').click()");
           for(const expected of [true,false]){
             const until=Date.now()+(expected?3500:12000);

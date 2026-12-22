@@ -92,7 +92,7 @@ try {
   }
   $config=Join-Path $app 'config.json'
   [IO.File]::WriteAllText($config,$prefs)
-  & node -e "require(process.argv[1]).initializeUserData(process.argv[2])" (Join-Path $app 'user-data.js') $app
+  & node -e "require(process.argv[1]).initializeUserData(process.argv[2])" (Join-Path $app 'src/app/user-data.js') $app
   if($LASTEXITCODE -ne 0){throw 'Preference migration failed'}
   $migrated=Join-Path $env:VI_DATA_DIR 'config.json'
   if([IO.File]::ReadAllText($migrated) -ne $prefs){throw 'Legacy preferences not migrated'}

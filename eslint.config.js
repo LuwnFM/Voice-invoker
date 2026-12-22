@@ -8,5 +8,5 @@ module.exports=[
  {files:['**/*.js'],languageOptions:{ecmaVersion:'latest',sourceType:'commonjs',globals:node},rules:{
  'no-undef':'error','no-unreachable':'error','no-dupe-keys':'error','no-dupe-args':'error','no-duplicate-case':'error','no-constant-binary-expression':'error','no-self-assign':'error','no-unsafe-finally':'error','no-func-assign':'error','no-obj-calls':'error','no-sparse-arrays':'error','no-unexpected-multiline':'error','no-useless-catch':'error','no-unused-vars':['warn',{args:'none',caughtErrors:'none',varsIgnorePattern:'^_'}]
  }},
- {files:['ui/*.js','.quality-html/*.js'],languageOptions:{sourceType:'script',globals:{...node,...browser}}},
+ {files:['ui/*.js','scripts/check-controls.js','.quality-html/*.js'],languageOptions:{sourceType:'script',globals:{...node,...browser}}},
 ];

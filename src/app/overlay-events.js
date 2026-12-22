@@ -8,7 +8,7 @@ function createOverlayEvents(){
     if(!obs)return send(res,msg);
     if(!msg.display.obsEnabled)return send(res,{event:'hidden',state:{},display:msg.display});
     const p=msg.heroProfile;
-    const profile=p && {revision:p.revision,mode:p.mode,scream:p.scream,screamReady:p.screamReady,
+    const profile=p && {revision:p.revision,mode:p.mode,speechReady:p.speechReady,scream:p.scream,screamReady:p.screamReady,
       screamEnabled:p.screamEnabled,screamStartDb:p.screamStartDb,screamTimers:p.screamTimers,
       screamThresholds:p.screamThresholds};
     send(res,{...msg,heroProfile:profile});

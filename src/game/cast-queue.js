@@ -220,7 +220,8 @@ function createCastQueue(env) {
     const dedupId = 'hero:' + spell.id + (spell.altCast ? ':alt' : '') + (spell.intent !== 'cast' ? ':' + spell.intent : '');
     if (lastQueued.id === dedupId && Date.now() - lastQueued.at < 2500) return;
     lastQueued = { id: dedupId, at: Date.now() };
-    queue.push({ spell, phrase, prepareOnly: false, at: Date.now(), hero: true });
+    const item=spell.kind==='item';
+    queue.push({ spell, phrase, prepareOnly: false, at: Date.now(), hero: !item, item, voiceItem:item });
     pump();
   }
 
@@ -243,6 +244,10 @@ function createCastQueue(env) {
         continue;
       }
       const profile=normalizeProfile(env.last?.state.timingProfile || config.timingProfile);
+      if(entry.voiceItem && (env.gsi?.hero!==spell.hero || env.gsi.selected===false)){
+        queue.shift();
+        continue;
+      }
       const selection=entry.hero||entry.item?{}:ensureSelection(entry,profile,pump);
       if(selection.wait)return;
       if(selection.refuse){queue.shift();cast(spell,phrase,selection,profile,prepareOnly);continue;}

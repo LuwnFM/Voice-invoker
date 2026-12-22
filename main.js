@@ -186,6 +186,7 @@ const RU_NAME = 'vosk-model-small-ru-0.22';
 const RU_URL = `https://alphacephei.com/vosk/models/${RU_NAME}.zip`;
 let RU_PATH = path.join(MODEL_DIR, RU_NAME + '.tar.gz');
 const phraseToSpell = Object.create(null);
+const itemCommands = new Map();
 const skipped = [];
 const allPhrases = catalog(Object.fromEntries(Object.entries(config.phrases).filter(([id])=>SPELLS.some(s=>s.id===id))), EXTRA_PHRASES);
 let modelWords=null;
@@ -211,6 +212,7 @@ function configurePhrases(useExpanded) {
   if(commands.errors.length)log('Пропущенные пользовательские фразы:',commands.errors.join('; '));
   for (const s of [...SPELLS, ...ITEM_SLOTS,...namedItemTargets(commands.namedItemPhrases)]) {
     for (const p of config.phrases[s.id] || []) {
+      if ('itemSlot' in s || 'itemName' in s) itemCommands.set(p.toLowerCase().replace(/ё/g,'е'),s.id);
       if (isRussian(p) || 'itemSlot' in s || 'itemName' in s || commands.customSpellPhrases[s.id]?.includes(p)) phraseToSpell[p.toLowerCase()] = s.id;
       else skipped.push(p);
     }
@@ -229,7 +231,9 @@ function log(...a) {
   } catch (e) { reportError('logs','append',e); }
 }
 
+const issues=require('./src/app/support-issues').createIssueHistory();
 function logProblem(component, stage, error, context={}) {
+  issues.add(component,stage,error,context);
   log('ERROR', JSON.stringify({...errorDetails(error),component,stage:error?.stage??stage,...context}));
 }
 // Polling can hit the same failure repeatedly. Keep its full first record and
@@ -298,7 +302,7 @@ let gsi = null; // { at, hero, abilities: { name: {cooldown, can_cast, level} },
 let gsiRejectedAt = null;
 let lastHookReadiness=null;
 let heroProfileRevision=0, heroProfileKey='', heroProfileIdentity='';
-function heroProfileOptions(){return {gsi,abilityHoldMs:config.abilityHoldMs,screamHoldMs:config.screamHoldMs,mode:config.heroProfileMode,manualHero:config.manualHero,disabledHeroPhrases:config.disabledHeroPhrases||{},customHeroPhrases:config.customHeroPhrases||{},screamEnabled:config.screamEnabled===true,screamThresholds:config.screamThresholds||{}};}
+function heroProfileOptions(){return {gsi,itemCommands,abilityHoldMs:config.abilityHoldMs,screamHoldMs:config.screamHoldMs,mode:config.heroProfileMode,manualHero:config.manualHero,disabledHeroPhrases:config.disabledHeroPhrases||{},customHeroPhrases:config.customHeroPhrases||{},screamEnabled:config.screamEnabled===true,screamThresholds:config.screamThresholds||{}};}
 function currentHeroProfile(){
  const options=heroProfileOptions();
  const p=heroProfiles.snapshot(gsi,Date.now(),modelWords,options);
@@ -743,7 +747,7 @@ async function handleRequest(req,res){
     try{
       const names=['diagnostics.log','log.txt','log.previous.txt','log.previous2.txt','launcher.log','launcher.log.previous','launcher-startup.log','launcher-startup.log.previous','installer.log','installer.log.previous'];
       for(const name of names){const file=path.join(DATA_DIR,name);if(fs.existsSync(file)&&fs.lstatSync(file).isFile())fs.copyFileSync(file,path.join(temp,name));}
-      fs.writeFileSync(path.join(temp,'report.txt'),supportReport(await diagnostics()),'utf8');
+      fs.writeFileSync(path.join(temp,'report.txt'),supportReport(await diagnostics(),issues),'utf8');
       const tar=path.join(process.env.SystemRoot||'C:\\Windows','System32','tar.exe');
       execFileSync(tar,['-a','-cf',save.filePath,'-C',temp,'.'],{windowsHide:true,timeout:30000});
     }finally{fs.rmSync(temp,{recursive:true,force:true});}
@@ -766,7 +770,7 @@ async function handleRequest(req,res){
   }
   if(p==='/copy-launch-flag'&&req.method==='POST'){clipboard.writeText('-gamestateintegration');return done();}
   if (p === '/copy-report' && req.method === 'POST') {
-    clipboard.writeText(supportReport(await diagnostics()));return done();
+    clipboard.writeText(supportReport(await diagnostics(),issues));return done();
   }
   if (p === '/diagnostics' && req.method === 'GET') {
     res.writeHead(200, {'Content-Type':'application/json','Cache-Control':'no-store'});
@@ -959,7 +963,7 @@ function startWorker() {
       broadcast({ ...last, event: m.event });
       if (m.event === 'listen'||m.event==='unlisten')log(m.event==='listen'?'Прослушивание: начато':'Прослушивание: завершено');
       if(m.event==='listen')lastListenIssue=null;
-      if(['listen-rejected-focus','listen-rejected-disabled','listen-rejected-chat','listen-rejected-modifier'].includes(m.event)){lastListenIssue=m.event;log('Клавиша прослушивания проигнорирована:',({'listen-rejected-focus':'активное окно не совпало с Dota','listen-rejected-disabled':'голосовой каст выключен','listen-rejected-chat':'открыт чат','listen-rejected-modifier':'зажат Ctrl или Alt'}[m.event]));}
+      if(['listen-rejected-focus','listen-rejected-disabled','listen-rejected-chat','listen-rejected-modifier'].includes(m.event)){lastListenIssue=m.event;issues.add('input',m.event);log('Клавиша прослушивания проигнорирована:',({'listen-rejected-focus':'активное окно не совпало с Dota','listen-rejected-disabled':'голосовой каст выключен','listen-rejected-chat':'открыт чат','listen-rejected-modifier':'зажат Ctrl или Alt'}[m.event]));}
       if (m.event === 'profile') log('Режим задержек:', profileLabel(m.state.timingProfile));
       if (m.event === 'blocked') log('Клавиша заблокирована: способности только голосом');
       if (m.event === 'toggle'||m.event==='profile')lastListenIssue=null;
@@ -1047,7 +1051,7 @@ function updateTray(){
     {label:testOnly?'Тестовое распознавание':'Голосовой каст',type:'checkbox',checked:enabled,click:()=>toHook(WM_APP_TOGGLE,0)},
     ...(bindingsChanged?[{label:'Клавиши Dota изменились — проверить',click:()=>openSettings()}]:[]),
     {label:'Перезапустить',click:()=>requestShutdown(true)},
-    {label:'Скопировать отчёт',click:()=>{diagnostics().then(d=>clipboard.writeText(supportReport(d))).catch(e=>logProblem('support','copy-report',e));}},
+    {label:'Скопировать отчёт',click:()=>{diagnostics().then(d=>clipboard.writeText(supportReport(d,issues))).catch(e=>logProblem('support','copy-report',e));}},
     {label:'Открыть журнал',click:()=>shell.openPath(LOG_FILE).then(error=>{if(error)log(error);})},
     {label:'Папка журналов',click:()=>shell.openPath(DATA_DIR)},
     {type:'separator'},

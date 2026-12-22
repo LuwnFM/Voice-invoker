@@ -191,6 +191,13 @@ async function ready(previous=0) {
   assert.deepEqual(updated.hotkeys,{normal:'F1',fast:'F2',turbo:'F3',toggle:'F4',quit:'F5',settings:'F6'});assert.deepEqual(updated.itemCastModes,{item_force_staff:'click'});assert.deepEqual(updated.namedItemPhrases,{item_rod_of_atos:[namedPhrase]});assert.ok(grammar.includes(namedPhrase));
   for(const [id,phrases] of Object.entries(aliases)){assert.deepEqual(updated.customSpellPhrases[id],phrases);assert.ok(phrases.every(p=>grammar.includes(p)),'Custom phrase missing: '+id);}
   console.log('All 11 abilities accept custom phrases from verified V2 and reload after restart');
+  if(!packaged){
+    const packet={auth:{token:'voice_invoke'},hero:{name:'npc_dota_hero_pudge',alive:true},abilities:{ability0:{name:'pudge_meat_hook'}}};
+    await fetch(base+'/gsi',{method:'POST',body:JSON.stringify(packet)});
+    const pudge=await (await fetch(base+'/hero-profile')).json();
+    assert.equal(pudge.mode,'active');
+    for(const phrase of ['прыжок','щит','телепорт',namedPhrase])assert.ok(pudge.grammar.includes(phrase),phrase);
+  }
   const duplicateAlias=await fetch(base+'/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({customSpellPhrases:{invoker_tornado:['прыжок']}})});
   assert.equal(duplicateAlias.status,500,'Spell/item duplicate accepted');
   const conflict=await fetch(base+'/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({disabledPhrases:{...disabled,invoker_emp:[]}})});

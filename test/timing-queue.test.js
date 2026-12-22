@@ -15,6 +15,7 @@ function harness(withGsi = false, realPlan = false) {
     config:{...NORMAL,slotWaitMs:1500,timingProfile:'normal'},
     last:{state:{enabled:true,voiceReady:true,timingProfile:'normal'}},
     gsi:withGsi?{at:now,hero:'npc_dota_hero_invoker',alive:true,slots:[],abilities:{}}:null,
+    heroProfileOptions:()=>({itemCommands:ctx.itemCommands}),
     gsiWarned:false, restartingDota:false,
 
     phraseToSpell:{a:SPELLS[0].id,b:SPELLS[1].id,c:ITEM_SLOTS[0].id},
@@ -266,4 +267,43 @@ test('all speed profiles keep the same spell and slot for a prepared Sun Strike'
     assert.equal(h.requests[0].profile,speed);
     assert.equal(h.requests.length,1);
   }
+});
+
+test('active hero voice and scream route six items, neutral, TP and named item to the same worker slot',()=>{
+ const {resolveScream,snapshot}=require('../src/game/hero-profiles');
+ for(const slot of ITEM_SLOTS){
+  for(const named of [false,true]){
+   const h=harness(true,true);
+   const name=slot.key==='teleport'?'item_tpscroll':'item_rod_of_atos';
+   const id=named?name:slot.id;
+   const items=Array(8).fill(null);
+   items[slot.itemSlot-1]={name,cooldown:0,can_cast:true};
+   Object.assign(h.ctx.gsi,{hero:'npc_dota_hero_pudge',items,selected:true});
+   h.ctx.config.keys={[slot.key]:'X'};
+   h.ctx.config.selectHeroBeforeCast=true;
+   h.ctx.itemCommands=new Map([['предмет',id]]);
+   const options={...h.ctx.heroProfileOptions(),screamEnabled:true,screamThresholds:{[id]:-8}};
+   assert.ok(snapshot(h.ctx.gsi,1000,undefined,options).grammar.includes('предмет'));
+   h.api.castHeroByPhrase('предмет');
+   assert.equal(h.requests.length,1,slot.key);
+   assert.equal(h.requests[0].spell,SPELLS.length+slot.itemSlot);
+   h.ack(h.requests[0]);h.advance(100);
+   const action=resolveScream(h.ctx.gsi,-7,1100,options);
+   assert.equal(action.id,id);
+   h.api.enqueueResolved(action,'крик');
+   assert.equal(h.requests.length,2);
+   assert.equal(h.requests[1].spell,h.requests[0].spell);
+  }
+ }
+});
+
+test('item phrases respect active abilities, model vocabulary, selected unit and freshness',()=>{
+ const {resolve,snapshot}=require('../src/game/hero-profiles');
+ const gsi={hero:'npc_dota_hero_pudge',at:1000,alive:true,selected:true,abilities:{pudge_rot:{}}};
+ const options={itemCommands:new Map([['вонючки','item_slot_neutral'],['телепорт','item_slot_teleport']])};
+ assert.equal(resolve(gsi,'вонючки',1000,undefined,options).id,'pudge_rot');
+ assert.equal(snapshot(gsi,1000,new Set(['вонючки']),options).grammar.includes('телепорт'),false);
+ assert.equal(resolve({...gsi,selected:false},'телепорт',1000,undefined,options),null);
+ assert.equal(resolve(gsi,'телепорт',6000,undefined,options),null);
+ assert.equal(resolve(gsi,'телепорт',1000,undefined,{}),null);
 });

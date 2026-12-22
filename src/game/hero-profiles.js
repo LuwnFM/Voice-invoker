@@ -409,10 +409,15 @@ function snapshot(gsi, now = Date.now(), words, options = {}) {
   const variants = variantsOf(gsi, p, options);
   const phrases = [...variants].filter(([, ids]) => ids.size === 1).map(([phrase]) => phrase);
   const grammar = grammarFrom(variants, words);
+  const excludedOov = phrases.length - grammar.length;
+  // An ability always owns its phrase, including ambiguous variants.
+  for(const phrase of options.itemCommands?.keys() || []){
+    if(!variants.has(phrase) && supported(words,phrase))grammar.push(phrase);
+  }
   return {
     hero, mode: 'active', name: heroNames[hero], grammar,
     form: formOf(gsi, p), mechanics: p.mechanics,
-    excludedOov: phrases.length - grammar.length,
+    excludedOov,
     scream: screamAvailable(gsi, p, options),
     screamThresholds: screamAllThresholdsFor(p, options),
     dispatch: true, manual: false, gsiHero: hero,
@@ -440,6 +445,8 @@ function resolve(gsi, phrase, now = Date.now(), words, options = {}) {
   const key = norm(phrase);
   if (!profile.grammar.includes(key)) return null;
   const variants = profile.mode === 'active' ? variantsOf(gsi, catalog[profile.hero], options) : variantsOfProfile(catalog[profile.hero], options);
+  const itemId=options.itemCommands?.get(key);
+  if(profile.mode==='active' && !variants.has(key) && itemId)return itemResult(itemId,profile);
   const candidates = variants.get(key);
   if (candidates?.size !== 1) return null;
   const [id, a] = candidates.entries().next().value;

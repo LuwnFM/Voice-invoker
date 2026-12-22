@@ -19,6 +19,14 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+      - name: Parse PowerShell scripts without running installers
+        shell: powershell
+        run: |
+          git ls-files '*.ps1' | ForEach-Object {
+            $issues = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $_).Path, [ref]$null, [ref]$issues)
+            if ($issues) { throw ($issues | Out-String) }
+          }
       - name: Diagnostics BAT in temporary AppData
         shell: powershell
         run: .\scripts\check-diagnostics.ps1

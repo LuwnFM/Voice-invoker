@@ -668,11 +668,11 @@
       abortRecognition();
       currentProfile=heroProfile;
       configureScreamDetector(currentProfile);
-      grammar=heroProfile&&['preview','active'].includes(heroProfile.mode)&&!testMode?heroProfile.grammar:legacyGrammar;
+      grammar=VOICE&&heroProfile&&['preview','active'].includes(heroProfile.mode)&&!testMode?heroProfile.grammar:legacyGrammar;
       parse=createPhraseParser(grammar);
-      if(event==='hero-profile'&&heroProfile.mode==='preview')toast('Профиль: '+heroProfile.name+' (тест)', '#6fbf45');
-      else if(event==='hero-profile'&&heroProfile.mode==='active')toast('Профиль: '+heroProfile.name, '#6fbf45');
-      else if(event==='hero-profile'&&heroProfile.mode==='mismatch')toast('Профиль не совпадает с GSI', '#ff9a2e');
+      if(VOICE&&event==='hero-profile'&&heroProfile.mode==='preview')toast('Профиль: '+heroProfile.name+' (тест)', '#6fbf45');
+      else if(VOICE&&event==='hero-profile'&&heroProfile.mode==='active')toast('Профиль: '+heroProfile.name, '#6fbf45');
+      else if(VOICE&&event==='hero-profile'&&heroProfile.mode==='mismatch')toast('Профиль не совпадает с GSI', '#ff9a2e');
     }else if(heroProfile){currentProfile=heroProfile;if(overlayChanged)configureScreamDetector(currentProfile);}
     else if(overlayChanged){configureScreamDetector(currentProfile);}
     const preview=currentProfile?.mode==='preview'&&!testMode;
