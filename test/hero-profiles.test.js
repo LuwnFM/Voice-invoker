@@ -49,7 +49,7 @@ test('scream casting works for any hero and invoker',()=>{
 });
 test('scream casting resolves item slots and named items for any hero',()=>{
   const pudge=g('pudge',['pudge_meat_hook']);
-  const options={screamEnabled:true,screamThresholds:{item_slot_item1:-14,item_slot_neutral:-18,item_rod_of_atos:-10}};
+  const options={screamEnabled:true,screamThresholds:{pudge_meat_hook:null,item_slot_item1:-14,item_slot_neutral:-18,item_rod_of_atos:-10}};
   const slot=resolveScream(pudge,-13,1000,options);
   assert.equal(slot.id,'item_slot_item1');
   assert.equal(slot.kind,'item');
@@ -69,6 +69,16 @@ test('normalizeScreamThresholds keeps known abilities, items and valid dB',()=>{
   assert.deepEqual(normalizeScreamThresholds({pudge_meat_hook:'-12.34',pudge_rot:-70,bad:-10}),{pudge_meat_hook:-12.3});
   assert.deepEqual(normalizeScreamThresholds({item_slot_item1:'-14.2',item_rod_of_atos:-10,item_slot_bad:-10,item_empty:-10}),{item_slot_item1:-14.2,item_rod_of_atos:-10});
   assert.deepEqual(normalizeScreamThresholds(null),{});
+  assert.deepEqual(normalizeScreamThresholds({pudge_meat_hook:null,pudge_rot:-18}),{pudge_meat_hook:null,pudge_rot:-18});
+});
+test('scream thresholds default to 1.5.1 values and can be disabled',()=>{
+  const pudge=g('pudge',['pudge_meat_hook','pudge_rot']);
+  const options={screamEnabled:true};
+  assert.equal(snapshot(pudge,1000,undefined,options).scream,true);
+  assert.equal(resolveScream(pudge,-17,1000,options).id,'pudge_meat_hook');
+  assert.equal(resolveScream(pudge,-25,1000,options),null);
+  const disabled={screamEnabled:true,screamThresholds:{pudge_meat_hook:null,pudge_rot:null}};
+  assert.equal(resolveScream(pudge,-10,1000,disabled),null);
 });
 test('scream detector emits measured dB of a sustained voiced signal and rearms after silence',()=>{
   const detector=createScreamDetector(), rate=16000;

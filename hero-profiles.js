@@ -7,6 +7,10 @@ const INVOKER = 'npc_dota_hero_invoker';
 const RUBICK = 'npc_dota_hero_rubick';
 const MORPH = 'npc_dota_hero_morphling';
 const DOOM = 'npc_dota_hero_doom_bringer';
+// Пороги крика по умолчанию — как в плагине 1.5.1: начало крика −26 дБ,
+// потолок тихого крика −17 дБ, порог ульты −9 дБ.
+const DEFAULT_SCREAM_THRESHOLDS = Object.freeze({ minDb: -26, quietMaxDb: -17, loudMinDb: -9 });
+const DEFAULT_SCREAM_THRESHOLD_DB = DEFAULT_SCREAM_THRESHOLDS.quietMaxDb;
 // GSI ability0..ability5 follow the Dota HUD order: primary1..3, ultimate,
 // secondary1..2. The same keys are used by Invoker and by every other hero.
 const KEY_BY_SLOT = ['quas', 'wex', 'exort', 'invoke', 'slot1', 'slot2'];
@@ -132,14 +136,15 @@ function isNamedItemId(id) {
 function isItemThresholdId(id) {
   return ITEM_SLOTS.some(s => s.id === id) || isNamedItemId(id);
 }
-/** @param {unknown} value @returns {Record<string, number>} */
+/** @param {unknown} value @returns {Record<string, number|null>} */
 function normalizeScreamThresholds(value) {
-  /** @type {Record<string, number>} */
+  /** @type {Record<string, number|null>} */
   const out = {};
   if (!value || typeof value !== 'object' || Array.isArray(value)) return out;
   for (const [id, raw] of Object.entries(value)) {
     const a = globalAbilities.get(id) || neutral[id];
     if (!a && !isItemThresholdId(id)) continue;
+    if (raw === null) { out[id] = null; continue; }
     const db = Number(raw);
     if (!Number.isFinite(db) || db < -60 || db > 0) continue;
     out[id] = Math.round(db * 10) / 10;
@@ -257,8 +262,13 @@ function screamThresholdsFor(p, options) {
   const thresholds = options?.screamThresholds || {};
   /** @type {Record<string, number>} */
   const out = {};
-  for (const [id, db] of Object.entries(thresholds)) {
-    if (Object.hasOwn(p.abilities, id) && Number.isFinite(db)) out[id] = db;
+  for (const id of Object.keys(p.abilities)) {
+    if (Object.hasOwn(thresholds, id)) {
+      const db = thresholds[id];
+      if (Number.isFinite(db)) out[id] = db;
+      continue;
+    }
+    out[id] = DEFAULT_SCREAM_THRESHOLD_DB;
   }
   return out;
 }
@@ -379,7 +389,7 @@ function resolveScream(gsi, db, now = Date.now(), options = {}) {
   const itemMode = ['active', 'invoker', 'preview'].includes(p.mode);
   let best = null;
   if (abilityMode) {
-    const thresholds = options.screamThresholds || {};
+    const thresholds = screamThresholdsFor(catalog[p.hero], options);
     const live = liveAbilities(gsi, catalog[p.hero]);
     for (const [id, a] of live) {
       if (!Object.hasOwn(thresholds, id)) continue;
@@ -469,5 +479,6 @@ module.exports = {
   snapshot, resolve, resolveScream, planHero, heroList, effectiveAbilityMode,
   profileAbilities, previewAbility, profileIdentity, normalizeDisabledPhrases,
   normalizeCustomHeroPhrases, validateCustomHeroPhrases, normalizeScreamThresholds, screamItemThresholdsFor,
+  DEFAULT_SCREAM_THRESHOLDS,
   INVOKER, KEY_BY_SLOT, keyNameForSlot, formOf, visible,
 };

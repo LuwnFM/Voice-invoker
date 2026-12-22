@@ -48,7 +48,7 @@ const { decodeVoiceCommand } = require('./phrase-parser');
 const { normalizeProfile, getTiming, encodeCast, MAX_CAST_ID, profileLabel } = require('./timing-profiles');
 const { WM_APP_VOICE_READY, WM_APP_CAST, WM_APP_QUIT, WM_APP_TOGGLE, WM_APP_BINDINGS, WM_APP_HERO_CAST } = require('./messages');
 
-/** @type {{port:number,authToken:string,keys:Record<string,string>,voiceChatKey:string,blockKeys:string[],listen:string,castMode:string,timingProfile:string,keyDelayMs:number,castDelayMs:number,slotWaitMs:number,clickDelayMs:number,altDelayMs:number,chainGapMs:number,microphone:string,windowTitle:string,phrases:Record<string,string[]>,acceptInjected:boolean,debugSteps:boolean,inputHoldMs?:number,hotkeys?:Record<string,string>,experimentalFrames?:boolean,experimentalModel?:string,testOnly?:boolean,disabledPhrases?:Record<string,string[]>,customSpellPhrases?:Record<string,string[]>,itemPhrases?:Record<string,string[]>,expandedVocabulary?:boolean,slotCastModes?:Record<string,string>,itemCastModes?:Record<string,string>,namedItemPhrases?:Record<string,string[]>,syncedItemCastModes?:Record<string,string>,autoSyncBindings?:boolean,syncQuickcast?:boolean,heroProfileMode?:string,manualHero?:string,useV3?:boolean,abilityCastModes?:Record<string,string>,disabledHeroPhrases?:Record<string,string[]>,customHeroPhrases?:Record<string,string[]>,screamEnabled?:boolean,screamThresholds?:Record<string,number>}} */
+/** @type {{port:number,authToken:string,keys:Record<string,string>,voiceChatKey:string,blockKeys:string[],listen:string,castMode:string,timingProfile:string,keyDelayMs:number,castDelayMs:number,slotWaitMs:number,clickDelayMs:number,altDelayMs:number,chainGapMs:number,microphone:string,windowTitle:string,phrases:Record<string,string[]>,acceptInjected:boolean,debugSteps:boolean,inputHoldMs?:number,hotkeys?:Record<string,string>,experimentalFrames?:boolean,experimentalModel?:string,testOnly?:boolean,disabledPhrases?:Record<string,string[]>,customSpellPhrases?:Record<string,string[]>,itemPhrases?:Record<string,string[]>,expandedVocabulary?:boolean,slotCastModes?:Record<string,string>,itemCastModes?:Record<string,string>,namedItemPhrases?:Record<string,string[]>,syncedItemCastModes?:Record<string,string>,autoSyncBindings?:boolean,syncQuickcast?:boolean,heroProfileMode?:string,manualHero?:string,useV3?:boolean,abilityCastModes?:Record<string,string>,disabledHeroPhrases?:Record<string,string[]>,customHeroPhrases?:Record<string,string[]>,screamEnabled?:boolean,screamThresholds?:Record<string,number|null>,screamOverlay?:boolean}} */
 const config = {
   port: 3055,
   // Должен совпадать с "token" в gamestate_integration_voice_invoke.cfg
@@ -73,6 +73,8 @@ const config = {
   // Применение способностей громким криком: выключено по умолчанию.
   screamEnabled: false,
   screamThresholds: {},
+  // Оверлей с уровнем крика и распознаваемыми словами включён по умолчанию.
+  screamOverlay: true,
   // Полная модель Vosk V3.1 по умолчанию; V2 остаётся резервной.
   useV3: true,
   abilityCastModes: {},
@@ -176,6 +178,7 @@ config.customHeroPhrases=heroProfiles.normalizeCustomHeroPhrases(userConfig.cust
 config.disabledHeroPhrases=heroProfiles.normalizeDisabledPhrases(userConfig.disabledHeroPhrases,config.customHeroPhrases);
 config.screamEnabled=userConfig.screamEnabled===true;
 config.screamThresholds=heroProfiles.normalizeScreamThresholds(userConfig.screamThresholds);
+config.screamOverlay=userConfig.screamOverlay!==false;
 config.experimentalModel=typeof userConfig.experimentalModel==='string'&&Object.hasOwn(EXPERIMENTS,userConfig.experimentalModel)?userConfig.experimentalModel:(userConfig.experimentalFrames===true?'frames3':'');
 // Клавиши ещё ни разу не настраивались — при запуске откроем окно настроек
 const firstRun = !userConfig.keys;
@@ -302,7 +305,7 @@ let heroProfileRevision=0, heroProfileKey='', heroProfileIdentity='';
 function heroProfileOptions(){return {mode:config.heroProfileMode,manualHero:config.manualHero,disabledHeroPhrases:config.disabledHeroPhrases||{},customHeroPhrases:config.customHeroPhrases||{},screamEnabled:config.screamEnabled===true,screamThresholds:config.screamThresholds||{}};}
 function currentHeroProfile(){return {...heroProfiles.snapshot(gsi,Date.now(),modelWords,heroProfileOptions()),revision:heroProfileRevision,speechReady:voiceReady};}
 function refreshHeroProfile(){
- const p=heroProfiles.snapshot(gsi,Date.now(),modelWords,heroProfileOptions()), key=JSON.stringify([p.hero,p.mode,p.grammar,p.scream,p.screamThresholds,p.form,p.manual,p.gsiHero]);
+ const p=heroProfiles.snapshot(gsi,Date.now(),modelWords,heroProfileOptions()), key=JSON.stringify([p.hero,p.mode,p.grammar,p.scream,p.screamThresholds,p.form,p.manual,p.gsiHero,config.screamOverlay!==false]);
  if(key===heroProfileKey)return;
  const identity=heroProfiles.profileIdentity(p), identityChanged=identity!==heroProfileIdentity;
  heroProfileKey=key;heroProfileIdentity=identity;heroProfileRevision++;
@@ -739,7 +742,7 @@ function overlayAim() {
 let last = null;
 const clients = new Set();
 function broadcast(msg) {
-  const data = `data: ${JSON.stringify({...msg,heroProfile:currentHeroProfile()})}\n\n`;
+  const data = `data: ${JSON.stringify({...msg,heroProfile:currentHeroProfile(),screamOverlay:config.screamOverlay!==false})}\n\n`;
   for (const res of clients) res.write(data);
 }
 
@@ -800,6 +803,8 @@ function settingsData() {
     customHeroPhrases: config.customHeroPhrases || {},
     screamEnabled: config.screamEnabled === true,
     screamThresholds: config.screamThresholds || {},
+    screamOverlay: config.screamOverlay !== false,
+    screamDefaults: heroProfiles.DEFAULT_SCREAM_THRESHOLDS,
     autorun: autorun.getAutorunStatus(),
     slotCastModes: userConfig.slotCastModes || {},
     abilityCastModes: config.abilityCastModes || {},
@@ -832,6 +837,7 @@ function saveSettings(body) {
   if (body.customHeroPhrases !== undefined) out.customHeroPhrases = body.customHeroPhrases;
   if (body.disabledHeroPhrases !== undefined) out.disabledHeroPhrases = body.disabledHeroPhrases;
   if (typeof body.screamEnabled === 'boolean') out.screamEnabled = body.screamEnabled;
+  if (typeof body.screamOverlay === 'boolean') out.screamOverlay = body.screamOverlay;
   if (body.screamThresholds !== undefined) out.screamThresholds = heroProfiles.normalizeScreamThresholds(body.screamThresholds);
   if (body.customSpellPhrases !== undefined) out.customSpellPhrases = body.customSpellPhrases;
   if(typeof body.useV3==='boolean')out.useV3=body.useV3;
@@ -860,6 +866,7 @@ function saveSettings(body) {
   config.disabledHeroPhrases = out.disabledHeroPhrases || {};
   config.screamEnabled = out.screamEnabled === true;
   config.screamThresholds = out.screamThresholds || {};
+  config.screamOverlay = out.screamOverlay !== false;
   configInvalid=false;
   config.heroProfileMode=out.heroProfileMode==='manual'?'manual':'auto';
   config.manualHero=out.manualHero||'';
@@ -1035,7 +1042,7 @@ function openSettings(focus=true) {
   }
   settingsWin = new BrowserWindow({
     width: Math.min(680,screen.getPrimaryDisplay().workAreaSize.width), height: Math.min(880,screen.getPrimaryDisplay().workAreaSize.height), minWidth: 480, title: 'Voice Invoke — настройки',
-    backgroundColor: '#0b0e11', autoHideMenuBar: true, alwaysOnTop: true, show:focus, icon: path.join(__dirname,'icon.png'),
+    backgroundColor: '#0b0e11', autoHideMenuBar: true, show:focus, icon: path.join(__dirname,'icon.png'),
   });
   if(!focus)settingsWin.once('ready-to-show',()=>settingsWin?.showInactive());
   settingsWin.setMenu(null);
@@ -1069,7 +1076,7 @@ async function handleRequest(req,res){
   }
   if (p === '/events') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
-    if (last) res.write(`data: ${JSON.stringify({ ...last, event: null,heroProfile:currentHeroProfile() })}\n\n`);
+    if (last) res.write(`data: ${JSON.stringify({ ...last, event: null,heroProfile:currentHeroProfile(),screamOverlay:config.screamOverlay!==false })}\n\n`);
     clients.add(res);
     req.on('close', () => clients.delete(res));
     return;
@@ -1455,10 +1462,14 @@ function createWindow() {
     movable: false,
     focusable: false,
     hasShadow: false,
+    skipTaskbar: true,
     alwaysOnTop: true,
     title: 'Voice Invoke',
     webPreferences: { backgroundThrottling: false },
   });
+  // Как в оригинале 1.5.1: оверлей всегда поверх окна Dota и следует за основным дисплеем.
+  const updateOverlayBounds = () => { if (!win.isDestroyed()) win.setBounds(screen.getPrimaryDisplay().bounds); };
+  screen.on('display-metrics-changed', updateOverlayBounds);
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   win.webContents.on('will-navigate',e=>e.preventDefault());
   const load=()=>loadVoiceOverlay(win);
@@ -1494,7 +1505,7 @@ function createWindow() {
   });
   load();
   const topTimer = setInterval(() => !win.isDestroyed() && win.moveTop(), 3000);
-  win.on('closed', () => { clearInterval(topTimer); clearTimeout(voiceWatchdog);voiceRecovery?.close();overlayWindow=null; });
+  win.on('closed', () => { clearInterval(topTimer); screen.off('display-metrics-changed', updateOverlayBounds); clearTimeout(voiceWatchdog);voiceRecovery?.close();overlayWindow=null; });
 }
 
 app.whenReady().then(async () => {

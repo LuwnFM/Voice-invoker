@@ -186,8 +186,9 @@
 <p class="hint">Режим конкретного предмета имеет приоритет над режимом его текущего слота. Это не меняет бинды Dota. Выбирай только режим, соответствующий настройкам игры. Добавь предмет из GSI или введи его внутреннее имя (item_…). Голосовые команды назначаются выше: либо слоту, либо конкретному предмету. Здесь указывается только режим нажатия. Например: назначь слоту 2 фразу «корни» (если она есть в словаре), помести туда Rod of Atos и добавь здесь item_rod_of_atos с нужным режимом. При перестановке предмета его режим сохраняется, но фраза остаётся у прежнего слота. Без фразы слота или конкретного предмета голосовой команды нет. При успешной синхронизации режимы конкретных предметов из Dota учитываются автоматически.</p>
 <datalist id="knownItems"></datalist><div id="itemCastModes" class="panel"></div><div class="actions"><button id="addItemMode">Добавить предмет</button></div>
 <h2>Применение способностей криком</h2>
-<p class="hint">Выключено по умолчанию. При включении громкий протяжный крик применяет способность текущего героя или предмет. Порог в децибелах задаётся для каждой способности и предмета отдельно: чем выше порог (ближе к 0), тем громче нужно крикнуть. Работает для любого героя из профиля, включая Инвокера.</p>
+<p class="hint">При включении громкий протяжный крик применяет способность текущего героя или предмет. Порог в децибелах задаётся для каждой способности и предмета отдельно: чем выше порог (ближе к 0), тем громче нужно крикнуть. По умолчанию для способностей задан порог −17 дБ (как в плагине 1.5.1: начало крика −26 дБ, тихий крик −17 дБ, ульта −9 дБ); пустое поле отключает способность. Работает для любого героя из профиля, включая Инвокера.</p>
 <div class="opts"><label><input id="screamEnabled" type="checkbox"> Включить применение криком</label></div>
+<div class="opts"><label><input id="screamOverlay" type="checkbox"> Показывать оверлей с уровнем крика и распознаваемыми словами</label></div>
 <div id="screamThresholds" class="panel"></div>
 <h2>Совместимость ввода</h2>
 <div class="opts"><label>Удержание клавиши (0 = прежний ввод) <select id="inputHoldMs"><option value="0">0 мс</option><option value="20">20 мс</option><option value="30">30 мс</option><option value="40">40 мс</option><option value="50">50 мс</option><option value="75">75 мс</option><option value="100">100 мс</option></select></label><label><input id="debugSteps" type="checkbox"> Подробный журнал ввода</label></div>
@@ -637,8 +638,9 @@
       const label=document.createElement('div');label.className='label';label.textContent=ability.name||ability.id;
       const input=document.createElement('input');input.type='number';input.className='control';input.min='-60';input.max='0';input.step='0.5';input.placeholder='выкл';input.dataset.screamThreshold=ability.id;input.style.width='110px';
       const saved=state.screamThresholds?.[ability.id];
-      input.value=Number.isFinite(saved)?String(saved):'';
-      input.addEventListener('change',()=>{const db=Number(input.value);if(input.value!==''&&Number.isFinite(db))state.screamThresholds[ability.id]=Math.round(db*10)/10;else delete state.screamThresholds[ability.id];status('Есть несохранённые изменения');});
+      const fallback=c.screamDefaults?.quietMaxDb ?? -17;
+      input.value=Number.isFinite(saved)?String(saved):saved===null?'':String(fallback);
+      input.addEventListener('change',()=>{const db=Number(input.value);if(input.value!==''&&Number.isFinite(db))state.screamThresholds[ability.id]=Math.round(db*10)/10;else state.screamThresholds[ability.id]=null;status('Есть несохранённые изменения');});
       row.append(label,input);host.append(row);
     }
   }
@@ -658,7 +660,11 @@
     const out={};
     for(const input of document.querySelectorAll('input[data-scream-threshold]')){
       const el=/** @type {HTMLInputElement} */ (input);
-      if(el.value==='')continue;
+      if(el.value===''){
+        // Пустое поле способности — явное отключение (иначе действует порог по умолчанию).
+        if(!el.dataset.screamThreshold.startsWith('item_'))out[el.dataset.screamThreshold]=null;
+        continue;
+      }
       const db=Number(el.value);
       if(Number.isFinite(db)&&db>=-60&&db<=0)out[el.dataset.screamThreshold]=Math.round(db*10)/10;
     }
@@ -892,6 +898,7 @@
       disabledHeroPhrases: state.disabledHeroPhrases,
       customHeroPhrases: collectCustomHeroPhrases(),
       screamEnabled: $('#screamEnabled').checked,
+      screamOverlay: $('#screamOverlay').checked,
       screamThresholds: collectScreamThresholds(),
       customSpellPhrases: Object.fromEntries(Object.entries(spellNames).map(([suffix])=>{const id='invoker_'+suffix;return [id,[.../** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('#phrases input[data-custom="1"][data-spell="'+id+'"]'))].map(b=>b.dataset.phrase)];})),
       experimentalModel:(/** @type {HTMLInputElement} */ (document.querySelector('input[name=experimentalModel]:checked')))?.value||'',
@@ -951,6 +958,7 @@
     state.customHeroPhrases = { ...(c.customHeroPhrases || {}) };
     state.screamThresholds = { ...(c.screamThresholds || {}) };
     $('#screamEnabled').checked = c.screamEnabled === true;
+    $('#screamOverlay').checked = c.screamOverlay !== false;
     for(const el of /** @type {NodeListOf<HTMLSelectElement>} */(document.querySelectorAll('[data-hotkey]'))){if(c.hotkeys?.[el.dataset.hotkey])el.value=c.hotkeys[el.dataset.hotkey];}
     state.slotModes=c.slotCastModes||{};buildItemPhrases(c);
     for(const [name,phrases] of Object.entries(c.namedItemPhrases||{}))addNamedItem(name,Array.isArray(phrases)?phrases:[]);

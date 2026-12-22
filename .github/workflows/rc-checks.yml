@@ -108,14 +108,14 @@ jobs:
           path: windows-packages
       - name: Verify Windows package checksums
         run: cd windows-packages && sha256sum --check SHA256SUMS.txt
-      - name: Publish the V3.1 installer in release 1.1.3c
+      - name: Publish the V3.1 installer in release 1.1.3d
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
           tag="v$(node -p "require('./package.json').releaseVersion || require('./package.json').version")"
-          if [[ "$tag" != "v1.1.3c" ]]; then exit 0; fi
+          if [[ "$tag" != "v1.1.3d" ]]; then exit 0; fi
           [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" == "$GITHUB_SHA" ]] || exit 0
 
           archive="$(node -p "require('./model-manifest-v3.1.json').filename")"

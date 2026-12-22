@@ -37,7 +37,7 @@
   #mic {
     position: absolute; left: 50%; top: 14%;
     transform: translateX(-50%) scale(var(--scale)); transform-origin: top center;
-    display: none; align-items: center; gap: 12px; min-width: 300px; pointer-events: none;
+    display: none; align-items: center; flex-wrap: wrap; gap: 6px 12px; min-width: 300px; pointer-events: none;
     padding: 6px 16px 6px 10px;
     border-left: 3px solid var(--accent);
   }
@@ -53,6 +53,29 @@
     color: var(--muted); white-space: nowrap; text-shadow: 0 2px 2px #000;
   }
   #partial.heard { color: var(--text); }
+  /* Компактный индикатор крика: полоса уровня + текущий дБ, без заголовков и легенды */
+  #screamMeter { flex-basis: 100%; display: flex; align-items: center; gap: 8px; pointer-events: none; }
+  #screamMeter[hidden] { display: none; }
+  .scream-track {
+    position: relative; flex: 1; height: 8px; overflow: hidden;
+    background: #05070a; border: 1px solid #000; box-shadow: 0 0 0 1px var(--edge);
+  }
+  #screamFill {
+    position: absolute; inset: 0; width: var(--voice-db, 0%);
+    background: linear-gradient(90deg, var(--accent), #bfe3fa); transition: width 75ms linear;
+  }
+  #screamMeter[data-zone="quiet"] #screamFill { background: linear-gradient(90deg, #e9bf62, #ffd27a); }
+  #screamMeter[data-zone="loud"] #screamFill { background: linear-gradient(90deg, #e0463a, #ff9a2e); }
+  #screamMark {
+    position: absolute; top: 0; bottom: 0; left: var(--threshold-db, 0%);
+    width: 2px; background: #fff; opacity: .85;
+  }
+  #screamDb {
+    flex: none; min-width: 58px; text-align: right; font-size: 14px; font-weight: 600;
+    font-variant-numeric: tabular-nums; color: var(--muted);
+  }
+  #screamMeter[data-zone="quiet"] #screamDb { color: #e9bf62; }
+  #screamMeter[data-zone="loud"] #screamDb { color: #ff9a2e; }
 
   /* ---------- Применённая способность: компактная плашка над прицелом ---------- */
   /* left/top задаются в render — точка над курсором в момент каста */
@@ -115,6 +138,10 @@
   <svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
   <div class="meter"><div id="level"></div></div>
   <div id="partial">назови способность…</div>
+  <div id="screamMeter" data-zone="idle" hidden>
+    <div class="scream-track"><div id="screamFill"></div><div id="screamMark"></div></div>
+    <span id="screamDb">— дБ</span>
+  </div>
 </div>
 <div id="cast" class="panel">
   <img id="castIcon" alt="">
@@ -199,14 +226,49 @@
   let legacyGrammar = [], currentProfile = null;
   let screamDetector = createScreamDetector();
   let screamDetectorKey = '';
+  let screamThresholds = null;
+  let screamOverlayOn = true;
+  // Зоны крика как в плагине 1.5.1: начало −26 дБ, тихий крик −17 дБ, ульта −9 дБ.
+  const SCREAM_ZONES = { minDb: -26, quietMaxDb: -17, loudMinDb: -9 };
+  const dbPosition = (db) => Math.max(0, Math.min(100, (db + 60) / 60 * 100)) + '%';
+  const dbLabel = (db) => Number.isFinite(db) ? (Math.round(db * 10) / 10).toFixed(1).replace('.', ',').replace('-', '−') : '—';
+  function resetScreamLevel(){
+    const meter = $('screamMeter');
+    if(!meter) return;
+    meter.style.removeProperty('--voice-db');
+    meter.dataset.zone = 'idle';
+    $('screamDb').textContent = '— дБ';
+  }
+  function drawScreamLevel(db){
+    const meter = $('screamMeter');
+    if(!meter || !screamThresholds) return;
+    const audible = db > -100;
+    meter.style.setProperty('--voice-db', dbPosition(audible ? db : -60));
+    const zone = !audible ? 'idle' : db < screamThresholds.minDb ? 'low' : db <= screamThresholds.quietMaxDb ? 'quiet' : db < screamThresholds.loudMinDb ? 'middle' : 'loud';
+    if(meter.dataset.zone !== zone) meter.dataset.zone = zone;
+    $('screamDb').textContent = (audible ? dbLabel(db) : '—') + ' дБ';
+  }
   function configureScreamDetector(profile){
     const thresholds=profile?.screamThresholds||{};
     const values=Object.values(thresholds).filter(Number.isFinite);
-    const minDb=values.length?Math.max(-60,Math.min(0,Math.min(...values))):-26;
+    const minDb=values.length?Math.max(-60,Math.min(0,Math.min(...values))):SCREAM_ZONES.minDb;
     const key=profile?.scream?String(minDb):'';
-    if(key===screamDetectorKey)return;
-    screamDetectorKey=key;
-    screamDetector=createScreamDetector({minDb});
+    if(key!==screamDetectorKey){
+      screamDetectorKey=key;
+      screamDetector=createScreamDetector({minDb});
+    }
+    const meter=$('screamMeter');
+    if(!meter)return;
+    if(!screamOverlayOn||!values.length){
+      screamThresholds=null;
+      meter.hidden=true;
+      resetScreamLevel();
+      return;
+    }
+    screamThresholds=SCREAM_ZONES;
+    meter.hidden=false;
+    meter.style.setProperty('--threshold-db', dbPosition(SCREAM_ZONES.quietMaxDb));
+    resetScreamLevel();
   }
   function sendHeroPreview(phrase, scream=null, finalFlush=false){
     if(testMode||!currentProfile||(!wantListening&&!finalFlush))return;
@@ -382,7 +444,9 @@
           lastMeterAt = now;
           let sum = 0;
           for (let i = 0; i < data.length; i++) sum += data[i] * data[i];
-          $('level').style.width = Math.min(100, Math.sqrt(sum / data.length) * 400) + '%';
+          const rms = Math.sqrt(sum / data.length);
+          $('level').style.width = Math.min(100, rms * 400) + '%';
+          if (currentProfile?.scream) drawScreamLevel(20 * Math.log10(rms || 1e-5));
         }
         if (listening && !testMode && currentProfile?.scream) {const kind=screamDetector.push(data,audioCtx.sampleRate);if(kind!==null)sendHeroPreview('',kind);}
         if (listening) feed(data);
@@ -540,8 +604,11 @@
 
   // ---------- Отрисовка состояния ----------
   let wantListening = false, testMode = false;
-  function render({ state: s, event, spell, reason, aim, heroProfile }) {
+  function render({ state: s, event, spell, reason, aim, heroProfile, screamOverlay }) {
     testMode = !!s.testOnly;
+    const overlayOn = screamOverlay !== false;
+    const overlayChanged = overlayOn !== screamOverlayOn;
+    screamOverlayOn = overlayOn;
     if(heroProfile && currentProfile?.revision!==heroProfile.revision){
       abortRecognition();
       currentProfile=heroProfile;
@@ -552,6 +619,7 @@
       else if(event==='hero-profile'&&heroProfile.mode==='active')toast('Профиль: '+heroProfile.name, '#6fbf45');
       else if(event==='hero-profile'&&heroProfile.mode==='mismatch')toast('Профиль не совпадает с GSI', '#ff9a2e');
     }else if(heroProfile){currentProfile=heroProfile;configureScreamDetector(currentProfile);}
+    else if(overlayChanged){configureScreamDetector(currentProfile);}
     const preview=currentProfile?.mode==='preview'&&!testMode;
     wantListening = s.enabled && !s.chat && (preview?currentProfile.speechReady:s.voiceReady) && (s.listening || s.testOnly);
     if (VOICE) {
@@ -560,12 +628,14 @@
       else if (wantListening) startListening();
       else stopListening();
     }
-    // При постоянном прослушивании индикатор не показываем, чтобы не висел весь матч
-    const micShown = wantListening && !!s.talkKey && s.voiceReady;
+    // Индикатор показываем при удержании клавиши или когда активен профиль с криком,
+    // чтобы одновременно видеть уровень крика и распознаваемые слова.
+    const micShown = wantListening && s.voiceReady && (!!s.talkKey || screamOverlayOn);
     $('mic').classList.toggle('on', micShown);
     if (event === 'listen') {
       $('partial').textContent = 'назови способность…';
       $('partial').classList.remove('heard');
+      resetScreamLevel();
       if (micShown) keyClick({ vol: 0.12, tone: 1.2 }); // тихий высокий щелчок — микрофон открыт
     }
 
