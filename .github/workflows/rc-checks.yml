@@ -1,7 +1,7 @@
 name: RC checks
 on:
   push:
-    branches: [main, release/1.1.4, voice-dictionary-setup, rc2-model-download, timing-profiles, prepare-prefixes, rc5-install-lifecycle, rc6-instance-lifecycle, rc7-diagnostics-controls]
+    branches: [main, release/1.1.4a, voice-dictionary-setup, rc2-model-download, timing-profiles, prepare-prefixes, rc5-install-lifecycle, rc6-instance-lifecycle, rc7-diagnostics-controls]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -62,7 +62,12 @@ jobs:
 
       - name: Download and verify the V2 and V3.1 archives
         run: node scripts/fetch-model.js model
+      - name: Verify diagnostics launcher in temporary AppData
+        shell: powershell
+        run: .\scripts\check-diagnostics.ps1
       - name: Full Electron lifecycle check
+        env:
+          VI_CHECK_CLIPBOARD: '1'
         run: node scripts/lifecycle-check.js
       - name: Compile single NSIS installer
         if: matrix.node == '22'
@@ -108,14 +113,14 @@ jobs:
           path: windows-packages
       - name: Verify Windows package checksums
         run: cd windows-packages && sha256sum --check SHA256SUMS.txt
-      - name: Publish the V3.1 installer in release 1.1.4
+      - name: Publish the V3.1 installer in release 1.1.4a
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
           tag="v$(node -p "require('./package.json').releaseVersion || require('./package.json').version")"
-          if [[ "$tag" != "v1.1.4" ]]; then exit 0; fi
+          if [[ "$tag" != "v1.1.4a" ]]; then exit 0; fi
           [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" == "$GITHUB_SHA" ]] || exit 0
 
           archive="$(node -p "require('./model-manifest-v3.1.json').filename")"
@@ -129,10 +134,31 @@ jobs:
           cp RELEASE_NOTES.md release-notes.txt
           printf '\n## SHA-256\n\n```text\n%s  %s\n%s  %s\n```\n' \
             "$installer_sha" "$(basename "$release_installer")" "$archive_sha" "$archive" >> release-notes.txt
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Release $tag already exists, leaving it unchanged."
-            exit 0
+          previous=v1.1.4
+          old_assets="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$previous" --jq '[.assets[].id] | sort')"
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" --target "$GITHUB_SHA" --latest --repo "$GITHUB_REPOSITORY" \
+              --title "Voice Invoker 1.1.4a · Перемещение панели, предметы и OBS" \
+              --notes-file release-notes.txt "$release_installer" "$archive_path"
+
           fi
-          gh release create "$tag" --target "$GITHUB_SHA" --latest --repo "$GITHUB_REPOSITORY" \
-            --title "Voice Invoker 1.1.4 · Голос, крик и новый оверлей" \
-            --notes-file release-notes.txt "$release_installer" "$archive_path"
+          old="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$previous")"
+          if [[ "$(jq -r .prerelease <<< "$old")" == true ]]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$(jq -r .id <<< "$old")" -F prerelease=false -f make_latest=false --silent
+          fi
+          if [[ "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" != "$tag" ]]; then
+            gh release edit "$tag" --latest --repo "$GITHUB_REPOSITORY"
+          fi
+          for ref in "$previous" "$tag"; do
+            info="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$ref")"
+            jq -e '(.draft == false) and (.prerelease == false)' <<< "$info" >/dev/null
+            jq -c '{tag_name,prerelease,html_url,files:[.assets[].name]}' <<< "$info"
+            if [[ "$ref" == "$previous" ]]; then
+              [[ "$(jq '[.assets[].id] | sort' <<< "$info")" == "$old_assets" ]]
+            else
+              jq -e --arg exe "$(basename "$release_installer")" --arg model "$archive" '[.assets[].name] | contains([$exe,$model])' <<< "$info" >/dev/null
+            fi
+          done
+          latest="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)"
+          echo "Latest: $latest"
+          [[ "$latest" == "$tag" ]]
