@@ -61,6 +61,25 @@ if (app.hasSingleInstanceLock()) {
             const count=await controls.webContents.executeJavaScript('('+require('./check-controls').toString()+')()');
             if(count<27)throw Error('Missing controls');
           }finally{controls.destroy();}
+          // Never replace a developer's personal clipboard on a local run.
+          if(process.env.VI_CHECK_CLIPBOARD==='1'){
+            await settings.webContents.executeJavaScript(`(async()=>{
+              await fetch('/gsi',{method:'POST',body:JSON.stringify({auth:{token:'PRIVATE_TEST_VALUE'}})});
+              document.querySelector('#supportNav').click();
+              document.querySelector('#copyReport').click();
+              document.querySelector('#settingsNav').click();
+            })()`);
+            const limit=Date.now()+5000;
+            while(true){
+              const report=await require('electron').clipboard.readText();
+              if(report.includes('GSI_AUTH_REJECTED') && report.includes('== Диагностика ==')){
+                if(report.includes('PRIVATE_TEST_VALUE')||report.includes('Original worker error'))throw Error('Raw data in support report');
+                break;
+              }
+              if(Date.now()>limit)throw Error('Support report missing from clipboard');
+              await new Promise(resolve=>setTimeout(resolve,100));
+            }
+          }
           await settings.webContents.executeJavaScript("document.querySelector('#unlockHud').click()");
           for(const expected of [true,false]){
             const until=Date.now()+(expected?3500:12000);

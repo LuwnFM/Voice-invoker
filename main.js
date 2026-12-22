@@ -768,9 +768,9 @@ async function handleRequest(req,res){
     broadcast({...last,event:'preview',spell,aim:{x:0.5,y:0.5}});
     return done();
   }
-  if(p==='/copy-launch-flag'&&req.method==='POST'){clipboard.writeText('-gamestateintegration');return done();}
+  if(p==='/copy-launch-flag'&&req.method==='POST'){await clipboard.writeText('-gamestateintegration');return done();}
   if (p === '/copy-report' && req.method === 'POST') {
-    clipboard.writeText(supportReport(await diagnostics(),issues));return done();
+    await clipboard.writeText(supportReport(await diagnostics(),issues));return done();
   }
   if (p === '/diagnostics' && req.method === 'GET') {
     res.writeHead(200, {'Content-Type':'application/json','Cache-Control':'no-store'});

@@ -160,9 +160,10 @@ async function ready(previous=0) {
     const request=path.join(dir,'check-hud-'+first);
     const start=Date.now();
     fs.writeFileSync(request,'run');
-    await waitFor('HUD editor',()=>fs.existsSync(request+'.result'),20000);
+    await waitFor('HUD editor',()=>fs.existsSync(request+'.result'),30000);
     assert.equal(fs.readFileSync(request+'.result','utf8'),'ok');
     assert.ok(Date.now()-start>=9900);
+    if(process.env.VI_CHECK_CLIPBOARD==='1')console.log('PASS: clipboard report includes GSI failure and excludes raw input');
     console.log('PASS: real settings button, overlay IPC and ten-second auto-lock');
   }
   const saved=await fetch(base+'/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hotkeys:{normal:'F1',fast:'F2',turbo:'F3',toggle:'F4',quit:'F5',settings:'F6'},disabledPhrases:disabled,testOnly:true,experimentalModel:'fast',itemCastModes:{item_force_staff:'click'},customSpellPhrases:aliases,namedItemPhrases:{item_rod_of_atos:[namedPhrase]},itemPhrases:{item_slot_item1:['прыжок','эмп'],item_slot_neutral:['щит'],item_slot_teleport:['телепорт']}})});
