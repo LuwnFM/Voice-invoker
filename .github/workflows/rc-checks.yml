@@ -135,12 +135,11 @@ jobs:
           printf '\n## SHA-256\n\n```text\n%s  %s\n%s  %s\n```\n' \
             "$installer_sha" "$(basename "$release_installer")" "$archive_sha" "$archive" >> release-notes.txt
           previous=v1.1.4
-          old_assets="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$previous" --jq '[.assets[].id] | sort')"
+          old_assets="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$previous" | jq -c '[.assets[].id] | sort')"
           if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create "$tag" --target "$GITHUB_SHA" --latest --repo "$GITHUB_REPOSITORY" \
               --title "Voice Invoker 1.1.4a · Перемещение панели, предметы и OBS" \
               --notes-file release-notes.txt "$release_installer" "$archive_path"
-
           fi
           old="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$previous")"
           if [[ "$(jq -r .prerelease <<< "$old")" == true ]]; then
@@ -154,7 +153,7 @@ jobs:
             jq -e '(.draft == false) and (.prerelease == false)' <<< "$info" >/dev/null
             jq -c '{tag_name,prerelease,html_url,files:[.assets[].name]}' <<< "$info"
             if [[ "$ref" == "$previous" ]]; then
-              [[ "$(jq '[.assets[].id] | sort' <<< "$info")" == "$old_assets" ]]
+              jq -e --argjson original "$old_assets" '([.assets[].id] | sort) == $original' <<< "$info" >/dev/null
             else
               jq -e --arg exe "$(basename "$release_installer")" --arg model "$archive" '[.assets[].name] | contains([$exe,$model])' <<< "$info" >/dev/null
             fi
@@ -162,3 +161,13 @@ jobs:
           latest="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)"
           echo "Latest: $latest"
           [[ "$latest" == "$tag" ]]
+
+          # Check the public files against the hashes from their release, including on retries.
+          mkdir downloaded
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir downloaded \
+            --pattern "$(basename "$release_installer")" --pattern "$archive"
+          for file in "$(basename "$release_installer")" "$archive"; do
+            digest="$(sha256sum "downloaded/$file" | cut -d ' ' -f1)"
+            jq -e --arg line "$digest  $file" '.body | contains($line)' <<< "$info" >/dev/null
+            echo "Verified $digest  $file"
+          done
