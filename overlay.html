@@ -86,6 +86,8 @@
     color: var(--muted); font-variant-numeric: tabular-nums;
   }
   .scream-threshold { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+  .scream-mark.scream-start { background: var(--accent); opacity: 1; }
+  .scream-threshold.scream-start { color: var(--accent); }
 
   /* ---------- Применённая способность: компактная плашка над прицелом ---------- */
   /* left/top задаются в render — точка над курсором в момент каста */
@@ -252,7 +254,7 @@
     const text = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1).replace('.', ',');
     return text.replace('-', '−') + ' дБ';
   };
-  function renderScreamThresholds(values){
+  function renderScreamThresholds(values, startDb){
     const marks=$('screamMarks'), labels=$('screamThresholds');
     if(!marks||!labels)return;
     marks.replaceChildren();
@@ -268,6 +270,20 @@
       label.style.left=dbPosition(db);
       label.textContent=dbThresholdLabel(db);
       labels.appendChild(label);
+    }
+    if(Number.isFinite(startDb)){
+      const db=Math.round(startDb*10)/10;
+      if(!unique.includes(db)){
+        const mark=document.createElement('div');
+        mark.className='scream-mark scream-start';
+        mark.style.left=dbPosition(db);
+        marks.appendChild(mark);
+        const label=document.createElement('span');
+        label.className='scream-threshold scream-start';
+        label.style.left=dbPosition(db);
+        label.textContent='начало '+dbThresholdLabel(db);
+        labels.appendChild(label);
+      }
     }
     if(!unique.includes(0)){
       const end=document.createElement('span');
@@ -368,11 +384,12 @@
   function configureScreamDetector(profile){
     const thresholds=profile?.screamThresholds||{};
     const values=Object.values(thresholds).filter(Number.isFinite);
-    const minDb=values.length?Math.max(-60,Math.min(0,Math.min(...values))):SCREAM_ZONES.minDb;
-    const key=profile?.scream?String(minDb):'';
+    const startDb=Number.isFinite(profile?.screamStartDb)?profile.screamStartDb:SCREAM_ZONES.minDb;
+    const holdMs=Number.isFinite(profile?.screamHoldMs)?profile.screamHoldMs:500;
+    const key=profile?.scream?String(startDb)+':'+String(holdMs):'';
     if(key!==screamDetectorKey){
       screamDetectorKey=key;
-      screamDetector=createScreamDetector({minDb});
+      screamDetector=createScreamDetector({minDb:startDb,holdMs});
     }
     const meter=$('screamMeter');
     if(!meter)return;
@@ -382,9 +399,9 @@
       resetScreamLevel();
       return;
     }
-    screamThresholds=SCREAM_ZONES;
+    screamThresholds={...SCREAM_ZONES,minDb:startDb};
     meter.hidden=false;
-    renderScreamThresholds(values);
+    renderScreamThresholds(values,startDb);
     resetScreamLevel();
   }
   function sendHeroPreview(phrase, scream=null, finalFlush=false){

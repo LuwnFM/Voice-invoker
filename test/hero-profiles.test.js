@@ -80,17 +80,28 @@ test('scream thresholds default to 1.5.1 values and can be disabled',()=>{
   const disabled={screamEnabled:true,screamThresholds:{pudge_meat_hook:null,pudge_rot:null}};
   assert.equal(resolveScream(pudge,-10,1000,disabled),null);
 });
+test('scream start and hold settings are clamped and validated',()=>{
+  const hp=require('../hero-profiles');
+  assert.equal(hp.normalizeScreamStartDb(-30,{a:-17,b:-9}),-30);
+  assert.equal(hp.normalizeScreamStartDb(-10,{a:-17,b:-9}),-17);
+  assert.equal(hp.normalizeScreamStartDb(-80,{a:-17}),-60);
+  assert.equal(hp.normalizeScreamStartDb(undefined,{}),-26);
+  assert.equal(hp.normalizeScreamHoldMs(100),100);
+  assert.equal(hp.normalizeScreamHoldMs(50),100);
+  assert.equal(hp.normalizeScreamHoldMs(1500),1500);
+  assert.equal(hp.normalizeScreamHoldMs(undefined),500);
+});
 test('scream detector emits measured dB of a sustained voiced signal and rearms after silence',()=>{
   const detector=createScreamDetector(), rate=16000;
   const tone=amplitude=>Float32Array.from({length:1600},(_,i)=>amplitude*Math.sin(i*2*Math.PI*440/rate));
   const loud=tone(0.7), quiet=tone(0.13), zero=new Float32Array(1600);
-  for(let i=0;i<2;i++)assert.equal(detector.push(loud,rate),null);
+  for(let i=0;i<4;i++)assert.equal(detector.push(loud,rate),null);
   const level=detector.push(loud,rate);
   assert.equal(typeof level,'number');
   assert.ok(level>-12&&level<0,'loud level '+level);
   assert.equal(detector.push(quiet,rate),null);
   for(let i=0;i<3;i++)detector.push(zero,rate);
-  for(let i=0;i<2;i++)assert.equal(detector.push(quiet,rate),null);
+  for(let i=0;i<4;i++)assert.equal(detector.push(quiet,rate),null);
   const quietLevel=detector.push(quiet,rate);
   assert.equal(typeof quietLevel,'number');
   assert.ok(quietLevel<-15&&quietLevel>-30,'quiet level '+quietLevel);

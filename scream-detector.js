@@ -1,7 +1,7 @@
 /* Independent acoustic scream detector. Emits the measured level (dB) of a sustained voiced scream. */
 (function(root) {
   'use strict';
-  function createScreamDetector({ minDb=-26, holdMs=250, rearmMs=300 } = {}) {
+  function createScreamDetector({ minDb=-26, holdMs=500, rearmMs=300 } = {}) {
     if(![minDb,holdMs,rearmMs].every(Number.isFinite)||minDb<-60||minDb>0||holdMs<=0||rearmMs<=0)throw Error('Invalid scream thresholds');
     let held=0, silence=0, latched=false, peak=-Infinity;
     function reset(){held=0;silence=0;latched=false;peak=-Infinity;}

@@ -189,6 +189,7 @@
 <p class="hint">При включении громкий протяжный крик применяет способность текущего героя или предмет. Порог в децибелах задаётся для каждой способности и предмета отдельно: чем выше порог (ближе к 0), тем громче нужно крикнуть. По умолчанию для способностей задан порог −17 дБ; пустое поле отключает способность. Работает для любого героя из профиля, включая Инвокера.</p>
 <div class="opts"><label><input id="screamEnabled" type="checkbox"> Включить применение криком</label></div>
 <div class="opts"><label><input id="screamOverlay" type="checkbox"> Показывать оверлей с уровнем крика и распознаваемыми словами</label></div>
+<div class="opts"><label>Начало крика (дБ) <input id="screamStartDb" type="number" class="control" min="-60" max="0" step="0.5" style="width:110px"></label><label>Удерживать крик (сек) <input id="screamHoldSec" type="number" class="control" min="0.1" step="0.1" style="width:110px"></label></div>
 <div id="screamThresholds" class="panel"></div>
 <h2>Совместимость ввода</h2>
 <div class="opts"><label>Удержание клавиши (0 = прежний ввод) <select id="inputHoldMs"><option value="0">0 мс</option><option value="20">20 мс</option><option value="30">30 мс</option><option value="40">40 мс</option><option value="50">50 мс</option><option value="75">75 мс</option><option value="100">100 мс</option></select></label><label><input id="debugSteps" type="checkbox"> Подробный журнал ввода</label></div>
@@ -630,6 +631,16 @@
     const hint=$('#phrasesHint');
     if(hint)hint.textContent=invoker?INVOKER_PHRASES_HINT:'Профиль «'+(profile.name||profile.hero||'герой')+'»: встроенные фразы можно включать и отключать, а свои фразы добавлять с проверкой словаря. Если отключить все, герой не будет распознавать команды. Для Инвокера настройки отдельные.';
   }
+  function lowestAbilityThreshold(){
+    const vals=[.../** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('#screamThresholds input[data-scream-threshold]'))].filter(el=>el.value!=='').map(el=>Number(el.value)).filter(Number.isFinite);
+    return vals.length?Math.min(...vals):-26;
+  }
+  function clampScreamStart(){
+    const el=$('#screamStartDb');if(!el)return;
+    const lowest=lowestAbilityThreshold();
+    const v=Number(el.value);
+    if(!Number.isFinite(v)||v>lowest)el.value=String(lowest);
+  }
   function buildScreamThresholds(c){
     const host=$('#screamThresholds');host.replaceChildren();
     const abilities=c.heroAbilities||[];
@@ -641,7 +652,7 @@
       const saved=state.screamThresholds?.[ability.id];
       const fallback=c.screamDefaults?.quietMaxDb ?? -17;
       input.value=Number.isFinite(saved)?String(saved):saved===null?'':String(fallback);
-      input.addEventListener('change',()=>{const db=Number(input.value);if(input.value!==''&&Number.isFinite(db))state.screamThresholds[ability.id]=Math.round(db*10)/10;else state.screamThresholds[ability.id]=null;status('Есть несохранённые изменения');});
+      input.addEventListener('change',()=>{const db=Number(input.value);if(input.value!==''&&Number.isFinite(db))state.screamThresholds[ability.id]=Math.round(db*10)/10;else state.screamThresholds[ability.id]=null;clampScreamStart();status('Есть несохранённые изменения');});
       row.append(label,input);host.append(row);
     }
   }
@@ -902,6 +913,8 @@
       screamOverlay: $('#screamOverlay').checked,
       selectHeroBeforeCast: $('#selectHeroBeforeCast').checked,
       screamThresholds: collectScreamThresholds(),
+      screamStartDb: Number($('#screamStartDb').value),
+      screamHoldMs: Math.round(Number($('#screamHoldSec').value) * 1000),
       customSpellPhrases: Object.fromEntries(Object.entries(spellNames).map(([suffix])=>{const id='invoker_'+suffix;return [id,[.../** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('#phrases input[data-custom="1"][data-spell="'+id+'"]'))].map(b=>b.dataset.phrase)];})),
       experimentalModel:(/** @type {HTMLInputElement} */ (document.querySelector('input[name=experimentalModel]:checked')))?.value||'',
       experimentalFrames:(/** @type {HTMLInputElement} */ (document.querySelector('input[name=experimentalModel]:checked')))?.value==='frames3',
@@ -939,6 +952,7 @@
     }
   }
 
+  $('#screamStartDb').addEventListener('change',clampScreamStart);
   $('#save').onclick = async () => {
     try { await save(); status('Сохранено. Новые клавиши и фразы заработают после перезапуска.', 'ok'); }
     catch (e) { status('Не сохранилось: ' + e.message, 'bad'); }
@@ -961,6 +975,8 @@
     state.screamThresholds = { ...(c.screamThresholds || {}) };
     $('#screamEnabled').checked = c.screamEnabled === true;
     $('#screamOverlay').checked = c.screamOverlay !== false;
+    $('#screamStartDb').value = String(c.screamStartDb ?? c.screamDefaults?.minDb ?? -26);
+    $('#screamHoldSec').value = String((c.screamHoldMs ?? 500) / 1000);
     $('#selectHeroBeforeCast').checked = c.selectHeroBeforeCast === true;
     for(const el of /** @type {NodeListOf<HTMLSelectElement>} */(document.querySelectorAll('[data-hotkey]'))){if(c.hotkeys?.[el.dataset.hotkey])el.value=c.hotkeys[el.dataset.hotkey];}
     state.slotModes=c.slotCastModes||{};buildItemPhrases(c);

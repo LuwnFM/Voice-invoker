@@ -151,6 +151,20 @@ function normalizeScreamThresholds(value) {
   }
   return out;
 }
+/** @param {unknown} value @param {Record<string, number|null>} [thresholds] @returns {number} */
+function normalizeScreamStartDb(value, thresholds) {
+  const values = Object.values(thresholds || {}).filter(Number.isFinite);
+  const lowest = values.length ? Math.min(...values) : DEFAULT_SCREAM_THRESHOLDS.minDb;
+  const n = typeof value === 'number' ? value : NaN;
+  const db = Number.isFinite(n) ? Math.round(n * 10) / 10 : DEFAULT_SCREAM_THRESHOLDS.minDb;
+  return Math.max(-60, Math.min(lowest, db));
+}
+/** @param {unknown} value @returns {number} */
+function normalizeScreamHoldMs(value) {
+  const n = typeof value === 'number' ? value : NaN;
+  const ms = Number.isFinite(n) ? Math.round(n) : 500;
+  return Math.max(100, Math.min(60000, ms));
+}
 /** @param {unknown} value @param {Set<string>|null} words @param {{disabledHeroPhrases?:Record<string,string[]>,strict?:boolean}} [options] @returns {{phrases:Record<string,string[]>,errors:string[]}} */
 function validateCustomHeroPhrases(value, words, options = {}) {
   /** @type {Record<string, string[]>} */
@@ -478,7 +492,7 @@ function profileIdentity(p) {
 module.exports = {
   snapshot, resolve, resolveScream, planHero, heroList, effectiveAbilityMode,
   profileAbilities, previewAbility, profileIdentity, normalizeDisabledPhrases,
-  normalizeCustomHeroPhrases, validateCustomHeroPhrases, normalizeScreamThresholds, screamItemThresholdsFor,
+  normalizeCustomHeroPhrases, validateCustomHeroPhrases, normalizeScreamThresholds, normalizeScreamStartDb, normalizeScreamHoldMs, screamItemThresholdsFor,
   DEFAULT_SCREAM_THRESHOLDS,
   INVOKER, KEY_BY_SLOT, keyNameForSlot, formOf, visible,
 };
