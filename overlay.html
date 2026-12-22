@@ -37,7 +37,7 @@
   #mic {
     position: absolute; left: 50%; top: 14%;
     transform: translateX(-50%) scale(var(--scale)); transform-origin: top center;
-    display: none; align-items: center; flex-wrap: wrap; gap: 6px 12px; min-width: 300px; pointer-events: none;
+    display: none; align-items: center; flex-wrap: wrap; gap: 6px 12px; width: 420px; max-width: 420px; box-sizing: border-box; pointer-events: none;
     padding: 6px 16px 6px 10px;
     border-left: 3px solid var(--accent);
   }
@@ -49,13 +49,16 @@
   }
   #level { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), #bfe3fa); transition: width 60ms linear; }
   #partial {
-    font-size: 20px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
-    color: var(--muted); white-space: nowrap; text-shadow: 0 2px 2px #000;
+    flex: 1; min-width: 0; height: 24px; line-height: 24px; overflow: hidden; position: relative;
+    font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--muted); text-shadow: 0 2px 2px #000;
   }
+  #partialTrack { display: inline-block; white-space: nowrap; will-change: transform; }
   #partial.heard { color: var(--text); }
-  /* Компактный индикатор крика: полоса уровня + текущий дБ, без заголовков и легенды */
-  #screamMeter { flex-basis: 100%; display: flex; align-items: center; gap: 8px; pointer-events: none; }
+  /* Компактный индикатор крика: полоса уровня, текущий дБ и пороги срабатывания под полосой */
+  #screamMeter { flex-basis: 100%; display: flex; flex-direction: column; gap: 2px; pointer-events: none; }
   #screamMeter[hidden] { display: none; }
+  .scream-row { display: flex; align-items: center; gap: 8px; }
   .scream-track {
     position: relative; flex: 1; height: 8px; overflow: hidden;
     background: #05070a; border: 1px solid #000; box-shadow: 0 0 0 1px var(--edge);
@@ -66,9 +69,10 @@
   }
   #screamMeter[data-zone="quiet"] #screamFill { background: linear-gradient(90deg, #e9bf62, #ffd27a); }
   #screamMeter[data-zone="loud"] #screamFill { background: linear-gradient(90deg, #e0463a, #ff9a2e); }
-  #screamMark {
-    position: absolute; top: 0; bottom: 0; left: var(--threshold-db, 0%);
-    width: 2px; background: #fff; opacity: .85;
+  #screamMarks { position: absolute; inset: 0; }
+  .scream-mark {
+    position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; opacity: .85;
+    transform: translateX(-1px);
   }
   #screamDb {
     flex: none; min-width: 58px; text-align: right; font-size: 14px; font-weight: 600;
@@ -76,6 +80,11 @@
   }
   #screamMeter[data-zone="quiet"] #screamDb { color: #e9bf62; }
   #screamMeter[data-zone="loud"] #screamDb { color: #ff9a2e; }
+  #screamThresholds {
+    position: relative; height: 12px; font-size: 10px; line-height: 12px;
+    color: var(--muted); font-variant-numeric: tabular-nums;
+  }
+  .scream-threshold { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
 
   /* ---------- Применённая способность: компактная плашка над прицелом ---------- */
   /* left/top задаются в render — точка над курсором в момент каста */
@@ -137,10 +146,13 @@
 <div id="mic" class="panel">
   <svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
   <div class="meter"><div id="level"></div></div>
-  <div id="partial">назови способность…</div>
+  <div id="partial"><span id="partialTrack">назови способность…</span></div>
   <div id="screamMeter" data-zone="idle" hidden>
-    <div class="scream-track"><div id="screamFill"></div><div id="screamMark"></div></div>
-    <span id="screamDb">— дБ</span>
+    <div class="scream-row">
+      <div class="scream-track"><div id="screamFill"></div><div id="screamMarks"></div></div>
+      <span id="screamDb">— дБ</span>
+    </div>
+    <div id="screamThresholds"></div>
   </div>
 </div>
 <div id="cast" class="panel">
@@ -232,6 +244,100 @@
   const SCREAM_ZONES = { minDb: -26, quietMaxDb: -17, loudMinDb: -9 };
   const dbPosition = (db) => Math.max(0, Math.min(100, (db + 60) / 60 * 100)) + '%';
   const dbLabel = (db) => Number.isFinite(db) ? (Math.round(db * 10) / 10).toFixed(1).replace('.', ',').replace('-', '−') : '—';
+  const dbThresholdLabel = (db) => {
+    const rounded = Math.round(db * 10) / 10;
+    const text = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1).replace('.', ',');
+    return text.replace('-', '−') + ' дБ';
+  };
+  function renderScreamThresholds(values){
+    const marks=$('screamMarks'), labels=$('screamThresholds');
+    if(!marks||!labels)return;
+    marks.replaceChildren();
+    labels.replaceChildren();
+    const unique=[...new Set(values.map(v=>Math.round(v*10)/10))].sort((a,b)=>a-b);
+    for(const db of unique){
+      const mark=document.createElement('div');
+      mark.className='scream-mark';
+      mark.style.left=dbPosition(db);
+      marks.appendChild(mark);
+      const label=document.createElement('span');
+      label.className='scream-threshold';
+      label.style.left=dbPosition(db);
+      label.textContent=dbThresholdLabel(db);
+      labels.appendChild(label);
+    }
+  }
+  // Текст распознавания в оверлее: фиксированная плашка, шрифт уменьшается до 6 слов,
+  // затем старые слова уезжают влево за границу и показываются новые.
+  const PARTIAL_MAX_WORDS = 6;
+  let partialWords = [];
+  let partialAnimating = false;
+  function partialFontSize(count){
+    return Math.max(12, 20 - Math.max(0, count - 1) * 1.6);
+  }
+  function measureWordWidth(track, word){
+    const span=document.createElement('span');
+    const style=window.getComputedStyle(track);
+    span.style.cssText='position:absolute;visibility:hidden;white-space:nowrap;left:-9999px;top:0;';
+    span.style.font=style.font;
+    span.style.letterSpacing=style.letterSpacing;
+    span.style.textTransform=style.textTransform;
+    span.textContent=word+' ';
+    document.body.appendChild(span);
+    const width=span.getBoundingClientRect().width;
+    span.remove();
+    return width;
+  }
+  function renderPartialWords(words){
+    const host=$('partial'), track=$('partialTrack');
+    if(!host||!track)return;
+    track.style.transition='none';
+    if(!words.length){
+      track.textContent='назови способность…';
+      track.style.fontSize='20px';
+      track.style.transform='translateX(0)';
+      host.classList.remove('heard');
+      partialWords=[];
+      return;
+    }
+    host.classList.add('heard');
+    const visible=words.slice(-PARTIAL_MAX_WORDS);
+    track.style.fontSize=partialFontSize(visible.length)+'px';
+    track.textContent=visible.join(' ');
+    track.style.transform='translateX(0)';
+    partialWords=visible;
+  }
+  function setPartialText(shown){
+    const host=$('partial'), track=$('partialTrack');
+    if(!host||!track)return;
+    const text=(shown||'').replace(/\[unk\]/g,'…').trim();
+    if(!text){renderPartialWords([]);return;}
+    const words=text.split(/\s+/).filter(Boolean);
+    const visible=words.slice(-PARTIAL_MAX_WORDS);
+    const prev=partialWords;
+    const shifted=prev.length===PARTIAL_MAX_WORDS&&visible.length===PARTIAL_MAX_WORDS&&prev[0]!==visible[0];
+    if(shifted&&!partialAnimating){
+      const combined=prev.concat(visible.slice(-1));
+      track.style.transition='none';
+      track.style.fontSize=partialFontSize(visible.length)+'px';
+      track.textContent=combined.join(' ');
+      track.style.transform='translateX(0)';
+      const firstWidth=measureWordWidth(track, prev[0]);
+      partialAnimating=true;
+      requestAnimationFrame(()=>{
+        track.style.transition='transform 140ms var(--ease-out)';
+        track.style.transform='translateX(-'+firstWidth+'px)';
+        setTimeout(()=>{
+          partialAnimating=false;
+          renderPartialWords(words);
+        },150);
+      });
+      partialWords=visible;
+      return;
+    }
+    if(!partialAnimating)renderPartialWords(words);
+    partialWords=visible;
+  }
   function resetScreamLevel(){
     const meter = $('screamMeter');
     if(!meter) return;
@@ -267,7 +373,7 @@
     }
     screamThresholds=SCREAM_ZONES;
     meter.hidden=false;
-    meter.style.setProperty('--threshold-db', dbPosition(SCREAM_ZONES.quietMaxDb));
+    renderScreamThresholds(values);
     resetScreamLevel();
   }
   function sendHeroPreview(phrase, scream=null, finalFlush=false){
@@ -555,8 +661,7 @@
       const changed = text !== part;
       part = text;
       const shown = fullText().replace(/\[unk\]/g, '…').trim();
-      $('partial').textContent = shown || 'назови способность…';
-      $('partial').classList.toggle('heard', !!shown);
+      setPartialText(shown);
       onRecognition(changed);
     });
     r.on('result', (m) => {
@@ -633,8 +738,7 @@
     const micShown = wantListening && s.voiceReady && (!!s.talkKey || screamOverlayOn);
     $('mic').classList.toggle('on', micShown);
     if (event === 'listen') {
-      $('partial').textContent = 'назови способность…';
-      $('partial').classList.remove('heard');
+      setPartialText('');
       resetScreamLevel();
       if (micShown) keyClick({ vol: 0.12, tone: 1.2 }); // тихий высокий щелчок — микрофон открыт
     }
