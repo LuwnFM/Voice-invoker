@@ -9,3 +9,19 @@ test('capture loss aborts active recognizer and pending finals without submittin
  vm.runInContext(source.slice(start,end)+'\nabortRecognition();',ctx);
  assert.equal(ctx.listening,false);assert.equal(ctx.rec,null);assert.equal(ctx.flushing.length,0);assert.equal(ctx.flushTimer,null);assert.equal(ctx.preroll.length,0);assert.equal(ctx.prerollSamples,0);assert.equal(removed,1);assert.equal(reset,1);assert.equal(cleared,1);assert.equal(screamResets,1);
 });
+
+test('the HUD distinguishes the saved switch, test mode and temporary game availability',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'..','overlay.html'),'utf8');
+ const start=source.indexOf('  function holdStatus('),end=source.indexOf('  let holdState=',start);
+ assert.ok(start>=0&&end>start);
+ const status=vm.runInNewContext(source.slice(start,end)+';holdStatus');
+ const profile={mode:'active',screamEnabled:true,screamReady:false,screamThresholds:{a:-17}};
+ assert.equal(status({...profile,screamEnabled:false},false),'off');
+ assert.equal(status(profile,false),'Каст пока недоступен');
+ assert.equal(status({...profile,mode:'default'},false),'Ожидание данных Dota');
+ assert.equal(status(profile,true),'Тест без нажатий');
+ assert.equal(status({...profile,screamReady:true},false),'ready');
+ const panel=source.slice(source.indexOf('<div id="mic"'),source.indexOf('<div id="cast"'));
+ assert.doesNotMatch(panel,/Слушаю|Voice Invoker|listeningHero/);
+ assert.match(panel,/LuwnFM/);
+});

@@ -821,6 +821,20 @@
           "No Target"
         ],
         "mechanics": []
+      },
+      "phantom_lancer_juxtapose": {
+        "name": "Juxtapose",
+        "phrases": [
+          "копии",
+          "иллюзии"
+        ],
+        "behavior": [
+          "No Target"
+        ],
+        "mechanics": [
+          "conditional",
+          "requires-active"
+        ]
       }
     },
     "mechanics": [],
@@ -1139,6 +1153,19 @@
           "Point Target"
         ],
         "mechanics": []
+      },
+      "storm_spirit_overload": {
+        "name": "Overload",
+        "phrases": [
+          "перегрузка"
+        ],
+        "behavior": [
+          "No Target"
+        ],
+        "mechanics": [
+          "conditional",
+          "requires-active"
+        ]
       }
     },
     "mechanics": [
@@ -3992,6 +4019,19 @@
           "Unit Target"
         ],
         "mechanics": []
+      },
+      "huskar_berserkers_blood": {
+        "name": "Berserker's Blood",
+        "phrases": [
+          "кровь берсерка"
+        ],
+        "behavior": [
+          "No Target"
+        ],
+        "mechanics": [
+          "conditional",
+          "requires-active"
+        ]
       }
     },
     "mechanics": [
@@ -4523,6 +4563,19 @@
           "No Target"
         ],
         "mechanics": []
+      },
+      "spectre_dispersion": {
+        "name": "Dispersion",
+        "phrases": [
+          "дисперсия"
+        ],
+        "behavior": [
+          "No Target"
+        ],
+        "mechanics": [
+          "conditional",
+          "requires-active"
+        ]
       }
     },
     "mechanics": [
@@ -5505,6 +5558,19 @@
         ],
         "mechanics": [
           "unit-selection"
+        ]
+      },
+      "brewmaster_liquid_courage": {
+        "name": "Liquid Courage",
+        "phrases": [
+          "жидкая смелость"
+        ],
+        "behavior": [
+          "Unit Target"
+        ],
+        "mechanics": [
+          "conditional",
+          "requires-active"
         ]
       }
     },
@@ -6799,6 +6865,19 @@
           "Instant Cast"
         ],
         "mechanics": []
+      },
+      "visage_gravekeepers_cloak": {
+        "name": "Gravekeeper's Cloak",
+        "phrases": [
+          "каменный плащ"
+        ],
+        "behavior": [
+          "No Target"
+        ],
+        "mechanics": [
+          "conditional",
+          "requires-active"
+        ]
       }
     },
     "mechanics": [
@@ -7260,6 +7339,19 @@
           "AOE"
         ],
         "mechanics": []
+      },
+      "shredder_reactive_armor": {
+        "name": "Reactive Armor",
+        "phrases": [
+          "реактивная броня"
+        ],
+        "behavior": [
+          "No Target"
+        ],
+        "mechanics": [
+          "conditional",
+          "requires-active"
+        ]
       }
     },
     "mechanics": [
@@ -7313,6 +7405,19 @@
         ],
         "mechanics": [
           "conditional"
+        ]
+      },
+      "bristleback_bristleback": {
+        "name": "Bristleback",
+        "phrases": [
+          "спина"
+        ],
+        "behavior": [
+          "Point Target"
+        ],
+        "mechanics": [
+          "conditional",
+          "requires-active"
         ]
       }
     },
@@ -7778,6 +7883,19 @@
         ],
         "mechanics": [
           "conditional"
+        ]
+      },
+      "techies_mutually_assured_destruction": {
+        "name": "M.A.D.",
+        "phrases": [
+          "взаимное уничтожение"
+        ],
+        "behavior": [
+          "No Target"
+        ],
+        "mechanics": [
+          "conditional",
+          "requires-active"
         ]
       }
     },
@@ -9353,6 +9471,22 @@
           "follow-up",
           "conditional"
         ]
+      },
+      "dawnbreaker_land": {
+        "name": "Solar Guardian Land",
+        "phrases": [
+          "приземление"
+        ],
+        "behavior": [
+          "No Target",
+          "Hidden",
+          "Instant Cast"
+        ],
+        "mechanics": [
+          "follow-up",
+          "conditional"
+        ],
+        "phaseOf": "dawnbreaker_solar_guardian"
       }
     },
     "mechanics": [

@@ -108,37 +108,227 @@
   .opts button.control{padding:7px 12px;background:#05070a;border:1px solid #000;box-shadow:0 0 0 1px var(--edge)}
   .opts button.control:hover{box-shadow:0 0 0 1px var(--accent)}
   #hotkeyFields>button.control{margin-top:8px;padding:8px 12px}
+  :root{color-scheme:dark;--bg-lo:#10151b;--edge:#33404c;--text:#e9eef4;--muted:#aab8c7;--accent:#83d6ff;--gold:#edc18a;--ready:#87ddba;--bad:#ff9288}
+  html{scroll-padding:104px 0 110px;scrollbar-color:#405160 #10151b}
+  body{padding:94px 20px 116px;font:14px/1.45 "Segoe UI",sans-serif;accent-color:var(--accent)}
+  main,#supportPage{max-width:920px;margin:auto}
+  .brand-header{position:fixed;inset:0 0 auto;z-index:5;display:block;background:#151b22;border-bottom:1px solid var(--edge)}
+  .brand-title{height:44px;padding:0 18px;-webkit-app-region:drag}
+  .brand-header img{width:26px;height:26px}
+  .brand-title h1{font:650 16px "Segoe UI",sans-serif;text-transform:none;letter-spacing:.02em;color:var(--text);background:none}
+  nav{display:flex;padding:0 20px;gap:22px}
+  nav .control,nav #supportNav{padding:10px 2px;background:none;border:0;border-bottom:3px solid transparent;font:600 14px "Segoe UI",sans-serif;color:var(--muted);border-radius:0}
+  nav .control[aria-pressed=true],nav #supportNav[aria-pressed=true]{color:var(--accent);border-color:currentColor}
+  h2{color:var(--gold);font:650 12px "Segoe UI",sans-serif;letter-spacing:.11em;margin:20px 0 10px}
+  details,.panel{background:#161f28;border:1px solid var(--edge);border-radius:10px;box-shadow:none}
+  .summary-row{display:flex;align-items:stretch;gap:8px;margin-top:8px}.diag-summary{margin:0;flex:1;border-radius:7px}
+  .group{padding:0;margin:8px 0;background:#19222c;border-color:#2b3845}
+  .group>summary{list-style:none;padding:13px 16px;font-size:16px;color:var(--text)}
+  .group>summary::after{content:"";float:right;width:7px;height:7px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg);margin:5px 4px}
+  .group[open]>summary::after{transform:rotate(225deg);margin-top:9px}
+  summary:hover,.group>summary:hover{color:var(--accent)}
+  .content{padding:0 16px 12px;overflow-wrap:anywhere}
+  .content>label{display:block;margin:8px 0}
+  .content>.hint:first-child{margin-top:0}
+  .hint,.sub{color:var(--muted);font-size:13px}
+  .opts,.actions{gap:10px;margin:12px 0}
+  .opts label,.control,select,.actions button,.opts button.control,button.key,#mic,footer button{border-radius:7px}
+  select,.control,.opts label,#mic{background:#101820;border:1px solid var(--edge);box-shadow:none;color:var(--text);max-width:100%;min-width:0}
+  select{padding:6px}
+  .opts label:has(input:checked){background:#193449;border-color:#376685}
+  .opts label:has(input[type=number]){flex:1;justify-content:space-between;min-width:240px}
+  .row{border-color:var(--edge);flex-wrap:wrap}
+  #zoneLegend{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;font-size:13px;font-variant-numeric:tabular-nums}
+  #zoneLegend span{background:#101820;border-radius:6px;padding:4px 8px}
+  #screamThresholds .row{display:grid;grid-template-columns:minmax(0,1fr) 116px 116px;gap:8px}
+  #screamThresholds .row label{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:13px}
+  #screamThresholds input.control{flex:1;min-width:0;width:80px;font-variant-numeric:tabular-nums}
+  @media(max-width:540px){#screamThresholds .row{grid-template-columns:1fr 1fr}#screamThresholds .label{grid-column:1/-1}}
+  #screamItemThresholds{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));column-gap:20px}
+  .actions button,.diag-row button,footer button{font:600 14px "Segoe UI",sans-serif;text-transform:none;letter-spacing:normal}
+  .meter{border-radius:6px;width:25%}
+  footer{z-index:4;padding:12px 18px;background:#151b22;gap:10px;flex-wrap:wrap}
+  footer button{padding:0 13px}
+  #restart{background:#8ad6ff;box-shadow:none;color:#0c2433;border:none}
+  #status{min-width:130px;overflow-wrap:anywhere;max-height:64px;overflow:auto;font-size:13px}
+  footer button:hover,.actions button:hover{filter:brightness(1.15)}
+  @media(max-width:600px){body{padding:94px 12px 150px}.content{padding-inline:12px}.mic{flex-wrap:wrap}.meter{width:100%}#hotkeyFields span{white-space:nowrap}footer{padding:10px 12px}}
+  :root{
+    --face:"Segoe UI",sans-serif;--numeric:var(--face);--edge:var(--frame);
+    --paper:#26221f;--inset:#171514;--frame:#665239;--line:#493b2a;--bar:#1c1917;
+    --accent:#f4c57c;--gold:#f3d9a1;--muted:#c7baab;--text:#fff3dc;--bg-lo:#151310;
+    --heading:Georgia,"Times New Roman",serif;--radius:3px;--button-radius:3px;
+  }
+  body{font-family:var(--face);background:radial-gradient(ellipse at 80% 5%,color-mix(in srgb,var(--accent) 7%,transparent),transparent 55%),var(--bg-lo);background-attachment:fixed}
+  .brand-header,footer{background:var(--bar)}
+  .brand-title{background:var(--bar)}
+  .brand-title h1,.group>summary,h2{font-family:var(--heading)}
+  .brand-title h1{font-size:18px;letter-spacing:.025em}
+  nav{align-items:center}
+  .panel,.group,.support-info,#diagnostics{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius)}
+  .group{margin-bottom:12px}
+  .group[open]{border-color:var(--frame);box-shadow:0 6px 16px #0001}
+  .group>summary{display:flex;align-items:center;gap:12px;font-size:17px;font-weight:600;line-height:1.28}
+  .group>summary::after{margin-left:auto;flex:none}
+  .group>summary svg{width:20px;height:20px;fill:none;stroke:var(--accent);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .group[open]>summary{color:var(--text)}
+  .group details,.diag-summary,.opts label,.control,.opts button.control,.actions button,button.key,#mic,select,#save,#zoneLegend span,.diag-row button{
+    background:var(--inset);border:1px solid var(--frame);border-radius:var(--button-radius);box-shadow:none;color:var(--text)
+  }
+  .group details{padding:10px 12px;border-color:var(--line)}
+  .group details[open]>summary{padding-bottom:8px;border-bottom:1px solid var(--line)}
+  .group .panel{background:var(--inset)}
+  .diag-summary{border-left:3px solid var(--ready);font-weight:500;display:flex;align-items:center}
+  .diag-summary.bad{border-left-color:var(--bad)}.diag-summary.wait{border-left-color:var(--gold)}
+  .actions button,.control,.opts button.control,.diag-row button,#save,#restart,button.key{font:600 14px/1.35 var(--face);letter-spacing:normal;text-transform:none;padding:8px 12px}
+  input.control,textarea.control{cursor:text;font-weight:400}
+  button.key.empty{color:var(--muted)}
+  button.key.conflict{color:var(--bad);border-color:var(--bad)}
+  .opts label:has(input:checked){background:color-mix(in srgb,var(--accent) 11%,var(--inset));border-color:color-mix(in srgb,var(--accent) 62%,var(--inset))}
+  input[type=checkbox],input[type=radio]{width:16px;height:16px;flex:none;accent-color:var(--accent)}
+  .opts label,.content>label{font-size:14px;cursor:pointer}
+  .opts:has(#screamEnabled),.opts:has(#screamOverlay){margin:7px 0}
+  .opts:has(#screamEnabled) label,.opts:has(#screamOverlay) label{width:100%;border:0;background:transparent;padding:4px 0;box-shadow:none;justify-content:space-between;flex-direction:row-reverse}
+  #screamEnabled,#screamOverlay{appearance:none;width:36px;height:20px;border:1px solid var(--frame);background:var(--inset);border-radius:16px;cursor:pointer}
+  #screamEnabled::after,#screamOverlay::after{content:"";display:block;width:14px;height:14px;border-radius:50%;background:var(--muted);margin:2px;transition:transform .12s}
+  #screamEnabled:checked,#screamOverlay:checked{background:var(--accent)}
+  #screamEnabled:checked::after,#screamOverlay:checked::after{transform:translateX(16px);background:#10202a}
+  input[type=number],#zoneLegend,#hotkeyFields span{font-family:var(--numeric);font-variant-numeric:tabular-nums}
+  #restart{background:var(--accent);color:#11202c;border-radius:var(--button-radius)}
+  .actions button:hover,#save:hover,button.key:hover,select:hover{border-color:var(--accent)}
+  .row,.diag-row{border-color:var(--line)}
+  .meter{border:0;background:var(--frame);box-shadow:none}
+  #level{background:var(--accent)}
+  .diag-detail,.support-info li{color:var(--muted)}
+  .phrase-list label{gap:6px;padding:4px;overflow-wrap:anywhere}
+  .phrase-list label:has(:checked){color:var(--text)}
+  .phrase-list label:not(:has(:checked)){color:var(--muted)}
+  #jump{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+  #jump a{display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--muted);border-radius:var(--button-radius);padding:7px 9px;font-size:13px;font-weight:600}
+  #jump a:hover,#jump a[aria-current]{background:var(--paper);color:var(--accent)}
+  #jump a::before{content:"";width:6px;height:6px;border:1px solid currentColor;transform:rotate(45deg);flex:none}
+  #jump a[aria-current]::before{background:currentColor}
+  #currentHero{display:block;color:var(--text);font:600 17px var(--heading);overflow-wrap:anywhere;margin:6px 0 16px}
+  .active-profile{display:none}
+  h2{font-size:13px;margin:17px 0 10px;color:var(--gold)}
+  :root .group[open]{box-shadow:inset 0 0 0 3px var(--paper),inset 0 0 0 4px #b5924c38}
+  :root .group>summary{font-size:19px;color:var(--gold)}
+  @media(min-width:840px){
+    #settingsPage{max-width:1120px;padding-left:209px}
+    #jump{position:fixed;top:104px;left:max(18px,calc(50vw - 560px));width:190px;flex-direction:column;flex-wrap:nowrap;max-height:calc(100vh - 200px);overflow:auto;margin:0}
+    #jump a{padding:11px 8px}
+    .active-profile{display:block;padding:14px 10px 4px;color:var(--muted);font-size:13px;border-bottom:1px solid var(--line);margin-bottom:6px}
+  }
+  @media(max-width:600px){nav{gap:14px;padding:0 12px}.group>summary{padding:12px}#jump a{padding:4px}#screamThresholds input.control{padding:6px}}
+  :root .group[open]{
+    --corner:linear-gradient(115deg,#c38c46,#f7d897);
+    background:var(--corner) left top/20px 2px,var(--corner) left top/2px 15px,
+      var(--corner) right top/20px 2px,var(--corner) right top/2px 15px,
+      var(--corner) left bottom/20px 2px,var(--corner) left bottom/2px 15px,
+      var(--corner) right bottom/20px 2px,var(--corner) right bottom/2px 15px,
+      linear-gradient(140deg,#2c261f,var(--paper) 40%);
+    background-repeat:no-repeat;
+  }
+  :root #restart{background:linear-gradient(#ffdfa1,#d4a25f);color:#281b0d}
+  :root .brand-title h1{color:#f9d99b}
+  .developer{font-size:12px;color:var(--muted);border-left:1px solid var(--edge);padding-left:12px}
+  @media(max-width:540px){.developer{font-size:11px;padding-left:7px}.brand-title{padding-left:10px;gap:6px}}
 </style>
 </head>
 <body>
-<header class="brand-header"><div class="brand-title"><img src="/icon.png" alt=""><h1>Voice Invoke</h1></div><button id="supportNav" class="control" type="button" aria-controls="supportPage" aria-expanded="false">Сообщить о проблеме</button></header>
+<header class="brand-header">
+  <div class="brand-title"><img src="/icon.png" alt=""><h1>Voice Invoker</h1><span class="developer">Разработчик · LuwnFM</span></div>
+  <nav aria-label="Разделы">
+    <button class="control" id="settingsNav" aria-controls="settingsPage" aria-pressed="true">Настройки</button>
+    <button class="control" id="supportNav" aria-controls="supportPage" aria-pressed="false">Поддержка</button>
+  </nav>
+</header>
 <main id="settingsPage" aria-label="Настройки">
-
-<h2>Проверка</h2>
-<div class="panel" id="diagnostics">Загрузка...</div>
-<div id="diagSummary" class="diag-summary" role="status">Проверка…</div>
-<div class="actions diag-actions" id="diagnosticActions"><button id="refreshReport">Обновить статус</button><button id="repairGsi">Проверить GSI</button><button id="pickDota">Указать папку Dota</button><button id="restartDota">Восстановить GSI и перезапустить Dota</button><button id="restartVoice">Перезапустить распознавание</button><button id="previewAbility">Проверить анимацию способности</button></div>
-<h2>Клавиши в Dota</h2>
-<p class="hint">Нажми на поле клавиши, затем нужную клавишу или кнопку мыши (колёсико, 4, 5). Esc — отмена. Красный цвет — конфликт. Бинды должны совпадать с Dota; Steam не редактируется.</p>
+<aside id="jump" aria-label="Быстрый переход">
+  <div class="active-profile">Профиль героя<strong id="currentHero">Авто</strong></div>
+  <a href="#voiceSection">Голос и крик</a><a href="#heroSection">Герой и фразы</a>
+  <a href="#keysSection">Управление</a><a href="#itemsSection">Предметы</a><a href="#appSection">Приложение</a>
+</aside>
+<div class="summary-row"><div id="diagSummary" class="diag-summary" role="status">Проверка…</div><button class="control" id="showDiagnostics">Диагностика</button></div>
+<h2 id="voiceSection">Голос и распознавание</h2>
+<details class="group" open><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0z M5 10v2a7 7 0 0 0 14 0v-2 M12 19v3 M9 22h6"/></svg>Микрофон</summary>
+<div class="content">
+<div class="mic">
+  <select id="mic"><option value="">Стандартный (как в Windows)</option></select>
+  <div class="meter"><div id="level"></div></div>
+</div>
+<p class="hint">Говори — полоска должна двигаться. Новый микрофон заработает после перезапуска.</p>
+<div class="opts" style="margin-top: 10px">
+  <label><input type="radio" name="listen" value="hold"> Пока зажата клавиша голосового чата</label>
+  <label><input type="radio" name="listen" value="always"> Всегда</label>
+</div>
+</div></details>
+<details class="group" open><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4 M6 6v12 M10 2v20 M14 8v8 M18 5v14 M22 10v4"/></svg>Оверлей и крик</summary>
+<div class="content">
+<p class="hint">Удерживай голос выше порога нужного действия. Таймер показывает удержание самой громкой достигнутой зоны. У двух верхних порогов полоса слегка дрожит. Перед следующим криком сделай паузу в 0,3 с.</p>
+<div class="opts"><label><input id="screamEnabled" type="checkbox"> Применять способности и предметы криком</label></div>
+<div class="opts"><label><input id="screamOverlay" type="checkbox"> Показывать шкалу громкости и слова</label></div>
+<div class="opts"><label>Начало крика, дБ <input id="screamStartDb" type="number" class="control" min="-60" max="0" step="0.5" style="width:110px"></label><label>Для предметов, с <input id="screamHoldSec" type="number" class="control" min="0.1" max="60" step="0.1" style="width:110px"></label></div>
+<p class="hint">Справа на шкале — самый высокий заданный порог. При одинаковом пороге сработает первое доступное действие. Для раздельных команд задай разные пороги. Очисти порог в дБ, чтобы отключить действие. Для способностей по умолчанию задано −17 дБ.</p>
+<div id="zoneLegend"></div>
+<details><summary>Способности героя · порог и удержание</summary><p class="hint">Обычные способности — 0,3 с, ульты и Катаклизм — 0,5 с. Минимум 0,1 с. Очисти время, чтобы вернуть стандартное значение.</p><div id="screamThresholds"></div></details>
+<details><summary>Слоты предметов · дБ</summary><div id="screamItemThresholds"></div></details>
+</div></details>
+<h2 id="heroSection">Герой и фразы</h2>
+<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 4v5q0 6-9 11Q3 17 3 11V6Z M8 12l3 3 5-6"/></svg>Профиль героя</summary>
+<div class="content">
+<p class="hint">Авто определяет героя по данным Dota. Вручную можно проверить фразы. Для каста герой должен совпадать с данными игры.</p>
+<div class="opts">
+  <label><input type="radio" name="heroProfileMode" value="auto"> Авто (по GSI)</label>
+  <label><input type="radio" name="heroProfileMode" value="manual"> Вручную</label>
+</div>
+<div class="actions"><label>Герой <select class="control" id="manualHero"><option value="">—</option></select></label></div>
+</div></details>
+<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H9l-6 4Z M7 9h10 M7 13h6"/></svg>Голосовые фразы</summary>
+<div class="content">
+<p class="hint" id="phrasesHint">Выбирай только нужные фразы. Снятая галочка исключает фразу из грамматики после перезапуска. Встроенные фразы нельзя удалить, только отключить. Добавляй свои слова и фразы из словаря модели. Пользовательские фразы можно отключить или удалить. Распознавание похожих слов всё равно может ошибаться.</p>
+<div class="actions"><input id="wordSearch" class="control" placeholder="Поиск слова в словаре"><button id="wordFind">Найти слова</button></div><p id="wordResults" class="hint" style="user-select:text"></p>
+<div id="phrases"></div>
+<div id="heroPhrases" hidden></div>
+</div></details>
+<h2 id="keysSection">Управление в Dota</h2>
+<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2Z M6 9h1 M11 9h1 M16 9h1 M7 15h10"/></svg>Клавиши в Dota</summary>
+<div class="content">
+<p class="hint">Нажми на поле и задай клавишу или кнопку мыши. Esc отменяет ввод. Красным отмечены конфликты. Назначения должны совпадать с Dota.</p>
 <div class="actions"><button id="importBinds">Импортировать клавиши Dota</button><button id="copyLaunchFlag">Скопировать параметр запуска Steam</button></div>
 <label><input type="checkbox" id="autoSyncBindings" checked> Автоматическая синхронизация клавиш</label>
 <label><input type="checkbox" id="syncQuickcast" checked> Синхронизация Quickcast</label>
 <label><input type="checkbox" id="bindingNotifications" checked> Уведомления об изменениях</label>
 <div class="panel" id="dota"></div>
-
-
-
-<h2>Каст</h2>
-<p class="hint">Как у тебя в Dota. При обычном касте плагин после клавиши способности кликает под курсором.</p>
+</div></details>
+<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l15 15 M3 3l2 6 8 8 M3 3l6 2 8 8 M12 18l6-6 M17 17l4 4"/></svg>Каст</summary>
+<div class="content">
+<p class="hint">Выбери тот же режим, что и в Dota.</p>
 <div class="opts" style="margin-top: 10px">
   <label><input type="radio" name="castMode" value="click"> Обычный каст (клавиша + клик)</label>
   <label><input type="radio" name="castMode" value="quickcast"> Быстрый каст (только клавиша)</label>
-  <div class="sub">Режим должен совпадать с Dota: лишний клик после Quickcast может выделить врага. При включённой синхронизации неизвестный режим слота использует только клавишу. Для общего ручного обычного каста отключи синхронизацию Quickcast или назначь обычный режим конкретному слоту. Для восстановления выбора назначь «Выбрать героя» (обычно F1) или считай клавиши Dota.</div>
+  <div class="sub">При синхронизации Quickcast для неизвестного режима используется только клавиша. Чтобы добавить клик, укажи обычный режим слота или отключи синхронизацию.</div>
 </div>
 
 <div class="actions"><label>Слот 1 <select class="control" id="slot1Mode"><option value="">Общий режим</option><option value="click">Обычный</option><option value="quickcast">Быстрый</option></select></label><label>Слот 2 <select class="control" id="slot2Mode"><option value="">Общий режим</option><option value="click">Обычный</option><option value="quickcast">Быстрый</option></select></label></div>
-
-<h2>Горячие клавиши и скорость нажатий</h2>
+</div></details>
+<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h14v11H5Z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3"/></svg>Блокировка ручных клавиш</summary>
+<div class="content">
+<p class="hint">Только при готовом голосовом касте и свежем GSI. При сбое ручное управление остаётся доступным.</p>
+<div class="opts">
+  <label><input type="checkbox" name="block" value="invoke"> Invoke</label>
+  <label><input type="checkbox" name="block" value="slot1"> Слот 1</label>
+  <label><input type="checkbox" name="block" value="slot2"> Слот 2</label>
+</div>
+</div></details>
+<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16 M4 12h16 M4 18h16 M8 4v4 M16 10v4 M10 16v4"/></svg>Совместимость ввода</summary>
+<div class="content">
+<div class="opts"><label>Удержание клавиши (0 = прежний ввод) <select id="inputHoldMs"><option value="0">0 мс</option><option value="20">20 мс</option><option value="30">30 мс</option><option value="40">40 мс</option><option value="50">50 мс</option><option value="75">75 мс</option><option value="100">100 мс</option></select></label><label><input id="debugSteps" type="checkbox"> Подробный журнал ввода</label></div>
+<div class="opts"><label><input id="selectHeroBeforeCast" type="checkbox"> Выбирать героя перед кастом (перемещает камеру к герою)</label></div>
+<p class="hint">Для диагностики выбери 40 мс и включи журнал. Сохрани и перезапусти. При запуске через диагностический BAT удержание 40 мс, журнал и безопасная графика включены до отключения диагностического режима через BAT.</p>
+</div></details>
+<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l-8 12h7l-1 8 10-13h-8Z"/></svg>Горячие клавиши и скорость нажатий</summary>
+<div class="content">
 <p class="hint">Ctrl+Shift + выбранная F-клавиша. Все шесть сочетаний должны различаться. Изменения вступят в силу после сохранения и перезапуска. Ускоренный и турбо-профили экспериментальные.</p>
 <div class="panel" id="hotkeyFields" style="padding:10px">
 <label style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0">Включить / выключить<span>Ctrl+Shift+ <select data-hotkey="toggle"><option value="F1">F1</option><option value="F2">F2</option><option value="F3">F3</option><option value="F4">F4</option><option value="F5">F5</option><option value="F6">F6</option><option value="F7" selected>F7</option><option value="F8">F8</option><option value="F9">F9</option><option value="F10">F10</option><option value="F11">F11</option><option value="F12">F12</option></select></span></label>
@@ -149,60 +339,38 @@
 <label style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0">Турбо-профиль<span>Ctrl+Shift+ <select data-hotkey="turbo"><option value="F1">F1</option><option value="F2">F2</option><option value="F3">F3</option><option value="F4">F4</option><option value="F5">F5</option><option value="F6">F6</option><option value="F7">F7</option><option value="F8">F8</option><option value="F9">F9</option><option value="F10">F10</option><option value="F11">F11</option><option value="F12" selected>F12</option></select></span></label>
 <button id="resetHotkeys" type="button" class="control">Сбросить горячие клавиши</button>
 </div>
-
-<h2>Микрофон</h2>
-<div class="mic">
-  <select id="mic"><option value="">Стандартный (как в Windows)</option></select>
-  <div class="meter"><div id="level"></div></div>
-</div>
-<p class="hint">Говори — полоска должна двигаться. Новый микрофон заработает после перезапуска.</p>
-<div class="opts" style="margin-top: 10px">
-  <label><input type="radio" name="listen" value="hold"> Пока зажата клавиша голосового чата</label>
-  <label><input type="radio" name="listen" value="always"> Всегда</label>
-</div>
-
-<h2>Блокировка ручных клавиш</h2>
-<p class="hint">Только при готовом голосовом касте и свежем GSI. При сбое ручное управление остаётся доступным.</p>
-<div class="opts">
-  <label><input type="checkbox" name="block" value="invoke"> Invoke</label>
-  <label><input type="checkbox" name="block" value="slot1"> Слот 1</label>
-  <label><input type="checkbox" name="block" value="slot2"> Слот 2</label>
-</div>
-
-<h2>Голосовые фразы</h2>
-<p class="hint" id="phrasesHint">Выбирай только нужные фразы. Снятая галочка исключает фразу из грамматики после перезапуска. Встроенные фразы нельзя удалить, только отключить. Добавляй свои слова и фразы из словаря модели. Пользовательские фразы можно отключить или удалить. Распознавание похожих слов всё равно может ошибаться.</p>
-<div class="actions"><input id="wordSearch" class="control" placeholder="Поиск слова в словаре"><button id="wordFind">Найти слова</button></div><p id="wordResults" class="hint" style="user-select:text"></p>
-<div id="phrases"></div>
-<div id="heroPhrases" hidden></div>
-<h2>Фразы для слотов предметов</h2>
+</div></details>
+<h2 id="itemsSection">Предметы</h2>
+<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3Z M3 12h18 M12 4v16"/></svg>Фразы для слотов предметов</summary>
+<div class="content">
 <p class="hint">Введи любое слово или фразу из словаря модели, по одной на строку. Пустой список отключает голосовой слот. Фразы отключённых способностей можно использовать здесь; одинаковые активные команды не допускаются. Команда применяет предмет, который находится в этом слоте сейчас. Без свежего GSI предметы не применяются.</p>
 <div id="itemPhrases"></div>
-<p class="hint">Порог крика для слотов предметов (дБ, пусто — выключено). Работает при включённом применении криком.</p>
-<div id="screamItemThresholds" class="panel"></div>
-<h2>Фразы конкретных предметов</h2>
+
+</div></details>
+<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-5 9 5v10l-9 5-9-5Z M3 7l9 5 9-5 M12 12v10"/></svg>Фразы конкретных предметов</summary>
+<div class="content">
 <p class="hint">Предмет ищется по имени в текущем инвентаре, даже если его переложили. Например, item_rod_of_atos — «корни». Фразы слотов выше остаются независимыми. Нужна клавиша каждого используемого слота и свежий GSI.</p>
 <div id="namedItemPhrases" class="panel"></div><div class="actions"><button id="addNamedItem">Добавить фразы предмета</button></div>
-<h2>Индивидуальный режим каста предметов</h2>
-<p class="hint">Режим конкретного предмета имеет приоритет над режимом его текущего слота. Это не меняет бинды Dota. Выбирай только режим, соответствующий настройкам игры. Добавь предмет из GSI или введи его внутреннее имя (item_…). Голосовые команды назначаются выше: либо слоту, либо конкретному предмету. Здесь указывается только режим нажатия. Например: назначь слоту 2 фразу «корни» (если она есть в словаре), помести туда Rod of Atos и добавь здесь item_rod_of_atos с нужным режимом. При перестановке предмета его режим сохраняется, но фраза остаётся у прежнего слота. Без фразы слота или конкретного предмета голосовой команды нет. При успешной синхронизации режимы конкретных предметов из Dota учитываются автоматически.</p>
+</div></details>
+<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18 M3 12h18 M3 18h18 M7 3v6 M17 9v6 M9 15v6"/></svg>Режим каста предметов</summary>
+<div class="content">
+<p class="hint">Укажи внутреннее имя предмета, например item_rod_of_atos. Его режим важнее режима слота и сохраняется при перестановке. При синхронизации используются настройки Dota.</p>
 <datalist id="knownItems"></datalist><div id="itemCastModes" class="panel"></div><div class="actions"><button id="addItemMode">Добавить предмет</button></div>
-<h2>Применение способностей криком</h2>
-<p class="hint">Выключено по умолчанию. При включении громкий протяжный крик применяет способность текущего героя или предмет. Порог в децибелах задаётся для каждой способности и предмета отдельно: чем выше порог (ближе к 0), тем громче нужно крикнуть. Работает для любого героя из профиля, включая Инвокера.</p>
-<div class="opts"><label><input id="screamEnabled" type="checkbox"> Включить применение криком</label></div>
-<div id="screamThresholds" class="panel"></div>
-<h2>Совместимость ввода</h2>
-<div class="opts"><label>Удержание клавиши (0 = прежний ввод) <select id="inputHoldMs"><option value="0">0 мс</option><option value="20">20 мс</option><option value="30">30 мс</option><option value="40">40 мс</option><option value="50">50 мс</option><option value="75">75 мс</option><option value="100">100 мс</option></select></label><label><input id="debugSteps" type="checkbox"> Подробный журнал ввода</label></div>
-<p class="hint">Для диагностики выбери 40 мс и включи журнал. Сохрани и перезапусти. При запуске через диагностический BAT удержание 40 мс, журнал и безопасная графика включены до отключения диагностического режима через BAT.</p>
-<h2>Профиль героя</h2>
-<p class="hint">Авто — профиль выбирается по герою из GSI. Вручную — выбери героя для теста или если GSI не сообщает героя; нажатия работают только при совпадении свежего GSI. Все варианты способностей, форм, переключателей и особых ситуаций описаны в профиле. Раздел «Голосовые фразы» ниже показывает фразы текущего профиля: для Инвокера их можно включать и отключать, для других героев фразы встроены в профиль.</p>
-<div class="opts">
-  <label><input type="radio" name="heroProfileMode" value="auto"> Авто (по GSI)</label>
-  <label><input type="radio" name="heroProfileMode" value="manual"> Вручную</label>
-</div>
-<div class="actions"><label>Герой <select class="control" id="manualHero"><option value="">—</option></select></label></div>
-<h2>Автозапуск</h2>
+</div></details>
+<h2 id="appSection">Приложение</h2>
+<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-7 4 14 3-7h5"/></svg>Диагностика и восстановление</summary>
+<div class="content">
+<div class="panel" id="diagnostics">Загрузка...</div>
+
+<div class="actions diag-actions" id="diagnosticActions"><button id="refreshReport">Обновить статус</button><button id="repairGsi">Проверить GSI</button><button id="pickDota">Указать папку Dota</button><button id="restartDota">Восстановить GSI и перезапустить Dota</button><button id="restartVoice">Перезапустить распознавание</button><button id="previewAbility">Проверить анимацию способности</button></div>
+</div></details>
+<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v9 M6 5a9 9 0 1 0 12 0"/></svg>Автозапуск</summary>
+<div class="content">
 <div class="opts"><label><input id="autorun" type="checkbox"> Добавлять в автозапуск Windows (без запуска Dota)</label></div>
 <p class="hint">При включении старые записи Voice Invoker в автозапуске удаляются, чтобы не дублировались версии. Отключение удаляет все такие записи.</p>
-<h2>Дополнительно</h2>
+</div></details>
+<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16 M4 12h16 M4 18h16 M8 4v4 M16 10v4 M10 16v4"/></svg>Модель и тест распознавания</summary>
+<div class="content">
 <div class="opts"><label><input id="useV3Preview" type="checkbox"> Vosk V3.1 (полная модель, после перезапуска)</label><button id="importV3Model" type="button" class="control">Импорт архива V3.1</button></div><p class="hint" id="v3ModelHint">V3.1 — полная модель с лексикой всех героев. V2 остаётся резервной; принимается только проверенный архив.</p>
 <div class="opts" id="experimentalModels">
   <label><input type="radio" name="experimentalModel" value="" checked> Обычная модель</label>
@@ -213,21 +381,22 @@
 <p class="hint">Экспериментальные режимы меняют параметры декодера Vosk (frames-per-chunk, max-active, beam, lattice-beam). Требуется перезапуск; проверяй на реальной речи.</p>
 <div class="opts"><label><input id="testOnly" type="checkbox"> Тест распознавания без нажатий (после перезапуска)</label></div>
 <p class="hint">Тест слушает микрофон постоянно, показывает совпадения в диагностике, не применяет способности и не блокирует клавиши. Чтобы вернуться к игре, отключи тест и перезапусти.</p>
+</div></details>
 </main>
 <section id="supportPage" aria-label="Поддержка" hidden>
 <h2>Поддержка</h2>
 <div class="panel support-info">
-  <p><strong>Основной способ:</strong> напиши разработчику в Telegram — <button type="button" id="supportTelegram" class="support-link">@luwned</button>.</p>
+  <p>Напиши разработчику в Telegram — <button type="button" id="supportTelegram" class="support-link">@luwned</button>.</p>
   <p>Кратко опиши проблему и приложи отчёт и журналы. Удобнее всего сохранить ZIP и отправить его в Telegram.</p>
   <div class="actions"><button id="copyReport">Скопировать отчёт</button><button id="exportLogs">Экспорт журналов ZIP</button><button id="openLogs">Открыть папку журналов</button></div>
-  <p><strong>Если отправляешь файлы отдельно:</strong></p>
+  <details><summary>Какие журналы приложить</summary>
   <ul>
     <li>Каст, модель, микрофон: <code>log.txt</code> и <code>log.previous.txt</code> (до четырёх предыдущих запусков).</li>
     <li>Запуск Dota или GSI: <code>log.txt</code>, <code>launcher-startup.log</code>.</li>
     <li>Вылет или зависание: <code>log.txt</code>, <code>launcher.log</code>.</li>
     <li>Установка или обновление: <code>installer.log</code>, если есть.</li>
     <li>Бинды: скриншот настроек и обезличенный фрагмент файла с ошибкой.</li>
-  </ul>
+  </ul></details>
   <p>Папка: <code>%APPDATA%\VoiceInvoker</code> (Win+R). ZIP содержит отчёт и доступные журналы, включая предыдущие запуски, но не config.json. Проверь личные пути, Steam ID, токены и приватные фразы перед отправкой. Ничего не отправляется автоматически.</p>
   <p>Альтернатива: <button id="supportIssues" class="support-link" type="button">GitHub Issues</button> (только обезличенные данные).</p>
 </div>
@@ -247,12 +416,13 @@
   <span id="status"></span>
 </footer>
 
+<script src="/scream-detector.js"></script>
 <script>
   const DOTA = [
     ['quas', 'Quas', 'сфера льда'], ['wex', 'Wex', 'сфера молний'], ['exort', 'Exort', 'сфера огня'],
     ['invoke', 'Invoke', ''], ['slot1', 'Слот 1', 'первая собранная способность'], ['slot2', 'Слот 2', 'вторая собранная способность'],
     ['selectHero','Выбрать героя','Клавиша Dota для восстановления выбора своего героя'],
-    ['voice', 'Голосовой чат', 'зажимаешь — плагин слушает'],
+    ['voice', 'Голосовой чат', 'удерживай для распознавания'],
     ...Array.from({length:6},(_,i)=>['item'+(i+1),'Предмет '+(i+1),'Необязательно']),
     ['neutral','Нейтральный предмет','Необязательно'],['teleport','Телепорт','Необязательно'],
   ];
@@ -276,11 +446,33 @@
     return CODE_NAMES[code] || '';
   }
 
-  const state = { keys: {}, voice: '', disabledHeroPhrases: {}, customHeroPhrases: {}, screamThresholds: {} };
+  const state = { abilityHoldMs:{}, keys: {}, voice: '', disabledHeroPhrases: {}, customHeroPhrases: {}, screamThresholds: {} };
   let loadedBindingGeneration=null,loadedBindingSnapshot='';
   let waiting = null; // { id, btn }
   const $ = (s) => document.querySelector(s);
   const status = (text, cls = '') => { $('#status').textContent = text; $('#status').className = cls; };
+  $('#showDiagnostics').onclick=()=>{
+    const section=$('#diagnostics').closest('details');
+    section.open=true;
+    section.scrollIntoView({block:'start'});
+  };
+  const links=[...document.querySelectorAll('#jump a')];
+  function highlightSection(){
+    if($('#settingsPage').hidden)return;
+    const active=links.filter(link=>$(link.getAttribute('href')).getBoundingClientRect().top<=146).at(-1)||links[0];
+    for(const link of links){
+      if(link===active)link.setAttribute('aria-current','location');
+      else link.removeAttribute('aria-current');
+    }
+  }
+  window.addEventListener('scroll',highlightSection,{passive:true});
+  for(const link of links)link.addEventListener('click',e=>{
+    e.preventDefault();
+    const heading=$(link.getAttribute('href'));
+    heading.nextElementSibling.open=true;
+    heading.scrollIntoView({block:'start'});
+  });
+  highlightSection();
   let settingsScroll=0;
   function showSupport(open){
     if(open){
@@ -291,11 +483,12 @@
     $('#supportPage').hidden=!open;
     $('#save').hidden=open;
     $('#restart').hidden=open;
-    $('#supportNav').textContent=open?'К настройкам':'Сообщить о проблеме';
-    $('#supportNav').setAttribute('aria-expanded',String(open));
+    $('#settingsNav').setAttribute('aria-pressed',String(!open));
+    $('#supportNav').setAttribute('aria-pressed',String(open));
     window.scrollTo(0,open?0:settingsScroll);
   }
-  $('#supportNav').onclick=()=>showSupport($('#supportPage').hidden);
+  $('#supportNav').onclick=()=>{if($('#supportPage').hidden)showSupport(true);};
+  $('#settingsNav').onclick=()=>{if($('#settingsPage').hidden)showSupport(false);};
 
   const getKey = (id) => (id === 'voice' ? state.voice : state.keys[id] || '');
   function setKey(id, key) {
@@ -567,7 +760,9 @@
     const sync=()=>{
       const ids=new Set([...host.querySelectorAll('input[data-hero-spell]')].map(b=>b.dataset.heroSpell));
       for(const id of ids){
-        const list=[...host.querySelectorAll('input[data-hero-spell="'+id+'"]')].filter(b=>!b.checked).map(b=>b.dataset.heroPhrase);
+        const shown=[...host.querySelectorAll('input[data-hero-spell="'+id+'"]')];
+        const unavailable=(state.disabledHeroPhrases[id]||[]).filter(f=>!shown.some(b=>b.dataset.heroPhrase===normalize(f)));
+        const list=[...unavailable,...shown.filter(b=>!b.checked).map(b=>b.dataset.heroPhrase)];
         if(list.length)state.disabledHeroPhrases[id]=list;else delete state.disabledHeroPhrases[id];
       }
     };
@@ -628,18 +823,69 @@
     const hint=$('#phrasesHint');
     if(hint)hint.textContent=invoker?INVOKER_PHRASES_HINT:'Профиль «'+(profile.name||profile.hero||'герой')+'»: встроенные фразы можно включать и отключать, а свои фразы добавлять с проверкой словаря. Если отключить все, герой не будет распознавать команды. Для Инвокера настройки отдельные.';
   }
+  function refreshZones(){
+    const fields=/** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('[data-scream-threshold],[data-named-scream]'));
+    const value=el=>el.value===''?NaN:Math.round(Math.max(-60,Math.min(0,Number(el.value)))*10)/10;
+    const {levels,colors}=globalThis.createScreamScale([...fields].map(value));
+    const host=$('#zoneLegend');
+    host.replaceChildren();
+    levels.forEach((db,i)=>{
+      const tag=document.createElement('span');
+      tag.style.color=colors[i];
+      tag.textContent='№'+(i+1)+' · '+String(db).replace('.',',').replace('-','−')+' дБ';
+      host.append(tag);
+    });
+    for(const field of fields){
+      const i=levels.indexOf(value(field));
+      field.style.borderColor=colors[i]||'';
+      field.title=i<0?'Выключено':'Зона '+(i+1);
+    }
+  }
+  document.addEventListener('input',event=>{
+    if(event.target instanceof window.HTMLInputElement && event.target.matches('[data-scream-threshold],[data-named-scream]'))refreshZones();
+  });
+  function lowestAbilityThreshold(){
+    const vals=[.../** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('input[data-scream-threshold],input[data-named-scream]'))].filter(el=>el.value!=='').map(el=>Number(el.value)).filter(Number.isFinite);
+    return vals.length?Math.min(...vals):-26;
+  }
+  function clampScreamStart(){
+    const el=$('#screamStartDb');if(!el)return;
+    const lowest=lowestAbilityThreshold();
+    const v=Number(el.value);
+    el.value=String(Math.max(-60,Math.min(lowest,el.value===''?-26:v)));
+  }
   function buildScreamThresholds(c){
     const host=$('#screamThresholds');host.replaceChildren();
-    const abilities=c.heroAbilities||[];
+    const abilities=[...(c.heroAbilities||[])];
+    if(abilities.some(a=>a.id==='invoker_sun_strike')){
+      abilities.splice(abilities.findIndex(a=>a.id==='invoker_sun_strike')+1,0,{id:'invoker_cataclysm',name:'Cataclysm',defaultHoldMs:500});
+    }
     if(!abilities.length){const note=document.createElement('p');note.className='hint';note.textContent='Для текущего профиля нет способностей.';host.append(note);return;}
     for(const ability of abilities){
       const row=document.createElement('div');row.className='row';
       const label=document.createElement('div');label.className='label';label.textContent=ability.name||ability.id;
-      const input=document.createElement('input');input.type='number';input.className='control';input.min='-60';input.max='0';input.step='0.5';input.placeholder='выкл';input.dataset.screamThreshold=ability.id;input.style.width='110px';
+      if(ability.mechanics?.includes('requires-active'))label.append(' · с улучшением');
+      const input=document.createElement('input');input.type='number';input.className='control';input.min='-60';input.max='0';input.step='0.5';input.placeholder='выкл';input.setAttribute('aria-label',label.textContent+' (дБ)');input.dataset.screamThreshold=ability.id;input.style.width='110px';
       const saved=state.screamThresholds?.[ability.id];
-      input.value=Number.isFinite(saved)?String(saved):'';
-      input.addEventListener('change',()=>{const db=Number(input.value);if(input.value!==''&&Number.isFinite(db))state.screamThresholds[ability.id]=Math.round(db*10)/10;else delete state.screamThresholds[ability.id];status('Есть несохранённые изменения');});
-      row.append(label,input);host.append(row);
+      const fallback=c.screamDefaults?.quietMaxDb ?? -17;
+      input.value=Number.isFinite(saved)?String(saved):saved===null?'':String(fallback);
+      input.addEventListener('change',()=>{const db=Number(input.value);if(input.value!==''&&Number.isFinite(db))state.screamThresholds[ability.id]=Math.round(db*10)/10;else state.screamThresholds[ability.id]=null;clampScreamStart();status('Есть несохранённые изменения');});
+      const dbLabel=document.createElement('label'), timeLabel=document.createElement('label');
+      const time=document.createElement('input');
+      time.type='number';time.className='control';time.min='0.1';time.step='0.1';
+      time.dataset.abilityHold=ability.id;
+      time.setAttribute('aria-label',label.textContent+' — удержание в секундах');
+      const standard=ability.defaultHoldMs??300;
+      time.value=String((state.abilityHoldMs[ability.id]??standard)/1000);
+      time.onchange=()=>{
+        const ms=Math.round(Number(time.value)*1000);
+        if(time.value===''||!Number.isFinite(ms))delete state.abilityHoldMs[ability.id];
+        else state.abilityHoldMs[ability.id]=Math.max(100,ms);
+        time.value=String((state.abilityHoldMs[ability.id]??standard)/1000);
+      };
+      dbLabel.append(input,'дБ');
+      timeLabel.append(time,'с');
+      row.append(label,dbLabel,timeLabel);host.append(row);
     }
   }
   function buildScreamItemThresholds(c){
@@ -647,7 +893,7 @@
     for(const slot of c.itemSlots||[]){
       const row=document.createElement('div');row.className='row';
       const label=document.createElement('div');label.className='label';label.textContent=slot.name;
-      const input=document.createElement('input');input.type='number';input.className='control';input.min='-60';input.max='0';input.step='0.5';input.placeholder='выкл';input.dataset.screamThreshold=slot.id;input.style.width='110px';
+      const input=document.createElement('input');input.type='number';input.className='control';input.min='-60';input.max='0';input.step='0.5';input.placeholder='выкл';input.setAttribute('aria-label',label.textContent+' (дБ)');input.dataset.screamThreshold=slot.id;input.style.width='110px';
       const saved=state.screamThresholds?.[slot.id];
       input.value=Number.isFinite(saved)?String(saved):'';
       input.addEventListener('change',()=>{const db=Number(input.value);if(input.value!==''&&Number.isFinite(db))state.screamThresholds[slot.id]=Math.round(db*10)/10;else delete state.screamThresholds[slot.id];status('Есть несохранённые изменения');});
@@ -655,10 +901,15 @@
     }
   }
   function collectScreamThresholds(){
-    const out={};
+    // Keep overrides for heroes outside the currently displayed profile.
+    const out=Object.fromEntries(Object.entries(state.screamThresholds).filter(([id])=>!id.startsWith('item_')));
     for(const input of document.querySelectorAll('input[data-scream-threshold]')){
       const el=/** @type {HTMLInputElement} */ (input);
-      if(el.value==='')continue;
+      if(el.value===''){
+        // Пустое поле способности — явное отключение (иначе действует порог по умолчанию).
+        if(!el.dataset.screamThreshold.startsWith('item_'))out[el.dataset.screamThreshold]=null;
+        continue;
+      }
       const db=Number(el.value);
       if(Number.isFinite(db)&&db>=-60&&db<=0)out[el.dataset.screamThreshold]=Math.round(db*10)/10;
     }
@@ -671,7 +922,7 @@
     }
     return out;
   }
-  function buildPhrases(c){buildInvokerPhrases(c);buildHeroPhrases(c);buildScreamThresholds(c);buildScreamItemThresholds(c);}
+  function buildPhrases(c){buildInvokerPhrases(c);buildHeroPhrases(c);buildScreamThresholds(c);buildScreamItemThresholds(c);refreshZones();}
   function selectedExclusions(){
     const out={};for(const b of /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('#phrases input[data-spell]'))){out[b.dataset.spell]??=[];if(!b.checked)out[b.dataset.spell].push(b.dataset.phrase);}return out;
   }
@@ -725,14 +976,15 @@
       if(d.launchOptionsIssue==='unreadable')rows.push({title:'Не удалось проверить сохранённые параметры Steam',detail:'Открой свойства Dota в Steam и проверь параметры запуска. Неизвестные или повреждённые настройки не перезаписываются.',status:'wait'});
       if(d.running===true)rows.push({title:'Оконный режим Dota без рамки',detail:d.windowedLaunch===true?'Параметры -windowed и -noborder присутствуют. Фактический режим окна проверь в настройках видео Dota.':d.windowedLaunch===false?'Нет полного набора параметров или есть -fullscreen. Если оверлей не виден, выбери окно без рамки в Dota или перезапусти игру.':'Параметры процесса недоступны. Если оверлей не виден, выбери окно без рамки в настройках видео Dota.',status:d.windowedLaunch===true?'good':'wait',...(d.windowedLaunch!==true?{action:'Перезапустить Dota',target:'#restartDota'}:{})});
       const hp=d.heroProfile||{};
+      $('#currentHero').textContent=hp.name||'Авто';
       if(settingsConfig){
         const profileKey=JSON.stringify([hp.hero,hp.mode,hp.manual,hp.gsiHero,hp.form,(d.heroAbilities||[]).length]);
-        if(profileKey!==lastPhrasesProfileKey){lastPhrasesProfileKey=profileKey;settingsConfig.heroProfile=hp;settingsConfig.heroAbilities=d.heroAbilities||[];buildHeroPhrases(settingsConfig);buildScreamThresholds(settingsConfig);}
+        if(profileKey!==lastPhrasesProfileKey){lastPhrasesProfileKey=profileKey;settingsConfig.heroProfile=hp;settingsConfig.heroAbilities=d.heroAbilities||[];buildHeroPhrases(settingsConfig);buildScreamThresholds(settingsConfig);refreshZones();}
       }
       const hpMode=hp.mode==='active'?'активен':hp.mode==='preview'?'предпросмотр':hp.mode==='mismatch'?'не совпадает с GSI':hp.mode==='invoker'?'Инвокер':hp.mode==='unavailable'?'недоступен':'ожидание';
       const invokerProfile=!hp.hero||hp.mode==='invoker'||hp.hero==='npc_dota_hero_invoker';
       const profileActive=hp.mode==='active'||hp.mode==='invoker';
-      const heroName=d.hero?d.hero.replace('npc_dota_hero_',''):'';
+      const heroName=settingsConfig?.heroProfiles?.find(h=>h.id===d.hero)?.displayName||hp.name||'—';
       const keySummary=invokerProfile
         ? 'Сферы '+[keys.quas,keys.wex,keys.exort].join(' ')+', Invoke '+(keys.invoke||'—')+', способности '+[keys.slot1,keys.slot2].join(' ')
         : 'Способности '+[keys.quas,keys.wex,keys.exort].join(' ')+', ультимейт '+(keys.invoke||'—')+', доп. '+[keys.slot1,keys.slot2].join(' ');
@@ -843,7 +1095,7 @@
   function addNamedItem(name='',phrases=[]){
     const block=document.createElement('div'),row=document.createElement('div'),input=document.createElement('input'),area=document.createElement('textarea'),remove=document.createElement('button'),feedback=document.createElement('div');
     block.className='panel';row.className='row';input.className='control';input.style.flex='1';input.style.minWidth='0';input.placeholder='item_rod_of_atos';input.setAttribute('list','knownItems');input.dataset.namedItem='1';input.value=name;
-    remove.textContent='×';remove.title='Удалить фразы предмета';remove.onclick=()=>{block.remove();status('Есть несохранённые изменения');};
+    remove.textContent='×';remove.title='Удалить фразы предмета';remove.onclick=()=>{block.remove();refreshZones();status('Есть несохранённые изменения');};
     area.className='control';area.style.width='100%';area.rows=3;area.placeholder='Одна фраза на строку';area.value=phrases.join('\n');area.dataset.namedPhrase='1';
     feedback.dataset.dictionary='named-item';bindDictionary(area,feedback,()=>{});
     area.addEventListener('input',()=>status('Есть несохранённые изменения'));input.addEventListener('input',()=>status('Есть несохранённые изменения'));
@@ -892,7 +1144,12 @@
       disabledHeroPhrases: state.disabledHeroPhrases,
       customHeroPhrases: collectCustomHeroPhrases(),
       screamEnabled: $('#screamEnabled').checked,
+      screamOverlay: $('#screamOverlay').checked,
+      selectHeroBeforeCast: $('#selectHeroBeforeCast').checked,
       screamThresholds: collectScreamThresholds(),
+      abilityHoldMs: {...state.abilityHoldMs},
+      screamStartDb: Number($('#screamStartDb').value),
+      screamHoldMs: Math.round(Number($('#screamHoldSec').value) * 1000),
       customSpellPhrases: Object.fromEntries(Object.entries(spellNames).map(([suffix])=>{const id='invoker_'+suffix;return [id,[.../** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('#phrases input[data-custom="1"][data-spell="'+id+'"]'))].map(b=>b.dataset.phrase)];})),
       experimentalModel:(/** @type {HTMLInputElement} */ (document.querySelector('input[name=experimentalModel]:checked')))?.value||'',
       experimentalFrames:(/** @type {HTMLInputElement} */ (document.querySelector('input[name=experimentalModel]:checked')))?.value==='frames3',
@@ -914,6 +1171,12 @@
   }
 
   async function save() {
+    clampScreamStart();
+    const hold=$('#screamHoldSec');
+    hold.value=String(Math.max(0.1,Math.min(60,hold.value===''?0.5:Number(hold.value))));
+    for(const input of /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('[data-scream-threshold],[data-named-scream]'))){
+      if(input.value!=='')input.value=String(Math.max(-60,Math.min(0,Number(input.value))));
+    }
     // Server revalidates the full proposed config, including duplicate commands.
     const res = await fetch('/config', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(collect()),
@@ -930,6 +1193,7 @@
     }
   }
 
+  $('#screamStartDb').addEventListener('change',clampScreamStart);
   $('#save').onclick = async () => {
     try { await save(); status('Сохранено. Новые клавиши и фразы заработают после перезапуска.', 'ok'); }
     catch (e) { status('Не сохранилось: ' + e.message, 'bad'); }
@@ -946,11 +1210,17 @@
 
   fetch('/config').then((r) => r.json()).then((c) => {
     settingsConfig=c;
+    $('#currentHero').textContent=c.heroProfile?.name||'Авто';
     state.keys = { ...c.keys };
     state.disabledHeroPhrases = { ...(c.disabledHeroPhrases || {}) };
     state.customHeroPhrases = { ...(c.customHeroPhrases || {}) };
     state.screamThresholds = { ...(c.screamThresholds || {}) };
+    state.abilityHoldMs = { ...(c.abilityHoldMs || {}) };
     $('#screamEnabled').checked = c.screamEnabled === true;
+    $('#screamOverlay').checked = c.screamOverlay !== false;
+    $('#screamStartDb').value = String(c.screamStartDb ?? c.screamDefaults?.minDb ?? -26);
+    $('#screamHoldSec').value = String((c.screamHoldMs ?? 500) / 1000);
+    $('#selectHeroBeforeCast').checked = c.selectHeroBeforeCast === true;
     for(const el of /** @type {NodeListOf<HTMLSelectElement>} */(document.querySelectorAll('[data-hotkey]'))){if(c.hotkeys?.[el.dataset.hotkey])el.value=c.hotkeys[el.dataset.hotkey];}
     state.slotModes=c.slotCastModes||{};buildItemPhrases(c);
     for(const [name,phrases] of Object.entries(c.namedItemPhrases||{}))addNamedItem(name,Array.isArray(phrases)?phrases:[]);
@@ -969,7 +1239,7 @@
     $('#useV3Preview').checked=c.useV3!==undefined?c.useV3===true:c.useV3Preview===true;
     if(c.v3Imported||c.v3PreviewImported)$('#v3ModelHint').textContent='Архив V3.1 проверен. Включи модель и перезапусти; проверка SHA-256 при запуске.';
     const heroSelect=$('#manualHero');
-    heroSelect.replaceChildren(new Option('—',''),...(c.heroProfiles||[]).map(h=>new Option(h.name+' ('+h.id.replace('npc_dota_hero_','')+')',h.id)));
+    heroSelect.replaceChildren(new Option('—',''),...(c.heroProfiles||[]).map(h=>new Option((h.displayName||h.name)+' · '+h.name,h.id)));
     heroSelect.value=c.manualHero||'';
     pick('heroProfileMode',c.heroProfileMode||'auto');
     $('#autorun').checked=c.autorun?.enabled===true;
@@ -983,7 +1253,7 @@
     $('#autoSyncBindings').checked=c.autoSyncBindings;$('#syncQuickcast').checked=c.syncQuickcast;$('#bindingNotifications').checked=c.bindingNotifications;
     loadedBindingGeneration=c.bindingGeneration;loadedBindingSnapshot=bindingSnapshot();
     if(c.firstRun&&!c.autoSyncBindings)$('#importBinds').click();
-  }).catch(() => status('Плагин не запущен: открой Voice Invoker через ярлык на рабочем столе', 'bad'));
+  }).catch(() => status('Не удалось загрузить настройки. Открой Voice Invoker заново.', 'bad'));
 </script>
 </body>
 </html>

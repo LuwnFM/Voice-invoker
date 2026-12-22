@@ -6,4 +6,8 @@ declare const Vosk: typeof import('vosk-browser');
 declare class AudioWorkletProcessor { readonly port: MessagePort; }
 declare function registerProcessor(name:string, processor:typeof AudioWorkletProcessor):void;
 
-declare function createScreamDetector(options?: {minDb?:number;holdMs?:number;rearmMs?:number}): {push(samples:Float32Array,rate:number):number|null;reset():void};
+declare function createScreamDetector(options?: {minDb?:number;holdMs?:number;rearmMs?:number;thresholds?:number[];holdByDb?:Record<string,number>}): {push(samples:Float32Array,rate:number):number|null;readonly targetMs:number;readonly heldMs:number;reset():void};
+
+declare function createScreamScale(values:number[]):{
+  levels:number[];max:number;min:number;position(db:number):string;colors:string[];
+};

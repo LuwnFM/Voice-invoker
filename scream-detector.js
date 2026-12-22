@@ -1,10 +1,30 @@
-/* Independent acoustic scream detector. Emits the measured level (dB) of a sustained voiced scream. */
+/* Independent acoustic scream detector. Emits the sustained level (dB) of a sustained voiced scream. */
 (function(root) {
   'use strict';
-  function createScreamDetector({ minDb=-26, holdMs=250, rearmMs=300 } = {}) {
+  /** @param {number[]} values */
+  function createScreamScale(values){
+    const levels=[...new Set(values.filter(Number.isFinite))].sort((a,b)=>a-b);
+    const max=levels.at(-1)??0;
+    // Keep room for quiet input even when the only action is set to -60 dB.
+    const min=Math.min(-60,(levels[0]??0)-6);
+    const position=db=>Math.max(0,Math.min(1,(db-min)/(max-min)))*100+'%';
+    const colors=levels.map((_,i)=>{
+      const t=levels.length===1?1:i/(levels.length-1);
+      const hue=t<0.5?195-300*t:45-84*(t-0.5);
+      return 'hsl('+hue+' 92% 70%)';
+    });
+    return {levels,max,min,position,colors};
+  }
+
+  function createScreamDetector({ minDb=-26, holdMs=500, rearmMs=300, thresholds=[], holdByDb={} } = {}) {
     if(![minDb,holdMs,rearmMs].every(Number.isFinite)||minDb<-60||minDb>0||holdMs<=0||rearmMs<=0)throw Error('Invalid scream thresholds');
-    let held=0, silence=0, latched=false, peak=-Infinity;
-    function reset(){held=0;silence=0;latched=false;peak=-Infinity;}
+    const levels = [...new Set(thresholds)].filter(Number.isFinite).sort((a,b)=>b-a);
+    const durations = levels.map(()=>0);
+    const targets=levels.map(db=>Number.isFinite(holdByDb[db])?Math.max(100,holdByDb[db]):holdMs);
+    let active=-1;
+    const target=()=>targets[active]??targets.at(-1)??holdMs;
+    let held=0, silence=0, latched=false, floor=Infinity;
+    function reset(){active=-1;held=0;silence=0;latched=false;floor=Infinity;durations.fill(0);}
     function push(samples,rate){
       if(!samples.length||!Number.isFinite(rate)||rate<8000)return null;
       let sum=0,crosses=0;
@@ -27,22 +47,34 @@
         }
       }
       if(!voiced){
-        held=0;peak=-Infinity;
-        if(db<minDb){silence+=ms;if(silence>=rearmMs)latched=false;}else silence=0;
+        if(!latched)active=-1;
+        held=0;floor=Infinity;durations.fill(0);
+        if(db<minDb){silence+=ms;if(silence>=rearmMs){latched=false;active=-1;}}else silence=0;
         return null;
       }
       silence=0;
       if(latched)return null;
+      // Each threshold needs a continuous hold. A peak cannot upgrade a quieter cast.
+      if(levels.length){
+        // The loudest current zone owns the timer, even if a lower one is faster.
+        active=levels.findIndex(level=>db>=level);
+        for(let i=0;i<levels.length;i++)durations[i]=db>=levels[i]?durations[i]+ms:0;
+        if(active>=0 && durations[active]>=target()){
+          latched=true;
+          return levels[active];
+        }
+        return null;
+      }
       held+=ms;
-      peak=Math.max(peak,db);
+      floor=Math.min(floor,db);
       if(held<holdMs)return null;
       latched=true;
-      const level=Math.round(peak*10)/10;
-      peak=-Infinity;
-      return level;
+      return Math.round(floor*10)/10;
     }
-    return {push,reset};
+    return {push,reset,get targetMs(){return target();},get heldMs(){
+      return latched ? target() : (durations[active] ?? held);
+    }};
   }
-  if(typeof module!=='undefined')module.exports={createScreamDetector};
-  else Object.assign(root,{createScreamDetector});
+  if(typeof module!=='undefined')module.exports={createScreamDetector,createScreamScale};
+  else Object.assign(root,{createScreamDetector,createScreamScale});
 })(globalThis);

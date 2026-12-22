@@ -1,5 +1,18 @@
 'use strict';
 const catalog = require('./hero-profiles.json');
+const heroNames=require('./hero-names.json');
+const variantsById={
+  nevermore_shadowraze1:'ближний',nevermore_shadowraze2:'средний',nevermore_shadowraze3:'дальний',
+  templar_assassin_self_trap:'рядом с героем',
+  lone_druid_savage_roar_bear:'медведь',lone_druid_savage_roar:'герой',
+  rubick_telekinesis_land_self:'на себя',
+  visage_stone_form_self_cast:'герой',visage_summon_familiars_stone_form:'гаргулья',
+  elder_titan_echo_stomp_spirit:'дух',elder_titan_echo_stomp:'герой',
+};
+function displayAbility(id,name){
+  const title=name.replace(/ (Of|In|The) /g,word=>word.toLowerCase());
+  return variantsById[id]?title+' · '+variantsById[id]:title;
+}
 const neutral = require('./neutral-profiles.json');
 const { ITEM_SLOTS } = require('./items');
 const { PREPARE_PREFIXES } = require('./phrase-parser');
@@ -7,6 +20,9 @@ const INVOKER = 'npc_dota_hero_invoker';
 const RUBICK = 'npc_dota_hero_rubick';
 const MORPH = 'npc_dota_hero_morphling';
 const DOOM = 'npc_dota_hero_doom_bringer';
+// Цветовые зоны шкалы. Для выбора действия используются пороги профиля.
+const DEFAULT_SCREAM_THRESHOLDS = Object.freeze({ minDb: -26, quietMaxDb: -17, loudMinDb: -9 });
+const DEFAULT_SCREAM_THRESHOLD_DB = DEFAULT_SCREAM_THRESHOLDS.quietMaxDb;
 // GSI ability0..ability5 follow the Dota HUD order: primary1..3, ultimate,
 // secondary1..2. The same keys are used by Invoker and by every other hero.
 const KEY_BY_SLOT = ['quas', 'wex', 'exort', 'invoke', 'slot1', 'slot2'];
@@ -15,8 +31,56 @@ const cueWords = new Set([...PREPARE_PREFIXES.map(p => p.split(' ')[0]), 'фол
 const globalAbilities = new Map(Object.entries(catalog).flatMap(([owner, p]) =>
   Object.entries(p.abilities).map(([id, a]) => [id, { ...a, owner }])));
 
+const invokerSpells = new Map(require('./spells').map(spell=>[spell.id,spell]));
+const CATACLYSM='invoker_cataclysm';
+// Fallback for settings outside a match. Live GSI supplies the ultimate flag.
+const ultimateIds=new Set(`
+phantom_lancer_juxtapose antimage_mana_void axe_culling_blade bane_fiends_grip bloodseeker_rupture crystal_maiden_freezing_field
+earthshaker_echo_slam juggernaut_omni_slash mirana_invis morphling_replicate nevermore_requiem
+puck_dream_coil pudge_dismember razor_eye_of_the_storm sandking_epicenter storm_spirit_ball_lightning
+sven_gods_strength vengefulspirit_nether_swap windrunner_focusfire zuus_thundergods_wrath kunkka_ghostship
+lina_laguna_blade lion_finger_of_death shadow_shaman_mass_serpent_ward slardar_amplify_damage tidehunter_ravage
+witch_doctor_death_ward lich_chain_frost enigma_black_hole tinker_rearm sniper_assassinate necrolyte_reapers_scythe
+warlock_rain_of_chaos beastmaster_primal_roar queenofpain_sonic_wave venomancer_noxious_plague faceless_void_chronosphere
+skeleton_king_reincarnation death_prophet_exorcism pugna_life_drain templar_assassin_psionic_trap viper_viper_strike
+luna_eclipse dragon_knight_elder_dragon_form dazzle_nothl_projection rattletrap_hookshot leshrac_pulse_nova
+furion_wrath_of_nature life_stealer_infest dark_seer_wall_of_replica clinkz_wind_walk omniknight_guardian_angel
+huskar_life_break night_stalker_darkness broodmother_spawn_spiderlings bounty_hunter_track weaver_time_lapse
+jakiro_macropyre batrider_flaming_lasso chen_hand_of_god spectre_haunt ancient_apparition_ice_blast
+doom_bringer_doom ursa_enrage spirit_breaker_nether_strike gyrocopter_call_down alchemist_chemical_rage
+invoker_invoke silencer_global_silence obsidian_destroyer_sanity_eclipse lycan_shapeshift brewmaster_primal_split
+shadow_demon_demonic_purge lone_druid_true_form chaos_knight_phantasm treant_overgrowth undying_flesh_golem
+rubick_spell_steal disruptor_static_storm nyx_assassin_vendetta naga_siren_song_of_the_siren keeper_of_the_light_spirit_form
+wisp_relocate visage_summon_familiars slark_shadow_dance medusa_stone_gaze troll_warlord_battle_trance centaur_stampede
+magnataur_reverse_polarity shredder_chakram tusk_walrus_punch skywrath_mage_mystic_flare abaddon_borrowed_time
+elder_titan_earth_splitter legion_commander_duel techies_land_mines ember_spirit_fire_remnant earth_spirit_magnetize
+abyssal_underlord_dark_portal terrorblade_sunder phoenix_supernova oracle_false_promise winter_wyvern_winters_curse
+arc_warden_tempest_double monkey_king_wukongs_command dark_willow_bedlam dark_willow_terrorize pangolier_gyroshell
+grimstroke_soul_chain hoodwink_sharpshooter void_spirit_astral_step snapfire_mortimer_kisses mars_arena_of_blood
+ringmaster_wheel dawnbreaker_solar_guardian marci_unleash primal_beast_pulverize muerta_pierce_the_veil
+kez_raptor_dance kez_ravens_veil bex_howling_mass largo_amphibian_rhapsody
+`.trim().split(/\s+/));
+
+function defaultHoldMs(id,gsi){
+  if(id===CATACLYSM)return 500;
+  if(id==='invoker_sun_strike')return 300;
+  return (gsi?.abilities?.[id]?.ultimate ?? ultimateIds.has(id)) ? 500 : 300;
+}
+/** @returns {Record<string,number>} */
+function normalizeAbilityHolds(raw){
+  /** @type {Record<string,number>} */
+  const out={};
+  for(const [id,ms] of Object.entries(raw||{})){
+    if((globalAbilities.has(id)||id===CATACLYSM) && Number.isFinite(ms)){
+      out[id]=Math.max(100,Math.round(ms));
+    }
+  }
+  return out;
+}
+
 function visible(gsi, id) {
   const a = gsi?.abilities?.[id];
+  if(globalAbilities.get(id)?.mechanics?.includes('requires-active') && a?.passive!==false)return false;
   return Object.hasOwn(gsi?.abilities || {}, id) && !!a
     && a.hidden !== true && a.is_hidden !== true && a.passive !== true;
 }
@@ -132,19 +196,34 @@ function isNamedItemId(id) {
 function isItemThresholdId(id) {
   return ITEM_SLOTS.some(s => s.id === id) || isNamedItemId(id);
 }
-/** @param {unknown} value @returns {Record<string, number>} */
+/** @param {unknown} value @returns {Record<string, number|null>} */
 function normalizeScreamThresholds(value) {
-  /** @type {Record<string, number>} */
+  /** @type {Record<string, number|null>} */
   const out = {};
   if (!value || typeof value !== 'object' || Array.isArray(value)) return out;
   for (const [id, raw] of Object.entries(value)) {
     const a = globalAbilities.get(id) || neutral[id];
-    if (!a && !isItemThresholdId(id)) continue;
+    if (!a && id!==CATACLYSM && !isItemThresholdId(id)) continue;
+    if (raw === null) { out[id] = null; continue; }
     const db = Number(raw);
     if (!Number.isFinite(db) || db < -60 || db > 0) continue;
     out[id] = Math.round(db * 10) / 10;
   }
   return out;
+}
+/** @param {unknown} value @param {Record<string, number|null>} [thresholds] @returns {number} */
+function normalizeScreamStartDb(value, thresholds) {
+  const values = Object.values(thresholds || {}).filter(Number.isFinite);
+  const lowest = values.length ? Math.min(...values) : DEFAULT_SCREAM_THRESHOLDS.minDb;
+  const n = typeof value === 'number' ? value : NaN;
+  const db = Number.isFinite(n) ? Math.round(n * 10) / 10 : DEFAULT_SCREAM_THRESHOLDS.minDb;
+  return Math.max(-60, Math.min(lowest, db));
+}
+/** @param {unknown} value @returns {number} */
+function normalizeScreamHoldMs(value) {
+  const n = typeof value === 'number' ? value : NaN;
+  const ms = Number.isFinite(n) ? Math.round(n) : 500;
+  return Math.max(100, Math.min(60000, ms));
 }
 /** @param {unknown} value @param {Set<string>|null} words @param {{disabledHeroPhrases?:Record<string,string[]>,strict?:boolean}} [options] @returns {{phrases:Record<string,string[]>,errors:string[]}} */
 function validateCustomHeroPhrases(value, words, options = {}) {
@@ -257,8 +336,16 @@ function screamThresholdsFor(p, options) {
   const thresholds = options?.screamThresholds || {};
   /** @type {Record<string, number>} */
   const out = {};
-  for (const [id, db] of Object.entries(thresholds)) {
-    if (Object.hasOwn(p.abilities, id) && Number.isFinite(db)) out[id] = db;
+  for (const id of Object.keys(p.abilities)) {
+    if (Object.hasOwn(thresholds, id)) {
+      const db = thresholds[id];
+      if (Number.isFinite(db)) out[id] = db;
+      continue;
+    }
+    out[id] = DEFAULT_SCREAM_THRESHOLD_DB;
+  }
+  if(p===catalog[INVOKER] && thresholds[CATACLYSM]!==null){
+    out[CATACLYSM]=thresholds[CATACLYSM]??DEFAULT_SCREAM_THRESHOLD_DB;
   }
   return out;
 }
@@ -280,14 +367,14 @@ function screamAvailable(gsi, p, options) {
   const itemIds = Object.keys(screamItemThresholdsFor(options));
   if (!abilityIds.length && !itemIds.length) return false;
   if (gsi && gsi.alive === false) return false;
-  return abilityIds.some(id => !gsi || visible(gsi, id)) || itemIds.length > 0;
+  return abilityIds.some(id => !gsi || visible(gsi, id) || (p===catalog[INVOKER] && invokerSpells.has(id) && (id!==CATACLYSM || gsi.scepter!==false))) || itemIds.length > 0;
 }
 function manualPreview(hero, p, words, extra = {}, options = {}) {
   const variants = variantsOfProfile(p, options);
   const phrases = [...variants].filter(([, ids]) => ids.size === 1).map(([phrase]) => phrase);
   const grammar = grammarFrom(variants, words);
   return {
-    hero, mode: 'preview', name: p.name, grammar, form: null, mechanics: p.mechanics,
+    hero, mode: 'preview', name: heroNames[hero], grammar, form: null, mechanics: p.mechanics,
     excludedOov: phrases.length - grammar.length, scream: screamAvailable(null, p, options),
     screamThresholds: screamAllThresholdsFor(p, options),
     dispatch: false, manual: true, gsiHero: null, ...extra,
@@ -307,7 +394,7 @@ function snapshot(gsi, now = Date.now(), words, options = {}) {
   if (manual && hero !== options.manualHero) {
     const p = catalog[options.manualHero];
     return {
-      hero: options.manualHero, mode: 'mismatch', name: p.name, grammar: [], form: null,
+      hero: options.manualHero, mode: 'mismatch', name: heroNames[options.manualHero], grammar: [], form: null,
       mechanics: p.mechanics, excludedOov: 0, scream: false, screamThresholds: {}, dispatch: false, manual: true,
       gsiHero: hero, reason: 'manual hero mismatch',
     };
@@ -317,13 +404,13 @@ function snapshot(gsi, now = Date.now(), words, options = {}) {
   }
   const p = catalog[hero];
   if (hero === INVOKER) {
-    return { hero, mode: 'invoker', name: p.name, grammar: [], form: null, mechanics: p.mechanics, excludedOov: 0, scream: screamAvailable(gsi, p, options), screamThresholds: screamAllThresholdsFor(p, options), dispatch: true, manual: false, gsiHero: hero };
+    return { hero, mode: 'invoker', name: heroNames[hero], grammar: [], form: null, mechanics: p.mechanics, excludedOov: 0, scream: screamAvailable(gsi, p, options), screamThresholds: screamAllThresholdsFor(p, options), dispatch: true, manual: false, gsiHero: hero };
   }
   const variants = variantsOf(gsi, p, options);
   const phrases = [...variants].filter(([, ids]) => ids.size === 1).map(([phrase]) => phrase);
   const grammar = grammarFrom(variants, words);
   return {
-    hero, mode: 'active', name: p.name, grammar,
+    hero, mode: 'active', name: heroNames[hero], grammar,
     form: formOf(gsi, p), mechanics: p.mechanics,
     excludedOov: phrases.length - grammar.length,
     scream: screamAvailable(gsi, p, options),
@@ -338,7 +425,7 @@ function abilityResult(id, a, key, profile, extra = {}) {
   const target = behavior.includes('Point Target') || behavior.includes('Unit Target');
   const mechanics = a.mechanics || [];
   return {
-    kind: 'ability', id, name: a.name, hero: profile.hero, mechanics, origin: a.origin, phaseOf: a.phaseOf || null,
+    kind: 'ability', id, name: displayAbility(id,a.name), hero: profile.hero, mechanics, origin: a.origin, phaseOf: a.phaseOf || null,
     intent, desiredForm, requiresState: intent !== 'cast',
     behavior, target, altCast: a.altCast === true,
     slotIndex: a.slotIndex ?? null, keyName: a.keyName ?? null,
@@ -370,33 +457,48 @@ function itemResult(id, profile) {
     dispatch: ['active', 'invoker'].includes(profile.mode),
   };
 }
+// Use the same priority order for the HUD timer and the action executed on the main thread.
+function screamTargets(gsi,profile,options={}){
+  const targets=[];
+  const seen=new Set();
+  function add(id,ability=null){
+    const db=profile.screamThresholds[id];
+    if(!Number.isFinite(db)||seen.has(db))return;
+    seen.add(db);
+    const item=isItemThresholdId(id);
+    const ms=item ? (options.screamHoldMs??500) : (options.abilityHoldMs?.[id]??defaultHoldMs(id,gsi));
+    targets.push({id,db,ms,ability,item});
+  }
+  if(['active','invoker'].includes(profile.mode)){
+    for(const [id,a] of liveAbilities(gsi,catalog[profile.hero]))add(id,a);
+    if(profile.mode==='invoker'){
+      for(const id of invokerSpells.keys()){
+        if(id===CATACLYSM && gsi.scepter===false)continue;
+        add(id);
+      }
+    }
+  }else if(profile.mode==='preview'){
+    for(const id of Object.keys(profile.screamThresholds))if(!isItemThresholdId(id))add(id);
+  }
+  for(const id of Object.keys(profile.screamThresholds))if(isItemThresholdId(id))add(id);
+  return targets.sort((a,b)=>b.db-a.db);
+}
+function screamTimers(gsi,p,options){
+  return screamTargets(gsi,p,options).map(({id,db,ms})=>({id,db,ms}));
+}
 /** @returns {ReturnType<typeof abilityResult> | ReturnType<typeof itemResult> | null} */
 function resolveScream(gsi, db, now = Date.now(), options = {}) {
   if (options?.screamEnabled !== true || !Number.isFinite(db)) return null;
   const p = snapshot(gsi, now, undefined, options);
   if (!p.scream || !gsi || !gsi.alive || gsi.selected === false) return null;
-  const abilityMode = ['active', 'invoker'].includes(p.mode);
-  const itemMode = ['active', 'invoker', 'preview'].includes(p.mode);
-  let best = null;
-  if (abilityMode) {
-    const thresholds = options.screamThresholds || {};
-    const live = liveAbilities(gsi, catalog[p.hero]);
-    for (const [id, a] of live) {
-      if (!Object.hasOwn(thresholds, id)) continue;
-      const threshold = thresholds[id];
-      if (!Number.isFinite(threshold) || db < threshold) continue;
-      if (!best || threshold > best.threshold) best = { kind: 'ability', id, a, threshold };
-    }
+  const best=screamTargets(gsi,p,options).find(t=>db>=t.db);
+  if(!best)return null;
+  if(best.item)return itemResult(best.id,p);
+  if(p.mode==='invoker' && invokerSpells.has(best.id)){
+    const spell=invokerSpells.get(best.id);
+    return abilityResult(best.id,spell,'',p,{...spell,keyName:null});
   }
-  if (itemMode) {
-    for (const [id, threshold] of Object.entries(screamItemThresholdsFor(options))) {
-      if (!Number.isFinite(threshold) || db < threshold) continue;
-      if (!best || threshold > best.threshold) best = { kind: 'item', id, threshold };
-    }
-  }
-  if (!best) return null;
-  if (best.kind === 'ability') return abilityResult(best.id, best.a, norm(best.a.name), p);
-  return itemResult(best.id, p);
+  return best.ability?abilityResult(best.id,best.ability,norm(best.ability.name),p):null;
 }
 function effectiveAbilityMode(config, keyName) {
   const explicit = config.abilityCastModes?.[keyName] || config.slotCastModes?.[keyName];
@@ -410,7 +512,7 @@ function planHero(gsi, spell, config, now = Date.now()) {
   if (gsi.hero !== spell.hero) return refuse('герой в GSI не совпадает с профилем');
   if (gsi.alive !== true) return refuse('герой мёртв');
   const live = gsi.abilities?.[spell.id];
-  if (!live || live.hidden === true || live.is_hidden === true || live.passive === true) return refuse('способность недоступна');
+  if (!visible(gsi,spell.id)) return refuse('способность недоступна');
   if (Number.isFinite(live.level) && live.level <= 0) return refuse('способность не изучена');
   if (Number.isFinite(live.cooldown) && live.cooldown > 0) return refuse('на перезарядке (' + Math.ceil(live.cooldown) + ' сек)');
   if (live.can_cast === false) return refuse('нельзя применить (мана, контроль или условие)');
@@ -440,7 +542,7 @@ function planHero(gsi, spell, config, now = Date.now()) {
   };
 }
 function heroList() {
-  return Object.entries(catalog).map(([id, p]) => ({ id, name: p.name })).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+  return Object.entries(catalog).map(([id, p]) => ({ id, name: p.name, displayName:heroNames[id] })).sort((a,b)=>a.displayName.localeCompare(b.displayName,'en'));
 }
 function profileAbilities(hero, form, options = {}) {
   const p = catalog[hero];
@@ -450,7 +552,7 @@ function profileAbilities(hero, form, options = {}) {
   return Object.entries(p.abilities)
     .filter(([id]) => !allowed || allowed.has(id) || id === p.formGroup?.switch || !formIds.has(id))
     .map(([id, a]) => ({
-      id, name: a.name, phrases: a.phrases,
+      id, name: displayAbility(id,a.name), phrases: a.phrases.filter(text=>!options.words||supported(options.words,norm(text))), defaultHoldMs:defaultHoldMs(id,options.gsi),
       customPhrases: (options?.customHeroPhrases?.[id] || []).map(norm),
       mechanics: a.mechanics || [], behavior: a.behavior || [],
       phaseOf: a.phaseOf || null, intents: a.intents || null,
@@ -458,16 +560,16 @@ function profileAbilities(hero, form, options = {}) {
 }
 function previewAbility(hero, form, gsi) {
   const abilities = profileAbilities(hero, form);
-  const live = gsi?.abilities || {};
-  const visible = abilities.find(a => live[a.id] && live[a.id].hidden !== true && live[a.id].is_hidden !== true && live[a.id].passive !== true);
-  return visible || abilities[0] || null;
+  const current = abilities.find(a => visible(gsi,a.id));
+  return current || abilities[0] || null;
 }
 function profileIdentity(p) {
   return JSON.stringify([p?.hero, p?.mode, p?.manual, p?.gsiHero]);
 }
 module.exports = {
-  snapshot, resolve, resolveScream, planHero, heroList, effectiveAbilityMode,
+  defaultHoldMs, normalizeAbilityHolds, screamTimers, snapshot, resolve, resolveScream, planHero, heroList, effectiveAbilityMode,
   profileAbilities, previewAbility, profileIdentity, normalizeDisabledPhrases,
-  normalizeCustomHeroPhrases, validateCustomHeroPhrases, normalizeScreamThresholds, screamItemThresholdsFor,
+  normalizeCustomHeroPhrases, validateCustomHeroPhrases, normalizeScreamThresholds, normalizeScreamStartDb, normalizeScreamHoldMs, screamItemThresholdsFor,
+  DEFAULT_SCREAM_THRESHOLDS,
   INVOKER, KEY_BY_SLOT, keyNameForSlot, formOf, visible,
 };
