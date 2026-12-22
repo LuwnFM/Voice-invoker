@@ -48,7 +48,7 @@ const { decodeVoiceCommand } = require('./phrase-parser');
 const { normalizeProfile, getTiming, encodeCast, MAX_CAST_ID, profileLabel } = require('./timing-profiles');
 const { WM_APP_VOICE_READY, WM_APP_CAST, WM_APP_QUIT, WM_APP_TOGGLE, WM_APP_BINDINGS, WM_APP_HERO_CAST } = require('./messages');
 
-/** @type {{port:number,authToken:string,keys:Record<string,string>,voiceChatKey:string,blockKeys:string[],listen:string,castMode:string,timingProfile:string,keyDelayMs:number,castDelayMs:number,slotWaitMs:number,clickDelayMs:number,altDelayMs:number,chainGapMs:number,microphone:string,windowTitle:string,phrases:Record<string,string[]>,acceptInjected:boolean,debugSteps:boolean,inputHoldMs?:number,hotkeys?:Record<string,string>,experimentalFrames?:boolean,experimentalModel?:string,testOnly?:boolean,disabledPhrases?:Record<string,string[]>,customSpellPhrases?:Record<string,string[]>,itemPhrases?:Record<string,string[]>,expandedVocabulary?:boolean,slotCastModes?:Record<string,string>,itemCastModes?:Record<string,string>,namedItemPhrases?:Record<string,string[]>,syncedItemCastModes?:Record<string,string>,autoSyncBindings?:boolean,syncQuickcast?:boolean,heroProfileMode?:string,manualHero?:string,useV3?:boolean,abilityCastModes?:Record<string,string>,disabledHeroPhrases?:Record<string,string[]>,customHeroPhrases?:Record<string,string[]>,screamEnabled?:boolean,screamThresholds?:Record<string,number|null>,screamOverlay?:boolean}} */
+/** @type {{port:number,authToken:string,keys:Record<string,string>,voiceChatKey:string,blockKeys:string[],listen:string,castMode:string,timingProfile:string,keyDelayMs:number,castDelayMs:number,slotWaitMs:number,clickDelayMs:number,altDelayMs:number,chainGapMs:number,microphone:string,windowTitle:string,phrases:Record<string,string[]>,acceptInjected:boolean,debugSteps:boolean,inputHoldMs?:number,hotkeys?:Record<string,string>,experimentalFrames?:boolean,experimentalModel?:string,testOnly?:boolean,disabledPhrases?:Record<string,string[]>,customSpellPhrases?:Record<string,string[]>,itemPhrases?:Record<string,string[]>,expandedVocabulary?:boolean,slotCastModes?:Record<string,string>,itemCastModes?:Record<string,string>,namedItemPhrases?:Record<string,string[]>,syncedItemCastModes?:Record<string,string>,autoSyncBindings?:boolean,syncQuickcast?:boolean,heroProfileMode?:string,manualHero?:string,useV3?:boolean,abilityCastModes?:Record<string,string>,disabledHeroPhrases?:Record<string,string[]>,customHeroPhrases?:Record<string,string[]>,selectHeroBeforeCast?:boolean,screamEnabled?:boolean,screamThresholds?:Record<string,number|null>,screamOverlay?:boolean}} */
 const config = {
   port: 3055,
   // Должен совпадать с "token" в gamestate_integration_voice_invoke.cfg
@@ -75,6 +75,9 @@ const config = {
   screamThresholds: {},
   // Оверлей с уровнем крика и распознаваемыми словами включён по умолчанию.
   screamOverlay: true,
+  // Выбирать героя перед кастом (клавиша HeroSelect перемещает камеру к герою).
+  // По умолчанию выключено: способность кастуется без принудительного выбора героя.
+  selectHeroBeforeCast: false,
   // Полная модель Vosk V3.1 по умолчанию; V2 остаётся резервной.
   useV3: true,
   abilityCastModes: {},
@@ -179,6 +182,7 @@ config.disabledHeroPhrases=heroProfiles.normalizeDisabledPhrases(userConfig.disa
 config.screamEnabled=userConfig.screamEnabled===true;
 config.screamThresholds=heroProfiles.normalizeScreamThresholds(userConfig.screamThresholds);
 config.screamOverlay=userConfig.screamOverlay!==false;
+config.selectHeroBeforeCast=userConfig.selectHeroBeforeCast===true;
 config.experimentalModel=typeof userConfig.experimentalModel==='string'&&Object.hasOwn(EXPERIMENTS,userConfig.experimentalModel)?userConfig.experimentalModel:(userConfig.experimentalFrames===true?'frames3':'');
 // Клавиши ещё ни разу не настраивались — при запуске откроем окно настроек
 const firstRun = !userConfig.keys;
@@ -416,6 +420,7 @@ function selectionStatus(now){
   return gsi&&now-gsi.at<5000&&gsi.hero==='npc_dota_hero_invoker'&&gsi.alive===true?gsi.selected:null;
 }
 function ensureSelection(entry,profile,resume){
+  if(config.selectHeroBeforeCast!==true)return {};
   const now=Date.now(),selected=selectionStatus(now);
   const freshHero=gsi&&now-gsi.at<5000&&gsi.hero;
   const wrongHero=!!freshHero&&freshHero!=='npc_dota_hero_invoker';
@@ -804,6 +809,7 @@ function settingsData() {
     screamEnabled: config.screamEnabled === true,
     screamThresholds: config.screamThresholds || {},
     screamOverlay: config.screamOverlay !== false,
+    selectHeroBeforeCast: config.selectHeroBeforeCast === true,
     screamDefaults: heroProfiles.DEFAULT_SCREAM_THRESHOLDS,
     autorun: autorun.getAutorunStatus(),
     slotCastModes: userConfig.slotCastModes || {},
@@ -838,6 +844,7 @@ function saveSettings(body) {
   if (body.disabledHeroPhrases !== undefined) out.disabledHeroPhrases = body.disabledHeroPhrases;
   if (typeof body.screamEnabled === 'boolean') out.screamEnabled = body.screamEnabled;
   if (typeof body.screamOverlay === 'boolean') out.screamOverlay = body.screamOverlay;
+  if (typeof body.selectHeroBeforeCast === 'boolean') out.selectHeroBeforeCast = body.selectHeroBeforeCast;
   if (body.screamThresholds !== undefined) out.screamThresholds = heroProfiles.normalizeScreamThresholds(body.screamThresholds);
   if (body.customSpellPhrases !== undefined) out.customSpellPhrases = body.customSpellPhrases;
   if(typeof body.useV3==='boolean')out.useV3=body.useV3;
@@ -867,6 +874,7 @@ function saveSettings(body) {
   config.screamEnabled = out.screamEnabled === true;
   config.screamThresholds = out.screamThresholds || {};
   config.screamOverlay = out.screamOverlay !== false;
+  config.selectHeroBeforeCast = out.selectHeroBeforeCast === true;
   configInvalid=false;
   config.heroProfileMode=out.heroProfileMode==='manual'?'manual':'auto';
   config.manualHero=out.manualHero||'';
@@ -1012,7 +1020,7 @@ async function diagnostics(force=false) {
   const binds=watchedBindingFile?latestBindings:proc.bindings;
   const required=['quas','wex','exort','invoke','slot1','slot2'];
   const bindingMatches=binds ? required.every(k=>!!binds.keys[k]) && Object.entries(binds.keys).every(([key,value])=>(key==='voice'?config.voiceChatKey:config.keys[key])===value) && Object.entries(binds.slotCastModes).every(([key,value])=>(config.slotCastModes?.[key]||(ITEM_KEYS.includes(key)?'quickcast':config.castMode))===value) && Object.entries(binds.abilityCastModes||{}).every(([key,value])=>(config.abilityCastModes?.[key]||config.castMode)===value) : null;
-  const effectiveSettings={hotkeys:effectiveHotkeys(config.hotkeys),castMode:config.castMode,effectiveSpellSlotModes:{slot1:effectiveSlotMode(config,'slot1'),slot2:effectiveSlotMode(config,'slot2')},listen:config.listen,keys:Object.fromEntries([...KEY_NAMES,...ITEM_KEYS,'selectHero'].filter(k=>okKey(config.keys[k])).map(k=>[k,config.keys[k]])),voiceChatKey:okKey(config.voiceChatKey)?config.voiceChatKey:null,slotCastModes:Object.fromEntries(Object.entries(config.slotCastModes||{}).filter(([k,v])=>['slot1','slot2',...ITEM_KEYS].includes(k)&&['click','quickcast'].includes(v))),microphone:config.microphone?'selected':'default',itemCastModes:Object.fromEntries(Object.entries(config.itemCastModes||{}).filter(([k,v])=>/^item_[a-z0-9_]{1,100}$/.test(k)&&['click','quickcast'].includes(v)))};
+  const effectiveSettings={hotkeys:effectiveHotkeys(config.hotkeys),castMode:config.castMode,effectiveSpellSlotModes:{slot1:effectiveSlotMode(config,'slot1'),slot2:effectiveSlotMode(config,'slot2')},listen:config.listen,keys:Object.fromEntries([...KEY_NAMES,...ITEM_KEYS,'selectHero'].filter(k=>okKey(config.keys[k])).map(k=>[k,config.keys[k]])),voiceChatKey:okKey(config.voiceChatKey)?config.voiceChatKey:null,slotCastModes:Object.fromEntries(Object.entries(config.slotCastModes||{}).filter(([k,v])=>['slot1','slot2',...ITEM_KEYS].includes(k)&&['click','quickcast'].includes(v))),selectHeroBeforeCast:config.selectHeroBeforeCast===true,microphone:config.microphone?'selected':'default',itemCastModes:Object.fromEntries(Object.entries(config.itemCastModes||{}).filter(([k,v])=>/^item_[a-z0-9_]{1,100}$/.test(k)&&['click','quickcast'].includes(v)))};
   const gameName=value=>typeof value==='string'&&/^[a-z0-9_]{1,100}$/i.test(value)?value:null;
   const abilities=gsi?Object.fromEntries(Object.values(gsi.abilities).filter(a=>gameName(a.name)).map(a=>[a.name,{level:Number.isFinite(a.level)?a.level:null,cooldown:Number.isFinite(a.cooldown)?a.cooldown:null,canCast:a.can_cast===true}])):null;
   const hp=currentHeroProfile();

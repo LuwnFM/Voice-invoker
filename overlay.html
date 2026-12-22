@@ -59,6 +59,7 @@
   #screamMeter { flex-basis: 100%; display: flex; flex-direction: column; gap: 2px; pointer-events: none; }
   #screamMeter[hidden] { display: none; }
   .scream-row { display: flex; align-items: center; gap: 8px; }
+  .scream-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .scream-track {
     position: relative; flex: 1; height: 8px; overflow: hidden;
     background: #05070a; border: 1px solid #000; box-shadow: 0 0 0 1px var(--edge);
@@ -149,10 +150,12 @@
   <div id="partial"><span id="partialTrack">назови способность…</span></div>
   <div id="screamMeter" data-zone="idle" hidden>
     <div class="scream-row">
-      <div class="scream-track"><div id="screamFill"></div><div id="screamMarks"></div></div>
+      <div class="scream-main">
+        <div class="scream-track"><div id="screamFill"></div><div id="screamMarks"></div></div>
+        <div id="screamThresholds"></div>
+      </div>
       <span id="screamDb">— дБ</span>
     </div>
-    <div id="screamThresholds"></div>
   </div>
 </div>
 <div id="cast" class="panel">
@@ -265,6 +268,14 @@
       label.style.left=dbPosition(db);
       label.textContent=dbThresholdLabel(db);
       labels.appendChild(label);
+    }
+    if(!unique.includes(0)){
+      const end=document.createElement('span');
+      end.className='scream-threshold';
+      end.style.left='100%';
+      end.style.transform='translateX(-100%)';
+      end.textContent='0 дБ';
+      labels.appendChild(end);
     }
   }
   // Текст распознавания в оверлее: фиксированная плашка, шрифт уменьшается до 6 слов,

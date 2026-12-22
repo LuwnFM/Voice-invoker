@@ -136,8 +136,14 @@ test('hold-to-talk release and re-press preserve a queued combo in every profile
  }
 });
 
-test('explicit lost selection restores hero once and waits for fresh confirmation',()=>{
+test('default mode casts without selecting hero and without camera movement',()=>{
  const h=harness(true,true);h.ctx.config.keys={selectHero:'F1'};
+ h.ctx.gsi.selected=false;h.ctx.gsi.slots=[SPELLS[0].id];
+ h.api.castByPhrase('a');
+ assert.equal(h.requests.length,1);assert.equal(h.requests[0].action,ACTION.SLOT1);
+});
+test('explicit lost selection restores hero once and waits for fresh confirmation',()=>{
+ const h=harness(true,true);h.ctx.config.keys={selectHero:'F1'};h.ctx.config.selectHeroBeforeCast=true;
  h.ctx.gsi.selected=false;h.ctx.gsi.slots=[SPELLS[0].id];
  h.api.castByPhrase('a');assert.equal(h.requests.length,1);assert.equal(h.requests[0].action,SELECT_HERO_ACTION);
  h.ack(h.requests[0]);h.advance(100);h.api.pump();assert.equal(h.requests.length,1);
@@ -145,27 +151,27 @@ test('explicit lost selection restores hero once and waits for fresh confirmatio
  assert.equal(h.requests.length,2);assert.equal(h.requests[1].action,ACTION.SLOT1);
 });
 test('failed selection confirmation refuses instead of casting on another unit',()=>{
- const h=harness(true,true);h.ctx.config.keys={selectHero:'F1'};h.ctx.gsi.selected=false;
+ const h=harness(true,true);h.ctx.config.keys={selectHero:'F1'};h.ctx.config.selectHeroBeforeCast=true;h.ctx.gsi.selected=false;
  h.api.castByPhrase('a');h.ack(h.requests[0]);h.advance(1100);h.api.pump();
  assert.equal(h.requests.length,1);assert.equal(h.events.at(-1).event,'refuse');
- const g=harness(true,true);g.ctx.gsi.selected=false;g.api.castByPhrase('a');assert.equal(g.requests.length,0);assert.equal(g.events.at(-1).event,'refuse');
+ const g=harness(true,true);g.ctx.config.selectHeroBeforeCast=true;g.ctx.gsi.selected=false;g.api.castByPhrase('a');assert.equal(g.requests.length,0);assert.equal(g.events.at(-1).event,'refuse');
 });
 test('after an actual click, missing selection field triggers one recovery before next cast',()=>{
- const h=harness(false);h.ctx.config.keys={selectHero:'F1'};
+ const h=harness(false);h.ctx.config.keys={selectHero:'F1'};h.ctx.config.selectHeroBeforeCast=true;
  h.api.castByPhrase('a');h.api.castByPhrase('b');
  h.api.handleCastComplete({...h.requests[0],ok:true,clicked:true,elapsedMs:1});
  h.advance(40);h.api.pump();assert.equal(h.requests[1].action,SELECT_HERO_ACTION);
  h.ack(h.requests[1]);h.advance(60);h.api.pump();assert.equal(h.requests.length,3);assert.equal(h.requests[2].action,ACTION.INVOKE);
 });
 test('confirmed selected hero after a click does not generate extra selection',()=>{
- const h=harness(true,true);h.ctx.config.keys={selectHero:'F1'};h.ctx.gsi.slots=[SPELLS[0].id,SPELLS[1].id];
+ const h=harness(true,true);h.ctx.config.keys={selectHero:'F1'};h.ctx.config.selectHeroBeforeCast=true;h.ctx.gsi.slots=[SPELLS[0].id,SPELLS[1].id];
  h.api.castByPhrase('a');h.api.castByPhrase('b');h.api.handleCastComplete({...h.requests[0],ok:true,clicked:true,elapsedMs:1});
  h.advance(40);h.ctx.gsi={...h.ctx.gsi,at:1040,selected:true};h.api.pump();
  assert.equal(h.requests.length,2);assert.equal(h.requests[1].action,ACTION.SLOT2);
 });
 
 test('Rod of Atos followed by a spell restores selection without replaying the item',()=>{
- const h=harness(true,true);h.ctx.config.keys={item1:'X',selectHero:'F1'};
+ const h=harness(true,true);h.ctx.config.keys={item1:'X',selectHero:'F1'};h.ctx.config.selectHeroBeforeCast=true;
  h.ctx.config.slotCastModes={item1:'click'};
  h.ctx.gsi.items=[{name:'item_rod_of_atos',cooldown:0,can_cast:true}];
  h.ctx.gsi.slots=[SPELLS[0].id];
@@ -178,7 +184,7 @@ test('Rod of Atos followed by a spell restores selection without replaying the i
  assert.equal(h.requests.length,3);assert.equal(h.requests[2].spell,1);assert.equal(h.requests[2].action,ACTION.SLOT1);
 });
 test('selection loss between Invoke and slot waits for recovery and preserves profile',()=>{
- const h=harness(true,true);h.ctx.config.keys={selectHero:'F1'};
+ const h=harness(true,true);h.ctx.config.keys={selectHero:'F1'};h.ctx.config.selectHeroBeforeCast=true;
  h.ctx.last.state.timingProfile='turbo';h.api.castByPhrase('a');h.ack(h.requests[0]);
  h.advance(50);h.ctx.gsi={...h.ctx.gsi,at:1050,selected:false,slots:[SPELLS[0].id]};
  h.api.checkSlot();assert.equal(h.requests[1].action,SELECT_HERO_ACTION);
@@ -187,7 +193,7 @@ test('selection loss between Invoke and slot waits for recovery and preserves pr
  assert.equal(h.requests.length,3);assert.equal(h.requests[2].action,ACTION.SLOT1);assert.equal(h.requests[2].profile,'turbo');
 });
 test('after a click, a different GSI hero waits for the original Invoker packet',()=>{
- const h=harness(true,true);h.ctx.config.keys={selectHero:'F1'};h.ctx.gsi.slots=[SPELLS[0].id,SPELLS[1].id];
+ const h=harness(true,true);h.ctx.config.keys={selectHero:'F1'};h.ctx.config.selectHeroBeforeCast=true;h.ctx.gsi.slots=[SPELLS[0].id,SPELLS[1].id];
  h.api.castByPhrase('a');h.api.castByPhrase('b');
  h.api.handleCastComplete({...h.requests[0],ok:true,clicked:true,elapsedMs:1});
  h.advance(40);h.ctx.gsi={...h.ctx.gsi,at:1040,hero:'npc_dota_hero_axe'};h.api.pump();
@@ -196,7 +202,7 @@ test('after a click, a different GSI hero waits for the original Invoker packet'
 });
 
 test('deselection during Invoke with empty slot data recovers before reading slots',()=>{
- const h=harness(true,true);h.ctx.config.keys={selectHero:'F1'};
+ const h=harness(true,true);h.ctx.config.keys={selectHero:'F1'};h.ctx.config.selectHeroBeforeCast=true;
  h.api.castByPhrase('a');h.ack(h.requests[0]);h.advance(50);
  h.ctx.gsi={...h.ctx.gsi,at:1050,selected:false,slots:[]};h.api.checkSlot();
  assert.equal(h.requests[1].action,SELECT_HERO_ACTION);h.ack(h.requests[1]);

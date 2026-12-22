@@ -192,6 +192,7 @@
 <div id="screamThresholds" class="panel"></div>
 <h2>Совместимость ввода</h2>
 <div class="opts"><label>Удержание клавиши (0 = прежний ввод) <select id="inputHoldMs"><option value="0">0 мс</option><option value="20">20 мс</option><option value="30">30 мс</option><option value="40">40 мс</option><option value="50">50 мс</option><option value="75">75 мс</option><option value="100">100 мс</option></select></label><label><input id="debugSteps" type="checkbox"> Подробный журнал ввода</label></div>
+<div class="opts"><label><input id="selectHeroBeforeCast" type="checkbox"> Выбирать героя перед кастом (перемещает камеру к герою)</label></div>
 <p class="hint">Для диагностики выбери 40 мс и включи журнал. Сохрани и перезапусти. При запуске через диагностический BAT удержание 40 мс, журнал и безопасная графика включены до отключения диагностического режима через BAT.</p>
 <h2>Профиль героя</h2>
 <p class="hint">Авто — профиль выбирается по герою из GSI. Вручную — выбери героя для теста или если GSI не сообщает героя; нажатия работают только при совпадении свежего GSI. Все варианты способностей, форм, переключателей и особых ситуаций описаны в профиле. Раздел «Голосовые фразы» ниже показывает фразы текущего профиля: для Инвокера их можно включать и отключать, для других героев фразы встроены в профиль.</p>
@@ -899,6 +900,7 @@
       customHeroPhrases: collectCustomHeroPhrases(),
       screamEnabled: $('#screamEnabled').checked,
       screamOverlay: $('#screamOverlay').checked,
+      selectHeroBeforeCast: $('#selectHeroBeforeCast').checked,
       screamThresholds: collectScreamThresholds(),
       customSpellPhrases: Object.fromEntries(Object.entries(spellNames).map(([suffix])=>{const id='invoker_'+suffix;return [id,[.../** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('#phrases input[data-custom="1"][data-spell="'+id+'"]'))].map(b=>b.dataset.phrase)];})),
       experimentalModel:(/** @type {HTMLInputElement} */ (document.querySelector('input[name=experimentalModel]:checked')))?.value||'',
@@ -959,6 +961,7 @@
     state.screamThresholds = { ...(c.screamThresholds || {}) };
     $('#screamEnabled').checked = c.screamEnabled === true;
     $('#screamOverlay').checked = c.screamOverlay !== false;
+    $('#selectHeroBeforeCast').checked = c.selectHeroBeforeCast === true;
     for(const el of /** @type {NodeListOf<HTMLSelectElement>} */(document.querySelectorAll('[data-hotkey]'))){if(c.hotkeys?.[el.dataset.hotkey])el.value=c.hotkeys[el.dataset.hotkey];}
     state.slotModes=c.slotCastModes||{};buildItemPhrases(c);
     for(const [name,phrases] of Object.entries(c.namedItemPhrases||{}))addNamedItem(name,Array.isArray(phrases)?phrases:[]);
