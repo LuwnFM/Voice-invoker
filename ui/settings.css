@@ -88,7 +88,7 @@
   .brand-title{display:flex;align-items:center;gap:10px;min-width:0}
   .brand-title h1{font-size:clamp(20px,4vw,26px);letter-spacing:.08em}
   #supportNav{flex:none;max-width:48%;font-size:13px;line-height:1.2;white-space:normal;overflow-wrap:anywhere;padding:8px 10px}
-  #settingsPage>h2:first-child,#supportPage>h2:first-child{margin-top:16px}
+  #settingsPage>h2:first-child,#overlayPage>h2:first-child,#supportPage>h2:first-child{margin-top:16px}
   .support-info{padding:12px 14px;line-height:1.45;user-select:text}
   .support-info p{margin:8px 0}
   .support-info ul{margin:8px 0;padding-left:20px}
@@ -104,7 +104,7 @@
   :root{color-scheme:dark;--bg-lo:#10151b;--edge:#33404c;--text:#e9eef4;--muted:#aab8c7;--accent:#83d6ff;--gold:#edc18a;--ready:#87ddba;--bad:#ff9288}
   html{scroll-padding:104px 0 110px;scrollbar-color:#405160 #10151b}
   body{padding:94px 20px 116px;font:14px/1.45 "Segoe UI",sans-serif;accent-color:var(--accent)}
-  main,#supportPage{max-width:920px;margin:auto}
+  main,#overlayPage,#supportPage{max-width:920px;margin:auto}
   .brand-header{position:fixed;inset:0 0 auto;z-index:5;display:block;background:#151b22;border-bottom:1px solid var(--edge)}
   .brand-title{height:44px;padding:0 18px;-webkit-app-region:drag}
   .brand-header img{width:26px;height:26px}
@@ -133,11 +133,14 @@
   .row{border-color:var(--edge);flex-wrap:wrap}
   #zoneLegend{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;font-size:13px;font-variant-numeric:tabular-nums}
   #zoneLegend span{background:#101820;border-radius:6px;padding:4px 8px}
-  #screamThresholds .row{display:grid;grid-template-columns:minmax(0,1fr) 116px 116px;gap:8px}
-  #screamThresholds .row label{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:13px}
-  #screamThresholds input.control{flex:1;min-width:0;width:80px;font-variant-numeric:tabular-nums}
-  @media(max-width:540px){#screamThresholds .row{grid-template-columns:1fr 1fr}#screamThresholds .label{grid-column:1/-1}}
-  #screamItemThresholds{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));column-gap:20px}
+  :is(#screamThresholds,#screamItemThresholds,#namedScreamThresholds) .row{display:grid;grid-template-columns:minmax(0,1fr) 116px 116px;gap:8px}
+  :is(#screamThresholds,#screamItemThresholds,#namedScreamThresholds) .row label{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:13px}
+  :is(#screamThresholds,#screamItemThresholds,#namedScreamThresholds) input.control{flex:1;min-width:0;width:80px;font-variant-numeric:tabular-nums}
+  @media(max-width:540px){:is(#screamThresholds,#screamItemThresholds,#namedScreamThresholds) .row{grid-template-columns:1fr 1fr}:is(#screamThresholds,#screamItemThresholds,#namedScreamThresholds) .label{grid-column:1/-1}}
+  #namedScreamThresholds .row{grid-template-columns:minmax(0,1fr) 116px 116px auto}
+  #namedScreamThresholds input[data-scream-name]{width:100%;box-sizing:border-box}
+  @media(max-width:620px){#namedScreamThresholds .row{grid-template-columns:1fr 1fr auto}#namedScreamThresholds input[data-scream-name]{grid-column:1/-1}}
+  #obsAddress{user-select:all;overflow-wrap:anywhere;color:var(--accent)}
   .actions button,.diag-row button,footer button{font:600 14px "Segoe UI",sans-serif;text-transform:none;letter-spacing:normal}
   .meter{border-radius:6px;width:25%}
   footer{z-index:4;padding:12px 18px;background:#151b22;gap:10px;flex-wrap:wrap}
@@ -180,12 +183,12 @@
   .opts label:has(input:checked){background:color-mix(in srgb,var(--accent) 11%,var(--inset));border-color:color-mix(in srgb,var(--accent) 62%,var(--inset))}
   input[type=checkbox],input[type=radio]{width:16px;height:16px;flex:none;accent-color:var(--accent)}
   .opts label,.content>label{font-size:14px;cursor:pointer}
-  .opts:has(#screamEnabled),.opts:has(#screamOverlay){margin:7px 0}
-  .opts:has(#screamEnabled) label,.opts:has(#screamOverlay) label{width:100%;border:0;background:transparent;padding:4px 0;box-shadow:none;justify-content:space-between;flex-direction:row-reverse}
-  #screamEnabled,#screamOverlay{appearance:none;width:36px;height:20px;border:1px solid var(--frame);background:var(--inset);border-radius:16px;cursor:pointer}
-  #screamEnabled::after,#screamOverlay::after{content:"";display:block;width:14px;height:14px;border-radius:50%;background:var(--muted);margin:2px;transition:transform .12s}
-  #screamEnabled:checked,#screamOverlay:checked{background:var(--accent)}
-  #screamEnabled:checked::after,#screamOverlay:checked::after{transform:translateX(16px);background:#10202a}
+  .opts:has(#screamEnabled),#overlayPage .opts:has(input[type=checkbox]){margin:7px 0}
+  .opts:has(#screamEnabled) label,#overlayPage .opts:has(input[type=checkbox]) label{width:100%;border:0;background:transparent;padding:4px 0;box-shadow:none;justify-content:space-between;flex-direction:row-reverse}
+  #screamEnabled,:is(#screamOverlay,#gamePanel,#gameNotices,#obsEnabled,#obsLive){appearance:none;width:36px;height:20px;border:1px solid var(--frame);background:var(--inset);border-radius:16px;cursor:pointer}
+  #screamEnabled::after,:is(#screamOverlay,#gamePanel,#gameNotices,#obsEnabled,#obsLive)::after{content:"";display:block;width:14px;height:14px;border-radius:50%;background:var(--muted);margin:2px;transition:transform .12s}
+  #screamEnabled:checked,:is(#screamOverlay,#gamePanel,#gameNotices,#obsEnabled,#obsLive):checked{background:var(--accent)}
+  #screamEnabled:checked::after,:is(#screamOverlay,#gamePanel,#gameNotices,#obsEnabled,#obsLive):checked::after{transform:translateX(16px);background:#10202a}
   input[type=number],#zoneLegend,#hotkeyFields span{font-family:var(--numeric);font-variant-numeric:tabular-nums}
   #restart{background:var(--accent);color:#11202c;border-radius:var(--button-radius)}
   .actions button:hover,#save:hover,button.key:hover,select:hover{border-color:var(--accent)}
@@ -212,7 +215,7 @@
     #jump a{padding:11px 8px}
     .active-profile{display:block;padding:14px 10px 4px;color:var(--muted);font-size:13px;border-bottom:1px solid var(--line);margin-bottom:6px}
   }
-  @media(max-width:600px){nav{gap:14px;padding:0 12px}.group>summary{padding:12px}#jump a{padding:4px}#screamThresholds input.control{padding:6px}}
+  @media(max-width:600px){nav{gap:14px;padding:0 12px}.group>summary{padding:12px}#jump a{padding:4px}:is(#screamThresholds,#screamItemThresholds,#namedScreamThresholds) input.control{padding:6px}}
   :root .group[open]{
     --corner:linear-gradient(115deg,#c38c46,#f7d897);
     background:var(--corner) left top/20px 2px,var(--corner) left top/2px 15px,

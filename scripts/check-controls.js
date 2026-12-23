@@ -46,13 +46,33 @@ async function checkControls(){
   await press('clearStats');
   await press('exportConfig','/export-config');
   await press('importConfig','/import-config');
+  await press('addNamedScream');
+  const row=get('namedScreamThresholds').lastElementChild;
+  const field=key=>/** @type {HTMLInputElement} */(row.querySelector('[data-'+key+']'));
+  field('scream-name').value='item_rod_of_atos';
+  field('named-scream').value='-16';
+  field('item-time').value='0.7';
+  await press('overlayNav');
+  check(!get('overlayPage').hidden&&get('settingsPage').hidden,'overlay tab');
+  for(const id of ['gamePanel','screamOverlay','gameNotices','obsEnabled','obsLive','obsAddress','hudScale','hudOpacity']){
+    check(get('overlayPage').contains(get(id)),id+' on overlay tab');
+  }
+  check(!get('save').hidden,'save overlay');
+  const scale=/** @type {HTMLInputElement} */(get('hudScale'));
+  scale.value='115';
+  await press('save','/config',{hudScale:115});
+  const saved=calls.find(c=>c.route==='/config').data;
+  check(saved.screamThresholds.item_rod_of_atos===-16&&saved.abilityHoldMs.item_rod_of_atos===700,'item scream without voice phrase');
+  row.querySelector('button').click();
   await press('resetHud','/reset-hud');
   await press('unlockHud','/unlock-hud');
   check(get('unlockHud').matches(':disabled'),'HUD countdown');
+  await press('settingsNav');
+  check(get('overlayPage').hidden&&get('settingsPage').contains(get('screamEnabled')),'scream in settings');
   for(const [id,path] of Object.entries({repairGsi:'repair-gsi',pickDota:'pick-dota',restartDota:'restart-dota',
     restartVoice:'restart-voice',previewAbility:'preview-ability',copyLaunchFlag:'copy-launch-flag',
     importV3Model:'import-v3.1-model',wordFind:'dictionary',importBinds:'import-bindings'}))await press(id,'/'+path);
-  for(const [id,selector] of [['addNamedItem','[data-named-item]'],['addItemMode','[data-item-override]']]){
+  for(const [id,selector] of [['addNamedScream','[data-scream-name]'],['addNamedItem','[data-named-item]'],['addItemMode','[data-item-override]']]){
     const count=()=>document.querySelectorAll(selector).length;
     const before=count();
     await press(id);

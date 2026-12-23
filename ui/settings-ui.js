@@ -78,22 +78,24 @@
     heading.scrollIntoView({block:'start'});
   });
   highlightSection();
-  let settingsScroll=0;
-  function showSupport(open){
-    if(open){
-      settingsScroll=window.scrollY;
-      if(waiting){waiting.btn.classList.remove('wait');waiting=null;render();}
+  const tabs=[
+    {button:$('#settingsNav'),page:$('#settingsPage'),scroll:0},
+    {button:$('#overlayNav'),page:$('#overlayPage'),scroll:0},
+    {button:$('#supportNav'),page:$('#supportPage'),scroll:0},
+  ];
+  for(const tab of tabs)tab.button.onclick=()=>{
+    if(!tab.page.hidden)return;
+    const current=tabs.find(t=>!t.page.hidden);
+    current.scroll=window.scrollY;
+    if(waiting){waiting.btn.classList.remove('wait');waiting=null;render();}
+    for(const entry of tabs){
+      entry.page.hidden=entry!==tab;
+      entry.button.setAttribute('aria-pressed',String(entry===tab));
     }
-    $('#settingsPage').hidden=open;
-    $('#supportPage').hidden=!open;
-    $('#save').hidden=open;
-    $('#restart').hidden=open;
-    $('#settingsNav').setAttribute('aria-pressed',String(!open));
-    $('#supportNav').setAttribute('aria-pressed',String(open));
-    window.scrollTo(0,open?0:settingsScroll);
-  }
-  $('#supportNav').onclick=()=>{if($('#supportPage').hidden)showSupport(true);};
-  $('#settingsNav').onclick=()=>{if($('#settingsPage').hidden)showSupport(false);};
+    $('#save').hidden=$('#restart').hidden=tab.page===$('#supportPage');
+    window.scrollTo(0,tab.scroll);
+    highlightSection();
+  };
 
   const getKey = (id) => (id === 'voice' ? state.voice : state.keys[id] || '');
   function setKey(id, key) {
@@ -564,7 +566,7 @@
   function collectHolds(){
     const out=Object.fromEntries(Object.entries(state.abilityHoldMs).filter(([id])=>!id.startsWith('item_')));
     for(const el of /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('[data-item-time]'))){
-      const name=/** @type {HTMLInputElement} */(el.parentElement.parentElement.querySelector('[data-named-item]'));
+      const name=/** @type {HTMLInputElement} */(el.closest('.row').querySelector('[data-scream-name]'));
       const id=name?name.value.trim().toLowerCase():el.dataset.itemTime;
       if(el.validity.badInput)throw Error('Проверь время удержания предмета');
       if(!id||el.value==='')continue;
@@ -582,7 +584,7 @@
       const saved=state.screamThresholds?.[slot.id];
       input.value=Number.isFinite(saved)?String(saved):'';
       input.addEventListener('change',()=>{const db=Number(input.value);if(input.value!==''&&Number.isFinite(db))state.screamThresholds[slot.id]=Math.round(db*10)/10;else delete state.screamThresholds[slot.id];status('Есть несохранённые изменения');});
-      row.append(label,input,itemTime(slot.id),"с");host.append(row);
+      row.append(label,...itemFields(input,slot.id));host.append(row);
     }
   }
   function collectScreamThresholds(){
@@ -598,10 +600,15 @@
       const db=Number(el.value);
       if(Number.isFinite(db)&&db>=-60&&db<=0)out[el.dataset.screamThreshold]=Math.round(db*10)/10;
     }
-    for(const block of $('#namedItemPhrases').children){
-      const name=(/** @type {HTMLInputElement} */(block.querySelector('[data-named-item]'))).value.trim().toLowerCase();
+    const seen=new Set();
+    for(const block of $('#namedScreamThresholds').children){
+      const name=(/** @type {HTMLInputElement} */(block.querySelector('[data-scream-name]'))).value.trim().toLowerCase();
       const el=/** @type {HTMLInputElement} */(block.querySelector('[data-named-scream]'));
-      if(!name||!el||el.value==='')continue;
+      if(!name&&!el.value&&!(/** @type {HTMLInputElement} */(block.querySelector('[data-item-time]'))).value)continue;
+      validateItemName(name);
+      if(seen.has(name))throw Error('Повторный порог предмета: '+name);
+      seen.add(name);
+      if(el.value==='')continue;
       const db=Number(el.value);
       if(Number.isFinite(db)&&db>=-60&&db<=0)out[name]=Math.round(db*10)/10;
     }
@@ -825,18 +832,38 @@
   function addNamedItem(name='',phrases=[]){
     const block=document.createElement('div'),row=document.createElement('div'),input=document.createElement('input'),area=document.createElement('textarea'),remove=document.createElement('button'),feedback=document.createElement('div');
     block.className='panel';row.className='row';input.className='control';input.style.flex='1';input.style.minWidth='0';input.placeholder='item_rod_of_atos';input.setAttribute('list','knownItems');input.dataset.namedItem='1';input.value=name;
-    remove.textContent='×';remove.title='Удалить фразы предмета';remove.onclick=()=>{block.remove();refreshZones();status('Есть несохранённые изменения');};
+    remove.textContent='×';remove.title='Удалить фразы предмета';remove.onclick=()=>{block.remove();status('Есть несохранённые изменения');};
     area.className='control';area.style.width='100%';area.rows=3;area.placeholder='Одна фраза на строку';area.value=itemLines(name,phrases);area.dataset.namedPhrase='1';
     feedback.dataset.dictionary='named-item';bindDictionary(area,feedback,()=>{});
     area.addEventListener('input',()=>status('Есть несохранённые изменения'));input.addEventListener('input',()=>status('Есть несохранённые изменения'));
-    const screamRow=document.createElement('div'),screamLabel=document.createElement('div'),screamInput=document.createElement('input');
-    screamRow.className='row';screamLabel.className='label';screamLabel.textContent='Порог крика (дБ)';
-    screamInput.type='number';screamInput.className='control';screamInput.min='-60';screamInput.max='0';screamInput.step='0.5';screamInput.placeholder='выкл';screamInput.style.width='110px';screamInput.dataset.namedScream='1';
-    const saved=state.screamThresholds?.[name];screamInput.value=Number.isFinite(saved)?String(saved):'';
-    screamInput.addEventListener('change',()=>status('Есть несохранённые изменения'));
-    screamRow.append(screamLabel,screamInput,itemTime(name),"с");
-    row.append(input,remove);block.append(row,area,feedback,screamRow);$('#namedItemPhrases').append(block);
+    row.append(input,remove);block.append(row,area,feedback);$('#namedItemPhrases').append(block);
   }
+  function validateItemName(name){
+    if(!/^item_[a-z0-9_]{1,100}$/.test(name)||name.startsWith('item_slot_')||name==='item_empty')throw Error('Укажи внутреннее имя предмета item_…');
+  }
+  function itemFields(input,id){
+    const db=document.createElement('label'),seconds=document.createElement('label');
+    db.append(input,'дБ');
+    seconds.append(itemTime(id),'с');
+    return [db,seconds];
+  }
+  function addNamedScream(name=''){
+    const row=document.createElement('div'),item=document.createElement('input'),remove=document.createElement('button');
+    row.className='row';
+    item.className='control';item.placeholder='item_rod_of_atos';item.setAttribute('list','knownItems');
+    item.setAttribute('aria-label','Имя предмета для крика');item.dataset.screamName='1';item.value=name;
+    const input=document.createElement('input');
+    input.type='number';input.className='control';input.min='-60';input.max='0';input.step='0.5';
+    input.placeholder='выкл';input.dataset.namedScream='1';input.setAttribute('aria-label','Порог предмета, дБ');
+    const saved=state.screamThresholds[name];
+    input.value=Number.isFinite(saved)?String(saved):'';
+    remove.textContent='×';remove.title='Удалить порог предмета';
+    remove.onclick=()=>{row.remove();refreshZones();status('Есть несохранённые изменения');};
+    row.oninput=()=>status('Есть несохранённые изменения');
+    row.append(item,...itemFields(input,name),remove);
+    $('#namedScreamThresholds').append(row);
+  }
+  $('#addNamedScream').onclick=()=>addNamedScream();
   $('#addNamedItem').onclick=()=>addNamedItem();
   function collectNamedItems(){
     const out={};
@@ -844,7 +871,7 @@
       const name=(/** @type {HTMLInputElement} */(block.querySelector('[data-named-item]'))).value.trim().toLowerCase();
       const phrases=(/** @type {HTMLTextAreaElement} */(block.querySelector('[data-named-phrase]'))).value.split(/\r?\n/).filter(p=>p.trim());
       if(!name&&!phrases.length)continue;
-      if(!/^item_[a-z0-9_]{1,100}$/.test(name)||name.startsWith('item_slot_')||name==='item_empty')throw Error('Укажи внутреннее имя предмета item_…');
+      validateItemName(name);
       if(Object.hasOwn(out,name))throw Error('Предмет указан дважды: '+name);
       out[name]=phrases;
     }return out;
@@ -997,6 +1024,8 @@
     $('#selectHeroBeforeCast').checked = c.selectHeroBeforeCast === true;
     for(const el of /** @type {NodeListOf<HTMLSelectElement>} */(document.querySelectorAll('[data-hotkey]'))){if(c.hotkeys?.[el.dataset.hotkey])el.value=c.hotkeys[el.dataset.hotkey];}
     state.slotModes=c.slotCastModes||{};buildItemPhrases(c);
+    const itemIds=new Set([...Object.keys(state.screamThresholds),...Object.keys(state.abilityHoldMs)]);
+    for(const id of itemIds)if(id.startsWith('item_')&&!id.startsWith('item_slot_'))addNamedScream(id);
     for(const [name,phrases] of Object.entries(c.namedItemPhrases||{}))addNamedItem(name,Array.isArray(phrases)?phrases:[]);
     for(const [name,mode] of Object.entries(c.itemCastModes||{}))addItemMode(name,String(mode));
     state.voice = String(c.voiceChatKey || '').toUpperCase();

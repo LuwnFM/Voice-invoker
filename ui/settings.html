@@ -11,14 +11,15 @@
   <div class="brand-title"><img src="/icon.png" alt=""><h1>Voice Invoker</h1><span class="developer">Разработчик · LuwnFM</span></div>
   <nav aria-label="Разделы">
     <button class="control" id="settingsNav" aria-controls="settingsPage" aria-pressed="true">Настройки</button>
+    <button class="control" id="overlayNav" aria-controls="overlayPage" aria-pressed="false">Оверлей</button>
     <button class="control" id="supportNav" aria-controls="supportPage" aria-pressed="false">Поддержка</button>
   </nav>
 </header>
 <main id="settingsPage" aria-label="Настройки">
 <aside id="jump" aria-label="Быстрый переход">
   <div class="active-profile">Профиль героя<strong id="currentHero">Авто</strong></div>
-  <a href="#voiceSection">Голос и крик</a><a href="#heroSection">Герой и фразы</a>
-  <a href="#keysSection">Управление</a><a href="#itemsSection">Предметы</a><a href="#appSection">Приложение</a>
+  <a href="#voiceSection">Голос</a><a href="#heroSection">Герой и фразы</a>
+  <a href="#screamSection">Крик</a><a href="#keysSection">Управление</a><a href="#appSection">Приложение</a>
 </aside>
 <div class="summary-row"><div id="diagSummary" class="diag-summary" role="status">Проверка…</div><button class="control" id="showDiagnostics">Диагностика</button></div>
 <h2 id="voiceSection">Голос и распознавание</h2>
@@ -34,28 +35,23 @@
   <label><input type="radio" name="listen" value="always"> Всегда</label>
 </div>
 </div></details>
-<details class="group" open><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4 M6 6v12 M10 2v20 M14 8v8 M18 5v14 M22 10v4"/></svg>Оверлей и крик</summary>
+<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16 M4 12h16 M4 18h16 M8 4v4 M16 10v4 M10 16v4"/></svg>Модель и тест распознавания</summary>
 <div class="content">
-<p class="hint">Удерживай голос выше порога нужного действия. Таймер показывает удержание самой громкой достигнутой зоны. У двух верхних порогов полоса слегка дрожит. Перед следующим криком сделай паузу в 0,3 с.</p>
-<div class="opts"><label><input id="screamEnabled" type="checkbox"> Применять способности и предметы криком</label></div>
-<div class="opts"><label><input id="gamePanel" type="checkbox"> Показывать панель слов в игре</label></div>
-<div class="opts"><label><input id="screamOverlay" type="checkbox"> Показывать шкалу громкости и таймер на панели</label></div>
-<div class="opts"><label><input id="gameNotices" type="checkbox"> Показывать касты и уведомления в игре</label></div>
-<div class="actions"><button id="unlockHud" type="button" class="control">Разблокировать оверлей кастов на 10 секунд</button>
-    <button id="resetHud" class="control" type="button">Вернуть под таймер</button></div>
-    <div class="opts"><label>Масштаб панели, % <input class="control" type="number" id="hudScale" min="60" max="160"></label>
-    <label>Непрозрачность, % <input class="control" type="number" id="hudOpacity" min="20" max="100"></label></div>
-<p class="hint" id="moveHint" role="status">Перетащи панель мышью. Через 10 секунд она закрепится. Положение сохранится автоматически.</p>
-<details class="panel"><summary>OBS · Браузерный источник</summary>
-<div class="opts"><label><input id="obsEnabled" type="checkbox"> Показывать касты и уведомления в OBS</label></div>
-<div class="opts"><label><input id="obsLive" type="checkbox"> Передавать в OBS распознанные слова, громкость и таймер</label></div>
-<p class="hint">Адрес источника — <code id="obsAddress"></code>. Слова видны зрителям только после включения передачи и сохранения. Звук микрофона не передаётся.</p>
-</details>
-<div class="opts"><label>Начало крика, дБ <input id="screamStartDb" type="number" class="control" min="-60" max="0" step="0.5" style="width:110px"></label><label>Для предметов, с <input id="screamHoldSec" type="number" class="control" min="0.1" max="60" step="0.1" style="width:110px"></label></div>
-<p class="hint">Справа на шкале — самый высокий заданный порог. При одинаковом пороге сработает первое доступное действие. Для раздельных команд задай разные пороги. Очисти порог в дБ, чтобы отключить действие. Для способностей по умолчанию задано −17 дБ.</p>
-<div id="zoneLegend"></div>
-<details><summary>Способности героя · порог и удержание</summary><p class="hint">Обычные способности — 0,3 с, ульты и Катаклизм — 0,5 с. Минимум 0,1 с. Очисти время, чтобы вернуть стандартное значение.</p><div id="screamThresholds"></div></details>
-<details><summary>Слоты предметов · порог и удержание</summary><p class="hint">Оставь время пустым, чтобы использовать общее значение для предметов.</p><div id="screamItemThresholds"></div></details>
+<div class="opts"><label><input id="useV3Preview" type="checkbox"> Vosk V3.1 (полная модель, после перезапуска)</label><button id="importV3Model" type="button" class="control">Импорт архива V3.1</button></div><p class="hint" id="v3ModelHint">V3.1 — полная модель с лексикой всех героев. V2 остаётся резервной; принимается только проверенный архив.</p>
+<div class="opts" id="experimentalModels">
+  <label><input type="radio" name="experimentalModel" value="" checked> Обычная модель</label>
+  <label><input type="radio" name="experimentalModel" value="frames3"> frames-per-chunk=3</label>
+  <label><input type="radio" name="experimentalModel" value="fast"> Быстрый декодер</label>
+  <label><input type="radio" name="experimentalModel" value="accurate"> Точный декодер</label>
+</div>
+<p class="hint">Экспериментальные режимы меняют параметры декодера Vosk (frames-per-chunk, max-active, beam, lattice-beam). Требуется перезапуск; проверяй на реальной речи.</p>
+<div class="opts"><label>Минимальная уверенность, % <input type="number" id="confidence" min="0" max="100" class="control"></label></div>
+  <p class="hint">0 — обычное распознавание. При значении выше нуля программа ждёт окончания фразы и пропускает фразу, если оценка хотя бы одного слова ниже порога. Это увеличивает задержку.</p>
+  <div class="opts"><label><input id="testOnly" type="checkbox"> Тест распознавания без нажатий (после перезапуска)</label></div>
+<p class="hint">Тест слушает микрофон постоянно, показывает совпадения в диагностике, не применяет способности и не блокирует клавиши. Чтобы вернуться к игре, отключи тест и перезапусти.</p>
+  <details><summary>Сравнение декодеров</summary>
+  <p class="hint">В тестовом режиме произноси одинаковые серии команд с разными декодерами. Отмечай результат после каждой фразы. Время считается от первого промежуточного текста до окончательного. Сохраняются только счётчики.</p>
+  <div id="sampleText"></div><div class="actions"><button id="hit">Верно</button><button id="miss">Ошибка</button><button id="clearStats">Очистить сравнение</button></div><div id="decoderStats"></div></details>
 </div></details>
 <h2 id="heroSection">Герой и фразы</h2>
 <details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 4v5q0 6-9 11Q3 17 3 11V6Z M8 12l3 3 5-6"/></svg>Профиль героя</summary>
@@ -73,6 +69,32 @@
 <div class="actions"><input id="wordSearch" class="control" placeholder="Поиск слова в словаре"><button id="wordFind">Найти слова</button></div><p id="wordResults" class="hint" style="user-select:text"></p>
 <div id="phrases"></div>
 <p class="hint" id="phraseConflicts" role="status"></p><div id="heroPhrases" hidden></div>
+</div></details>
+<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3Z M3 12h18 M12 4v16"/></svg>Фразы для слотов предметов</summary>
+<div class="content">
+<p class="hint">Введи любое слово или фразу из словаря модели, по одной на строку. Пустой список отключает голосовой слот. Фразы отключённых способностей можно использовать здесь; одинаковые активные команды не допускаются. Команда применяет предмет, который находится в этом слоте сейчас. Без свежего GSI предметы не применяются.</p>
+<div id="itemPhrases"></div>
+
+</div></details>
+<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-5 9 5v10l-9 5-9-5Z M3 7l9 5 9-5 M12 12v10"/></svg>Фразы конкретных предметов</summary>
+<div class="content">
+<p class="hint">Предмет ищется по имени в текущем инвентаре, даже если его переложили. Например, item_rod_of_atos — «корни». Фразы слотов выше остаются независимыми. Нужна клавиша каждого используемого слота и свежий GSI.</p>
+<div id="namedItemPhrases" class="panel"></div><div class="actions"><button id="addNamedItem">Добавить фразы предмета</button></div>
+</div></details>
+<h2 id="screamSection">Крик</h2>
+<details class="group" open><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4 M6 6v12 M10 2v20 M14 8v8 M18 5v14 M22 10v4"/></svg>Пороги и удержание</summary>
+<div class="content">
+<div class="opts"><label><input id="screamEnabled" type="checkbox"> Применять способности и предметы криком</label></div>
+<p class="hint">Удерживай голос выше порога нужного действия. Таймер показывает удержание самой громкой достигнутой зоны. У двух верхних порогов полоса слегка дрожит. Перед следующим криком сделай паузу в 0,3 с.</p>
+<div class="opts"><label>Начало крика, дБ <input id="screamStartDb" type="number" class="control" min="-60" max="0" step="0.5" style="width:110px"></label><label>Для предметов, с <input id="screamHoldSec" type="number" class="control" min="0.1" max="60" step="0.1" style="width:110px"></label></div>
+<p class="hint">Справа на шкале — самый высокий заданный порог. При одинаковом пороге сработает первое доступное действие. Для раздельных команд задай разные пороги. Очисти порог в дБ, чтобы отключить действие. Для способностей по умолчанию задано −17 дБ.</p>
+<div id="zoneLegend"></div>
+<details><summary>Способности героя · порог и удержание</summary><p class="hint">Обычные способности — 0,3 с, ульты и Катаклизм — 0,5 с. Минимум 0,1 с. Очисти время, чтобы вернуть стандартное значение.</p><div id="screamThresholds"></div></details>
+<details><summary>Слоты предметов · порог и удержание</summary><p class="hint">Оставь время пустым, чтобы использовать общее значение для предметов.</p><div id="screamItemThresholds"></div></details>
+<details><summary>Конкретные предметы · порог и удержание</summary>
+<p class="hint">Укажи внутреннее имя, например item_rod_of_atos. Порог действует в любом слоте. Если время пустое, используется общее время для предметов.</p>
+<div id="namedScreamThresholds"></div>
+<div class="actions"><button id="addNamedScream">Добавить порог предмета</button></div></details>
 </div></details>
 <h2 id="keysSection">Управление в Dota</h2>
 <details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2Z M6 9h1 M11 9h1 M16 9h1 M7 15h10"/></svg>Клавиши в Dota</summary>
@@ -123,18 +145,6 @@
 <button id="resetHotkeys" type="button" class="control">Сбросить горячие клавиши</button>
 </div>
 </div></details>
-<h2 id="itemsSection">Предметы</h2>
-<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3Z M3 12h18 M12 4v16"/></svg>Фразы для слотов предметов</summary>
-<div class="content">
-<p class="hint">Введи любое слово или фразу из словаря модели, по одной на строку. Пустой список отключает голосовой слот. Фразы отключённых способностей можно использовать здесь; одинаковые активные команды не допускаются. Команда применяет предмет, который находится в этом слоте сейчас. Без свежего GSI предметы не применяются.</p>
-<div id="itemPhrases"></div>
-
-</div></details>
-<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-5 9 5v10l-9 5-9-5Z M3 7l9 5 9-5 M12 12v10"/></svg>Фразы конкретных предметов</summary>
-<div class="content">
-<p class="hint">Предмет ищется по имени в текущем инвентаре, даже если его переложили. Например, item_rod_of_atos — «корни». Фразы слотов выше остаются независимыми. Нужна клавиша каждого используемого слота и свежий GSI.</p>
-<div id="namedItemPhrases" class="panel"></div><div class="actions"><button id="addNamedItem">Добавить фразы предмета</button></div>
-</div></details>
 <details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18 M3 12h18 M3 18h18 M7 3v6 M17 9v6 M9 15v6"/></svg>Режим каста предметов</summary>
 <div class="content">
 <p class="hint">Укажи внутреннее имя предмета, например item_rod_of_atos. Его режим важнее режима слота и сохраняется при перестановке. При синхронизации используются настройки Dota.</p>
@@ -153,25 +163,28 @@
 <div class="opts"><label><input id="autorun" type="checkbox"> Добавлять в автозапуск Windows (без запуска Dota)</label></div>
 <p class="hint">При включении старые записи Voice Invoker в автозапуске удаляются, чтобы не дублировались версии. Отключение удаляет все такие записи.</p>
 </div></details>
-<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16 M4 12h16 M4 18h16 M8 4v4 M16 10v4 M10 16v4"/></svg>Модель и тест распознавания</summary>
-<div class="content">
-<div class="opts"><label><input id="useV3Preview" type="checkbox"> Vosk V3.1 (полная модель, после перезапуска)</label><button id="importV3Model" type="button" class="control">Импорт архива V3.1</button></div><p class="hint" id="v3ModelHint">V3.1 — полная модель с лексикой всех героев. V2 остаётся резервной; принимается только проверенный архив.</p>
-<div class="opts" id="experimentalModels">
-  <label><input type="radio" name="experimentalModel" value="" checked> Обычная модель</label>
-  <label><input type="radio" name="experimentalModel" value="frames3"> frames-per-chunk=3</label>
-  <label><input type="radio" name="experimentalModel" value="fast"> Быстрый декодер</label>
-  <label><input type="radio" name="experimentalModel" value="accurate"> Точный декодер</label>
-</div>
-<p class="hint">Экспериментальные режимы меняют параметры декодера Vosk (frames-per-chunk, max-active, beam, lattice-beam). Требуется перезапуск; проверяй на реальной речи.</p>
-<div class="opts"><label>Минимальная уверенность, % <input type="number" id="confidence" min="0" max="100" class="control"></label></div>
-  <p class="hint">0 — обычное распознавание. При значении выше нуля программа ждёт окончания фразы и пропускает фразу, если оценка хотя бы одного слова ниже порога. Это увеличивает задержку.</p>
-  <details><summary>Сравнение декодеров</summary>
-  <p class="hint">В тестовом режиме произноси одинаковые серии команд с разными декодерами. Отмечай результат после каждой фразы. Время считается от первого промежуточного текста до окончательного. Сохраняются только счётчики.</p>
-  <div id="sampleText"></div><div class="actions"><button id="hit">Верно</button><button id="miss">Ошибка</button><button id="clearStats">Очистить сравнение</button></div><div id="decoderStats"></div></details>
-  <div class="opts"><label><input id="testOnly" type="checkbox"> Тест распознавания без нажатий (после перезапуска)</label></div>
-<p class="hint">Тест слушает микрофон постоянно, показывает совпадения в диагностике, не применяет способности и не блокирует клавиши. Чтобы вернуться к игре, отключи тест и перезапусти.</p>
-</div></details>
 </main>
+<section id="overlayPage" aria-label="Оверлей" hidden>
+<h2>В игре</h2>
+<details class="group" open><summary><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4 M7 21h10"/></svg>Панель кастов и уведомления</summary>
+<div class="content">
+<div class="opts"><label><input id="gamePanel" type="checkbox"> Показывать панель слов в игре</label></div>
+<div class="opts"><label><input id="screamOverlay" type="checkbox"> Показывать шкалу громкости и таймер на панели</label></div>
+<div class="opts"><label><input id="gameNotices" type="checkbox"> Показывать касты и уведомления в игре</label></div>
+    <div class="opts"><label>Масштаб панели, % <input class="control" type="number" id="hudScale" min="60" max="160"></label>
+    <label>Непрозрачность, % <input class="control" type="number" id="hudOpacity" min="20" max="100"></label></div>
+<div class="actions"><button id="unlockHud" type="button" class="control">Разблокировать оверлей кастов на 10 секунд</button>
+    <button id="resetHud" class="control" type="button">Вернуть под таймер</button></div>
+<p class="hint" id="moveHint" role="status">Перетащи панель мышью. Через 10 секунд она закрепится. Положение сохранится автоматически.</p>
+</div></details>
+<h2>Для трансляции</h2>
+<details class="group" open><summary><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="M16 10l6-4v12l-6-4"/></svg>OBS · Браузерный источник</summary>
+<div class="content">
+<div class="opts"><label><input id="obsEnabled" type="checkbox"> Показывать касты и уведомления в OBS</label></div>
+<div class="opts"><label><input id="obsLive" type="checkbox"> Передавать в OBS распознанные слова, громкость и таймер</label></div>
+<p class="hint">Адрес источника — <code id="obsAddress"></code>. Слова видны зрителям только после включения передачи и сохранения. Звук микрофона не передаётся.</p>
+</div></details>
+</section>
 <section id="supportPage" aria-label="Поддержка" hidden>
 <h2>Поддержка</h2>
 <div class="panel support-info">
