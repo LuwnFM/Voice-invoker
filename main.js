@@ -276,7 +276,7 @@ let gsi = null; // { at, hero, abilities: { name: {cooldown, can_cast, level} },
 let gsiRejectedAt = null;
 let lastHookReadiness=null;
 let heroProfileRevision=0, heroProfileKey='', heroProfileIdentity='';
-function heroProfileOptions(){return {gsi,spellCommands:phraseToSpell,itemCommands,abilityHoldMs:config.abilityHoldMs,screamHoldMs:config.screamHoldMs,mode:config.heroProfileMode,manualHero:config.manualHero,disabledHeroPhrases:config.disabledHeroPhrases||{},customHeroPhrases:config.customHeroPhrases||{},screamEnabled:config.screamEnabled===true,screamThresholds:config.screamThresholds||{}};}
+function heroProfileOptions(){return {gsi,phraseLabels:userConfig.phraseLabels,spellCommands:phraseToSpell,itemCommands,abilityHoldMs:config.abilityHoldMs,screamHoldMs:config.screamHoldMs,mode:config.heroProfileMode,manualHero:config.manualHero,disabledHeroPhrases:config.disabledHeroPhrases||{},customHeroPhrases:config.customHeroPhrases||{},screamEnabled:config.screamEnabled===true,screamThresholds:config.screamThresholds||{}};}
 function currentHeroProfile(){
  const options=heroProfileOptions();
  const p=heroProfiles.snapshot(gsi,Date.now(),modelWords,options);
@@ -284,9 +284,10 @@ function currentHeroProfile(){
  const screamReady=p.scream && screamTimers.length>0 && ['active','invoker'].includes(p.mode)
    && gsi?.alive===true && gsi.selected!==false;
  if(p.mode==='default')p.grammar=Object.keys(phraseToSpell);
- return {...p,confidence:config.confidence,screamEnabled:options.screamEnabled,screamReady,screamTimers,revision:heroProfileRevision,speechReady:voiceReady,screamStartDb:config.screamStartDb,screamHoldMs:config.screamHoldMs};}
+ const labels='labels' in p?p.labels:heroProfiles.activeLabels(p.grammar,userConfig.phraseLabels,key=>phraseToSpell[key]);
+ return {...p,labels,confidence:config.confidence,screamEnabled:options.screamEnabled,screamReady,screamTimers,revision:heroProfileRevision,speechReady:voiceReady,screamStartDb:config.screamStartDb,screamHoldMs:config.screamHoldMs};}
 function refreshHeroProfile(){
- const p=currentHeroProfile(), key=JSON.stringify([p.confidence,p.screamEnabled,p.screamReady,p.screamTimers,p.hero,p.mode,p.grammar,p.scream,p.screamThresholds,p.form,p.manual,p.gsiHero,config.screamOverlay!==false,config.screamStartDb,config.screamHoldMs]);
+ const p=currentHeroProfile(), key=JSON.stringify([p.labels,p.confidence,p.screamEnabled,p.screamReady,p.screamTimers,p.hero,p.mode,p.grammar,p.scream,p.screamThresholds,p.form,p.manual,p.gsiHero,config.screamOverlay!==false,config.screamStartDb,config.screamHoldMs]);
  if(key===heroProfileKey)return;
  const identity=heroProfiles.profileIdentity(p), identityChanged=identity!==heroProfileIdentity;
  heroProfileKey=key;heroProfileIdentity=identity;heroProfileRevision++;
@@ -398,6 +399,7 @@ function settingsData() {
     listen: userConfig.listen??config.listen,
     blockKeys: userConfig.blockKeys??config.blockKeys??[],
     microphone: userConfig.microphone??config.microphone??'',
+    phraseLabels:userConfig.phraseLabels||{},
     phraseCatalog: allPhrases,
     spellNames:Object.fromEntries(SPELLS.map(s=>[s.id,s.name])),
     customSpellPhrases: userConfig.customSpellPhrases||{},
@@ -477,6 +479,7 @@ function saveSettings(body) {
   const customHero=heroProfiles.validateCustomHeroPhrases(out.customHeroPhrases,modelWords,{disabledHeroPhrases:out.disabledHeroPhrases,strict:true});
   out.customHeroPhrases=customHero.phrases;
   out.disabledHeroPhrases=heroProfiles.normalizeDisabledPhrases(out.disabledHeroPhrases,out.customHeroPhrases);
+  out.phraseLabels=heroProfiles.validateLabels(body.phraseLabels??out.phraseLabels,out,allPhrases);
   if(body.itemCastModes!==undefined)out.itemCastModes=validateItemCastModes(body.itemCastModes);
   saveJsonAtomic(CONFIG_FILE, out);
   const syncOptionsChanged=out.autoSyncBindings!==userConfig.autoSyncBindings||out.syncQuickcast!==userConfig.syncQuickcast;

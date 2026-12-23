@@ -609,7 +609,7 @@
       const changed = text !== part;
       part = text;
       const shown = fullText().replace(/\[unk\]/g, '…').trim();
-      setPartialText(shown);
+      setPartialText(displayTranscript(shown,currentProfile));
       if(minimum)recognitionGate.read(fullText(),false);
       else onRecognition(changed);
     });
@@ -623,7 +623,7 @@
       done = (done + ' ' + text).trim();
       if(testMode&&text)fetch('/voice-test-result',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({transcript:text,elapsed})}).then(checkedResponse).catch(e=>logOverlayProblem('send-test-result',e));
       part = '';
-      if(rec===r)setPartialText(done);
+      if(rec===r)setPartialText(displayTranscript(done,currentProfile));
       if(minimum){
         submit(recognitionGate.read(fullText(),true));
         resetUtterance();

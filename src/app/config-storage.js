@@ -26,7 +26,7 @@ function saveJsonAtomic(file, value) {
 // Portable preferences exclude machine paths, credentials, autorun and diagnostic flags.
 const portableKeys = new Set((
   'keys hotkeys voiceChatKey castMode listen blockKeys customSpellPhrases disabledPhrases '+
-  'customHeroPhrases disabledHeroPhrases itemPhrases namedItemPhrases slotCastModes itemCastModes '+
+  'phraseLabels customHeroPhrases disabledHeroPhrases itemPhrases namedItemPhrases slotCastModes itemCastModes '+
   'heroProfileMode manualHero selectHeroBeforeCast screamEnabled screamThresholds screamStartDb '+
   'abilityHoldMs screamHoldMs screamOverlay gamePanel gameNotices obsEnabled obsLive hudScale hudOpacity confidence'
 ).split(' '));

@@ -13,6 +13,25 @@
   function recognitionGrammar(grammar) {
     return [...new Set([...grammar, ...PREPARE_PREFIXES, ...PREPARE_PREFIXES.flatMap(prefix => grammar.map(phrase => prefix + ' ' + phrase))])];
   }
+  // Apply the longest complete command once. Display names never enter the parser.
+  function displayTranscript(text,profile){
+    const labels=profile?.labels;
+    if(!text||!labels||!Object.keys(labels).length)return text;
+    const tokens=text.trim().split(/\s+/),output=[];
+    const active=new Set(profile.grammar);
+    for(let i=0;i<tokens.length;){
+      let end=Math.min(tokens.length,i+12);
+      for(;end>i;end--){
+        const phrase=tokens.slice(i,end).join(' ').toLowerCase();
+        if(!active.has(phrase))continue;
+        output.push(Object.hasOwn(labels,phrase)?labels[phrase]:tokens.slice(i,end).join(' '));
+        break;
+      }
+      if(end===i)output.push(tokens[i++]);
+      else i=end;
+    }
+    return output.join(' ');
+  }
   function createPhraseParser(grammar) {
     const index = new Map();
     for (const phrase of grammar) {
@@ -50,7 +69,7 @@
       reset() { cueSeen = false; },
     };
   }
-  const api = { PREPARE_PREFIXES, createPhraseParser, decodeVoiceCommand, recognitionGrammar, createRecognitionGate };
+  const api = { displayTranscript, PREPARE_PREFIXES, createPhraseParser, decodeVoiceCommand, recognitionGrammar, createRecognitionGate };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else Object.assign(root, api);
 })(globalThis);

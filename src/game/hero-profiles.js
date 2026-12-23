@@ -373,6 +373,32 @@ function screamAvailable(gsi, p, options) {
   if (gsi && gsi.alive === false) return false;
   return abilityIds.some(id => !gsi || visible(gsi, id) || (p===catalog[INVOKER] && invokerSpells.has(id) && (id!==CATACLYSM || gsi.scepter!==false))) || itemIds.length > 0;
 }
+// Labels belong to an action, never to every hero using the same phrase.
+function validateLabels(raw,preferences,base){
+  const labels=Object.create(null);
+  for(const [id,entries] of Object.entries(raw||{})){
+    if(!/^[a-z0-9][a-z0-9_]*$/.test(id)||id==="constructor")continue;
+    const ability=globalAbilities.get(id)||neutral[id];
+    const allowed=new Set([...(base[id]||ability?.phrases||[]),
+      ...(preferences.customSpellPhrases?.[id]||[]),...(preferences.customHeroPhrases?.[id]||[]),
+      ...(preferences.itemPhrases?.[id]||[]),...(preferences.namedItemPhrases?.[id]||[])].map(norm));
+    for(const [spoken,label] of Object.entries(entries||{})){
+      if(!allowed.has(norm(spoken)))continue;
+      if(typeof label!=='string'||!label.trim()||label.length>120||/[\r\n→]/.test(label))
+        throw Error('Проверь название команды для «'+spoken+'»');
+      (labels[id]??=Object.create(null))[norm(spoken)]=label.trim();
+    }
+  }
+  return labels;
+}
+function activeLabels(grammar,labels,owner){
+  const result=Object.create(null);
+  if(labels)for(const phrase of grammar){
+    const value=labels[owner(phrase)]?.[norm(phrase)];
+    if(typeof value==='string')result[phrase]=value;
+  }
+  return result;
+}
 function profileGrammar(variants,words,options){
   const phrases = [...variants].filter(([, ids]) => ids.size === 1).map(([phrase]) => phrase);
   const grammar = grammarFrom(variants, words);
@@ -380,7 +406,9 @@ function profileGrammar(variants,words,options){
   for(const phrase of options.itemCommands?.keys()||[]){
     if(!variants.has(phrase)&&supported(words,phrase))grammar.push(phrase);
   }
-  return {grammar,excludedOov,conflicts:conflictsFor(variants,options)};
+  const labels=activeLabels(grammar,options.phraseLabels,phrase=>
+    variants.get(phrase)?.keys().next().value??options.itemCommands?.get(phrase));
+  return {grammar,labels,excludedOov,conflicts:conflictsFor(variants,options)};
 }
 function manualPreview(hero,p,words,extra={},options={}){
   const vocabulary=hero===INVOKER&&options.spellCommands
@@ -590,7 +618,7 @@ function profileIdentity(p) {
   return JSON.stringify([p?.hero, p?.mode, p?.manual, p?.gsiHero]);
 }
 module.exports = {
-  commandCatalog, defaultHoldMs, normalizeAbilityHolds, screamTimers, snapshot, resolve, resolveScream, planHero, heroList, effectiveAbilityMode,
+  activeLabels, validateLabels, commandCatalog, defaultHoldMs, normalizeAbilityHolds, screamTimers, snapshot, resolve, resolveScream, planHero, heroList, effectiveAbilityMode,
   profileAbilities, previewAbility, profileIdentity, normalizeDisabledPhrases,
   normalizeCustomHeroPhrases, validateCustomHeroPhrases, normalizeScreamThresholds, normalizeScreamStartDb, normalizeScreamHoldMs, screamItemThresholdsFor,
   DEFAULT_SCREAM_THRESHOLDS,

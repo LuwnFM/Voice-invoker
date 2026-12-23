@@ -271,12 +271,31 @@
 
   const phrasesHint=$('#phrasesHint').textContent;
   // Debounced per-field dictionary lookup. Ignore superseded responses.
-  function bindDictionary(input,feedback,onValid){
+  const phraseLabels=Object.create(null);
+  const phraseKey=text=>text.trim().toLowerCase().replace(/\s+/g,' ').replace(/ё/g,'е');
+  function splitLabel(line){
+    const parts=line.split('→').map(x=>x.trim());
+    if(parts.length>2||parts.some(x=>!x))throw Error('Укажи название и фразу по обе стороны стрелки');
+    return {label:parts.length===2?parts[0]:'',spoken:parts.at(-1)};
+  }
+  function itemLines(id,list){
+    return list.map(phrase=>{
+      const label=phraseLabels[id]?.[phraseKey(phrase)];
+      return label?label+' → '+phrase:phrase;
+    }).join('\n');
+  }
+  function bindDictionary(input,feedback,onValid,addLabel=null){
     let timer=null,serial=0,validValue=null;
     feedback.className='dictionary-feedback';feedback.setAttribute('role','status');
     const render=(text,kind='')=>{feedback.className='dictionary-feedback '+kind;feedback.textContent=text;};
     const check=async()=>{
-      const version=++serial,value=input.value,phrases=value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+      const version=++serial,value=input.value,lines=value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+      let phrases;
+      try{
+        if(addLabel&&value.includes('→'))throw Error('Введи название без стрелки и выбери созвучную фразу ниже');
+        phrases=lines.map(line=>splitLabel(line).spoken);
+      }
+      catch(error){render(error.message,'bad');return;}
       validValue=null;onValid(false);input.removeAttribute('aria-invalid');
       if(!phrases.length){render('Введи фразу для проверки словаря.');return;}
       if(phrases.length>100||phrases.some(p=>p.length>120||p.split(/\s+/).length>12)){
@@ -295,6 +314,7 @@
           input.setAttribute('aria-invalid','true');
           render('Нет в словаре: '+missing.join(', ')+(present.length?' · Есть: '+present.join(', '):''),'bad');
           // Defer long lists so pasting a page of text never floods the server.
+          const guesses=new Map();
           const suggest=async word=>{
             if(version!==serial||input.value!==value)return;
             const res=await fetch('/dictionary?q='+encodeURIComponent(word));
@@ -303,10 +323,14 @@
             if(version!==serial||input.value!==value)return;
             const candidates=[...new Set([...(d.similar||[]),...(d.matches||[])])].filter(w=>w!==word).slice(0,5);
             if(candidates.length){
+              guesses.set(word,candidates[0]);
               const line=document.createElement('div');line.textContent='«'+word+'» — похожие: ';
               for(const candidate of candidates){
                 const button=document.createElement('button');button.type='button';button.className='control';button.textContent=candidate;
-                button.onclick=()=>{input.value=input.value.replace(/\S+/g,w=>w.toLowerCase()===word?candidate:w);input.dispatchEvent(new Event('input',{bubbles:true}));};line.append(button);
+                button.onclick=()=>{input.value=input.value.split('\n').map(line=>{
+                  const start=line.lastIndexOf('→')+1;
+                  return line.slice(0,start)+line.slice(start).replace(/\S+/g,w=>w.toLowerCase()===word?candidate:w);
+                }).join('\n');input.dispatchEvent(new Event('input',{bubbles:true}));};line.append(button);
               }
               feedback.append(line);
             }else{
@@ -318,6 +342,45 @@
           const queries=missing.filter(word=>word.length>=2);
           for(const word of queries.slice(0,3))await suggest(word);
           if(version!==serial||input.value!==value)return;
+          const index=phrases.findIndex(phrase=>phrase.toLowerCase().split(/\s+/).some(w=>missing.includes(w)));
+          if(index>=0){
+            const original=splitLabel(lines[index]).label||phrases[index];
+            const panel=document.createElement('div'),replacement=document.createElement('input'),use=document.createElement('button');
+            panel.className='panel';
+            panel.textContent='Оставить «'+original+'» на панели. Фраза для распознавания:';
+            replacement.className='control';replacement.maxLength=120;
+            replacement.setAttribute('aria-label','Созвучная фраза из словаря');
+            replacement.value=phrases[index].toLowerCase().split(/\s+/).map(w=>guesses.get(w)||w).join(' ');
+            use.type='button';use.className='control';use.textContent='Оставить название';
+            const error=document.createElement('div');
+            use.onclick=async()=>{
+              const spoken=replacement.value.toLowerCase().trim().replace(/\s+/g,' ');
+              if(!spoken||spoken.split(' ').length>12||spoken.length>120||original.length>120){
+                error.textContent='Укажи фразу до 12 слов и 120 символов';return;
+              }
+              use.disabled=true;
+              try{
+                const r=await fetch('/dictionary/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phrases:[spoken]})});
+                if(!r.ok)throw Error('Не удалось проверить словарь');
+                const checked=await r.json();
+                if(serial!==version||input.value!==value)return;
+                const unknown=checked.words.filter(w=>!w.available).map(w=>w.word);
+                if(!checked.ready||unknown.length)throw Error('Выбери слова из словаря. Нет в словаре: '+unknown.join(', '));
+                if(addLabel){
+                  addLabel(spoken,original);
+                  input.value='';
+                }else{
+                  if(phrases.some((p,i)=>i!==index&&phraseKey(p)===phraseKey(spoken)))throw Error('Такая команда уже есть в этом списке');
+                  lines[index]=original+' → '+spoken;
+                  input.value=lines.join('\n');
+                }
+                input.dispatchEvent(new Event('input',{bubbles:true}));
+                status('Есть несохранённые изменения');
+              }catch(e){error.textContent=e.message;}
+              finally{use.disabled=false;}
+            };
+            panel.append(replacement,use,error);feedback.append(panel);
+          }
           for(const word of queries.slice(3)){
             const more=document.createElement('button');
             more.type='button';more.className='control';more.textContent='Подсказки для «'+word+'»';
@@ -370,10 +433,19 @@
         box.type='checkbox';box.checked=!disabled.has(normalize(phrase));box.dataset.heroSpell=ability.id;box.dataset.heroPhrase=normalize(phrase);
         if(custom)box.dataset.heroCustom='1';
         box.addEventListener('change',()=>{sync();update();status('Есть несохранённые изменения');});
-        boxes.push(box);label.append(box,document.createTextNode(phrase));
+        const title=document.createElement('span'),reset=document.createElement('button');
+        reset.type='button';reset.className='control';reset.textContent='↶';reset.title='Сбросить название';reset.setAttribute('aria-label','Сбросить название для «'+phrase+'»');
+        const paint=()=>{
+          const alias=phraseLabels[ability.id]?.[phraseKey(phrase)];
+          title.textContent=alias?alias+' → '+phrase:phrase;
+          reset.hidden=!alias;
+        };
+        reset.onclick=e=>{e.preventDefault();delete phraseLabels[ability.id][phraseKey(phrase)];paint();status('Есть несохранённые изменения');};
+        box.addEventListener('rename',paint);
+        paint();boxes.push(box);label.append(box,title,reset);
         if(custom){
           const remove=document.createElement('button');remove.type='button';remove.className='control';remove.textContent='×';remove.title='Удалить свою фразу';
-          remove.onclick=e=>{e.preventDefault();boxes.splice(boxes.indexOf(box),1);label.remove();sync();update();status('Есть несохранённые изменения');};label.append(remove);
+          remove.onclick=e=>{e.preventDefault();if(phraseLabels[ability.id])delete phraseLabels[ability.id][phraseKey(phrase)];boxes.splice(boxes.indexOf(box),1);label.remove();sync();update();status('Есть несохранённые изменения');};label.append(remove);
         }
         list.append(label);
       }
@@ -387,9 +459,15 @@
       const addRow=document.createElement('div'),input=document.createElement('input'),add=document.createElement('button');
       addRow.className='actions';input.className='control';input.placeholder='Новая фраза';input.setAttribute('aria-label','Новая фраза: '+(ability.name||ability.id));input.maxLength=120;input.style.flex='1';add.textContent='Добавить фразу';add.disabled=true;
       const feedback=document.createElement('div');feedback.dataset.dictionary=host.id==='phrases'?'spell':'hero';
-      const dictionary=bindDictionary(input,feedback,ok=>{add.disabled=!ok;});
+      const dictionary=bindDictionary(input,feedback,ok=>{add.disabled=!ok;},(spoken,original)=>{
+        let box=boxes.find(b=>phraseKey(b.dataset.heroPhrase)===phraseKey(spoken));
+        if(!box){addPhrase(spoken,true);box=boxes.at(-1);}
+        (phraseLabels[ability.id]??=Object.create(null))[phraseKey(spoken)]=original;
+        box.dispatchEvent(new Event('rename'));
+        box.checked=true;sync();update();
+      });
       const submit=()=>{
-        const phrase=normalize(input.value);
+        const phrase=normalize(splitLabel(input.value).spoken);
         if(!phrase||!dictionary.valid())return;
         if(boxes.some(b=>b.dataset.heroPhrase===phrase)){status('Фраза уже есть в списке','bad');return;}
         addPhrase(phrase,true);boxes.at(-1).checked=true;input.value='';dictionary.reset();sync();update();status('Есть несохранённые изменения.');
@@ -716,7 +794,7 @@
     const host=$('#itemPhrases');host.replaceChildren();
     for(const slot of c.itemSlots||[]){
       const details=document.createElement('details'),summary=document.createElement('summary'),area=document.createElement('textarea');
-      area.className='control';area.style.width='100%';area.rows=4;area.dataset.itemPhrase=slot.id;area.placeholder='Одна фраза на строку';area.value=(c.itemPhrases?.[slot.id]||[]).join('\n');
+      area.className='control';area.style.width='100%';area.rows=4;area.dataset.itemPhrase=slot.id;area.placeholder='Одна фраза на строку';area.value=itemLines(slot.id,c.itemPhrases?.[slot.id]||[]);
       const update=()=>summary.textContent=slot.name+' — '+area.value.split(/\r?\n/).filter(x=>x.trim()).length+' фраз';
       const feedback=document.createElement('div');feedback.dataset.dictionary='item';
       bindDictionary(area,feedback,()=>{});
@@ -748,7 +826,7 @@
     const block=document.createElement('div'),row=document.createElement('div'),input=document.createElement('input'),area=document.createElement('textarea'),remove=document.createElement('button'),feedback=document.createElement('div');
     block.className='panel';row.className='row';input.className='control';input.style.flex='1';input.style.minWidth='0';input.placeholder='item_rod_of_atos';input.setAttribute('list','knownItems');input.dataset.namedItem='1';input.value=name;
     remove.textContent='×';remove.title='Удалить фразы предмета';remove.onclick=()=>{block.remove();refreshZones();status('Есть несохранённые изменения');};
-    area.className='control';area.style.width='100%';area.rows=3;area.placeholder='Одна фраза на строку';area.value=phrases.join('\n');area.dataset.namedPhrase='1';
+    area.className='control';area.style.width='100%';area.rows=3;area.placeholder='Одна фраза на строку';area.value=itemLines(name,phrases);area.dataset.namedPhrase='1';
     feedback.dataset.dictionary='named-item';bindDictionary(area,feedback,()=>{});
     area.addEventListener('input',()=>status('Есть несохранённые изменения'));input.addEventListener('input',()=>status('Есть несохранённые изменения'));
     const screamRow=document.createElement('div'),screamLabel=document.createElement('div'),screamInput=document.createElement('input');
@@ -787,7 +865,21 @@
   }
   $('#resetHotkeys').onclick=()=>{[.../** @type {NodeListOf<HTMLSelectElement>} */(document.querySelectorAll('[data-hotkey]'))].forEach((el,i)=>el.value='F'+(i+7));status('Есть несохранённые изменения');};
   function collect() {
+    const labels=Object.fromEntries(Object.entries(phraseLabels).filter(([id])=>!id.startsWith('item_')));
+    function commands(id,lines){
+      const seen=new Set();
+      return lines.map(line=>{
+        const {spoken,label}=splitLabel(line),key=phraseKey(spoken);
+        if(seen.has(key))throw Error('Команда повторяется: '+spoken);
+        seen.add(key);
+        if(label)(labels[id]??=Object.create(null))[key]=label;
+        return spoken;
+      });
+    }
+    const named=collectNamedItems();
+    for(const id of Object.keys(named))named[id]=commands(id,named[id]);
     return {
+      phraseLabels:labels,
       hotkeys:collectHotkeys(),
       ...($('#inputHoldMs').disabled?{}:{inputHoldMs:Number($('#inputHoldMs').value),debugSteps:$('#debugSteps').checked}),
       keys: state.keys,
@@ -814,8 +906,8 @@
       autorun:$('#autorun').checked,
       testOnly: $('#testOnly').checked,
       slotCastModes: {slot1:$('#slot1Mode').value,slot2:$('#slot2Mode').value,...Object.fromEntries([.../** @type {NodeListOf<HTMLSelectElement>} */ (document.querySelectorAll('[data-item-mode]'))].map(e=>[e.dataset.itemMode,e.value]))},
-      itemCastModes: collectItemModes(),namedItemPhrases:collectNamedItems(),
-      itemPhrases: Object.fromEntries([.../** @type {NodeListOf<HTMLTextAreaElement>} */ (document.querySelectorAll('[data-item-phrase]'))].map(e=>[e.dataset.itemPhrase,e.value.split(/\r?\n/).filter(p=>p.trim())])),
+      itemCastModes: collectItemModes(),namedItemPhrases:named,
+      itemPhrases: Object.fromEntries([.../** @type {NodeListOf<HTMLTextAreaElement>} */ (document.querySelectorAll('[data-item-phrase]'))].map(e=>[e.dataset.itemPhrase,commands(e.dataset.itemPhrase,e.value.split(/\r?\n/).filter(p=>p.trim()))])),
       voiceChatKey: state.voice,
       castMode: (/** @type {HTMLInputElement} */ (document.querySelector('input[name=castMode]:checked')))?.value,
       listen: (/** @type {HTMLInputElement} */ (document.querySelector('input[name=listen]:checked')))?.value,
@@ -887,6 +979,7 @@
 
   fetch('/config').then((r) => r.json()).then((c) => {
     settingsConfig=c;
+    Object.assign(phraseLabels,c.phraseLabels||{});
     for(const key of ['hudScale','hudOpacity','confidence'])$('#'+key).value=String(c[key]??(key==='confidence'?0:100));
     for(const id of displayKeys)$('#'+id).checked=c[id]??(id!=='obsLive');
     $('#obsLive').disabled=!$('#obsEnabled').checked;

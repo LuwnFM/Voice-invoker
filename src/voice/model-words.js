@@ -68,6 +68,11 @@ function suggestWords(words,word,limit=5){
  if(q.length<2||q.length>120||words.has(q))return [];
  const sound=soundKey(q),stem=nearEnding(q),row=new Uint16Array(q.length+3);
  const scored=[];
+ // A compound nickname may be representable by two exact dictionary tokens.
+ for(let i=3;i<=q.length-3;i++){
+  const left=q.slice(0,i),right=q.slice(i);
+  if(words.has(left)&&words.has(right))scored.push({word:left+' '+right,score:105+Math.min(i,q.length-i)});
+ }
  for(const candidate of words){
   const gap=Math.abs(q.length-candidate.length);
   if(candidate.length<2)continue;
