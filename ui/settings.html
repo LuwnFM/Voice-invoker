@@ -18,11 +18,11 @@
 <main id="settingsPage" aria-label="Настройки">
 <aside id="jump" aria-label="Быстрый переход">
   <div class="active-profile">Профиль героя<strong id="currentHero">Авто</strong></div>
-  <a href="#voiceSection">Голос</a><a href="#heroSection">Герой и фразы</a>
-  <a href="#screamSection">Крик</a><a href="#keysSection">Управление</a><a href="#appSection">Приложение</a>
+  <a href="#voiceSection">Микрофон</a><a href="#heroSection">Голосовой каст</a>
+  <a href="#screamSection">Каст криком</a><a href="#keysSection">Управление</a><a href="#appSection">Приложение</a>
 </aside>
 <div class="summary-row"><div id="diagSummary" class="diag-summary" role="status">Проверка…</div><button class="control" id="showDiagnostics">Диагностика</button></div>
-<h2 id="voiceSection">Голос и распознавание</h2>
+<h2 id="voiceSection">Микрофон</h2>
 <details class="group" open><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0z M5 10v2a7 7 0 0 0 14 0v-2 M12 19v3 M9 22h6"/></svg>Микрофон и режим прослушивания</summary>
 <div class="content">
 <div class="mic">
@@ -53,7 +53,7 @@
   <p class="hint">В тестовом режиме произноси одинаковые серии команд с разными декодерами. Отмечай результат после каждой фразы. Время считается от первого промежуточного текста до окончательного. Сохраняются только счётчики.</p>
   <div id="sampleText"></div><div class="actions"><button id="hit">Верно</button><button id="miss">Ошибка</button><button id="clearStats">Очистить сравнение</button></div><div id="decoderStats"></div></details>
 </div></details>
-<h2 id="heroSection">Герой и фразы</h2>
+<h2 id="heroSection">Голосовой каст</h2>
 <details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 4v5q0 6-9 11Q3 17 3 11V6Z M8 12l3 3 5-6"/></svg>Профиль героя</summary>
 <div class="content">
 <p class="hint">Авто определяет героя по данным Dota. Вручную можно проверить фразы. Для каста герой должен совпадать с данными игры.</p>
@@ -81,7 +81,7 @@
 <p class="hint">Предмет ищется по имени в текущем инвентаре, даже если его переложили. Например, item_rod_of_atos — «корни». Фразы слотов выше остаются независимыми. Нужна клавиша каждого используемого слота и свежий GSI.</p>
 <div id="namedItemPhrases" class="panel"></div><div class="actions"><button id="addNamedItem">Добавить фразы предмета</button></div>
 </div></details>
-<h2 id="screamSection">Крик</h2>
+<h2 id="screamSection">Каст криком</h2>
 <details class="group" open><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4 M6 6v12 M10 2v20 M14 8v8 M18 5v14 M22 10v4"/></svg>Пороги и удержание</summary>
 <div class="content">
 <div class="opts"><label><input id="screamEnabled" type="checkbox"> Применять способности и предметы криком</label></div>
