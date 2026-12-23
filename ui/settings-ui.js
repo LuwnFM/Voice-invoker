@@ -269,8 +269,7 @@
     })();
   }
 
-  const spellNames={cold_snap:'Cold Snap',ghost_walk:'Ghost Walk',ice_wall:'Ice Wall',emp:'EMP',tornado:'Tornado',alacrity:'Alacrity',sun_strike:'Sun Strike',forge_spirit:'Forge Spirit',chaos_meteor:'Chaos Meteor',deafening_blast:'Deafening Blast',cataclysm:'Cataclysm'};
-  const INVOKER_PHRASES_HINT='Выбирай только нужные фразы. Снятая галочка исключает фразу из грамматики после перезапуска. Встроенные фразы нельзя удалить, только отключить. Добавляй свои слова и фразы из словаря модели. Пользовательские фразы можно отключить или удалить. Распознавание похожих слов всё равно может ошибаться.';
+  const phrasesHint=$('#phrasesHint').textContent;
   // Debounced per-field dictionary lookup. Ignore superseded responses.
   function bindDictionary(input,feedback,onValid){
     let timer=null,serial=0,validValue=null;
@@ -321,112 +320,78 @@
     schedule();
     return {valid:()=>validValue===input.value,reset:schedule};
   }
-  function buildInvokerPhrases(c) {
-    const host=$('#phrases');host.replaceChildren();
-    for(const [id,phrases] of Object.entries(c.phraseCatalog||{})) {
-      const details=document.createElement('details'), summary=document.createElement('summary'), list=document.createElement('div'), actions=document.createElement('div');
-      list.className='phrase-list';actions.className='actions';
-      const disabled=new Set(c.disabledPhrases?.[id]||[]),boxes=[];
-      const update=()=>summary.textContent=(spellNames[id.replace(/^invoker_/,'')]||id)+' — '+boxes.filter(x=>x.checked).length+'/'+boxes.length+(boxes.some(x=>x.checked)?'':' · отключено');
-      const normalize=p=>p.trim().toLowerCase().replace(/\s+/g,' ');
-      function addPhrase(phrase,custom=false){
-        const label=document.createElement('label'),box=document.createElement('input');box.type='checkbox';box.checked=!disabled.has(phrase);box.dataset.spell=id;box.dataset.phrase=phrase;
-        box.addEventListener('change',()=>{update();status('Есть несохранённые изменения');});boxes.push(box);label.append(box,document.createTextNode(phrase));
-        if(custom){
-          box.dataset.custom='1';const remove=document.createElement('button');remove.type='button';remove.className='control';remove.textContent='×';remove.title='Удалить свою фразу';
-          remove.onclick=e=>{e.preventDefault();boxes.splice(boxes.indexOf(box),1);label.remove();update();status('Есть несохранённые изменения');};label.append(remove);
-        }
-        list.append(label);
-      }
-      for(const phrase of phrases)addPhrase(phrase);
-      for(const phrase of c.customSpellPhrases?.[id]||[]){if(typeof phrase==='string'&&!boxes.some(b=>b.dataset.phrase===normalize(phrase)))addPhrase(normalize(phrase),true);}
-      for(const [name,on] of /** @type {[string,boolean][]} */ ([['Включить все',true],['Отключить все',false]])) {
-        const button=document.createElement('button');button.textContent=name;button.onclick=()=>{boxes.forEach(b=>b.checked=on);update();status('Есть несохранённые изменения');};actions.append(button);
-      }
-      const addRow=document.createElement('div'),input=document.createElement('input'),add=document.createElement('button');
-      addRow.className='actions';input.className='control';input.placeholder='Новая фраза';input.setAttribute('aria-label','Новая фраза: '+(spellNames[id.replace(/^invoker_/,'')]||id));input.maxLength=120;input.style.flex='1';add.textContent='Добавить фразу';add.disabled=true;
-      const feedback=document.createElement('div');feedback.dataset.dictionary='spell';
-      const dictionary=bindDictionary(input,feedback,ok=>{add.disabled=!ok;});
-      const submit=()=>{
-        const phrase=normalize(input.value);
-        if(!phrase||!dictionary.valid())return;
-        if(boxes.some(b=>b.dataset.phrase===phrase)){status('Фраза уже есть в списке','bad');return;}
-        addPhrase(phrase,true);boxes.at(-1).checked=true;input.value='';dictionary.reset();update();status('Есть несохранённые изменения.');
-      };
-      add.onclick=submit;input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(!add.disabled)submit();}};
-      addRow.append(input,add);update();details.append(summary,actions,list,addRow,feedback);host.append(details);
-    }
-  }
-  function buildHeroPhrases(c) {
-    const profile=c.heroProfile||{};
-    const invoker=!profile.hero||profile.mode==='invoker'||profile.hero==='npc_dota_hero_invoker';
-    const host=$('#heroPhrases');host.replaceChildren();
+  function buildPhraseEditor(host,abilities,disabledById,customById){
+    host.replaceChildren();
     const normalize=p=>p.trim().toLowerCase().replace(/\s+/g,' ');
     const sync=()=>{
       const ids=new Set([...host.querySelectorAll('input[data-hero-spell]')].map(b=>b.dataset.heroSpell));
       for(const id of ids){
         const shown=[...host.querySelectorAll('input[data-hero-spell="'+id+'"]')];
-        const unavailable=(state.disabledHeroPhrases[id]||[]).filter(f=>!shown.some(b=>b.dataset.heroPhrase===normalize(f)));
+        const unavailable=(disabledById[id]||[]).filter(f=>!shown.some(b=>b.dataset.heroPhrase===normalize(f)));
         const list=[...unavailable,...shown.filter(b=>!b.checked).map(b=>b.dataset.heroPhrase)];
-        if(list.length)state.disabledHeroPhrases[id]=list;else delete state.disabledHeroPhrases[id];
+        if(list.length)disabledById[id]=list;else delete disabledById[id];
       }
     };
     const updates=[];
-    if(!invoker){
-      const abilities=c.heroAbilities||[];
-      if(abilities.length){
-        const globalActions=document.createElement('div');globalActions.className='actions';
-        for(const [label,on] of /** @type {[string,boolean][]} */ ([['Включить все фразы профиля',true],['Отключить все фразы профиля',false]])){
-          const button=document.createElement('button');button.type='button';button.textContent=label;
-          button.onclick=()=>{for(const box of host.querySelectorAll('input[data-hero-spell]'))box.checked=on;sync();for(const fn of updates)fn();status('Есть несохранённые изменения');};
-          globalActions.append(button);
-        }
-        host.append(globalActions);
+    if(abilities.length){
+      const globalActions=document.createElement('div');globalActions.className='actions';
+      for(const [label,on] of /** @type {[string,boolean][]} */ ([['Включить все фразы профиля',true],['Отключить все фразы профиля',false]])){
+        const button=document.createElement('button');button.type='button';button.textContent=label;
+        button.onclick=()=>{for(const box of host.querySelectorAll('input[data-hero-spell]'))box.checked=on;sync();for(const fn of updates)fn();status('Есть несохранённые изменения');};
+        globalActions.append(button);
       }
-      for(const ability of abilities){
-        const details=document.createElement('details'),summary=document.createElement('summary'),list=document.createElement('div'),actions=document.createElement('div');
-        details.dataset.heroAbility=ability.id;
-        list.className='phrase-list';actions.className='actions';
-        const disabled=new Set((state.disabledHeroPhrases?.[ability.id]||[]).map(normalize));
-        const boxes=[];
-        const update=()=>summary.textContent=(ability.name||ability.id)+' — '+boxes.filter(x=>x.checked).length+'/'+boxes.length+(boxes.some(x=>x.checked)?'':' · отключено');
-        function addPhrase(phrase,custom=false){
-          const label=document.createElement('label'),box=document.createElement('input');
-          box.type='checkbox';box.checked=!disabled.has(normalize(phrase));box.dataset.heroSpell=ability.id;box.dataset.heroPhrase=normalize(phrase);
-          if(custom)box.dataset.heroCustom='1';
-          box.addEventListener('change',()=>{sync();update();status('Есть несохранённые изменения');});
-          boxes.push(box);label.append(box,document.createTextNode(phrase));
-          if(custom){
-            const remove=document.createElement('button');remove.type='button';remove.className='control';remove.textContent='×';remove.title='Удалить свою фразу';
-            remove.onclick=e=>{e.preventDefault();boxes.splice(boxes.indexOf(box),1);label.remove();sync();update();status('Есть несохранённые изменения');};label.append(remove);
-          }
-          list.append(label);
-        }
-        for(const phrase of ability.phrases||[])addPhrase(phrase);
-        const customList=[...(c.customHeroPhrases?.[ability.id]||[]),...(ability.customPhrases||[])].map(normalize).filter(Boolean);
-        for(const phrase of customList){if(!boxes.some(b=>b.dataset.heroPhrase===phrase))addPhrase(phrase,true);}
-        for(const [label,on] of /** @type {[string,boolean][]} */ ([['Включить все',true],['Отключить все',false]])){
-          const button=document.createElement('button');button.type='button';button.textContent=label;
-          button.onclick=()=>{boxes.forEach(b=>b.checked=on);sync();update();status('Есть несохранённые изменения');};actions.append(button);
-        }
-        const addRow=document.createElement('div'),input=document.createElement('input'),add=document.createElement('button');
-        addRow.className='actions';input.className='control';input.placeholder='Новая фраза';input.setAttribute('aria-label','Новая фраза: '+(ability.name||ability.id));input.maxLength=120;input.style.flex='1';add.textContent='Добавить фразу';add.disabled=true;
-        const feedback=document.createElement('div');feedback.dataset.dictionary='hero';
-        const dictionary=bindDictionary(input,feedback,ok=>{add.disabled=!ok;});
-        const submit=()=>{
-          const phrase=normalize(input.value);
-          if(!phrase||!dictionary.valid())return;
-          if(boxes.some(b=>b.dataset.heroPhrase===phrase)){status('Фраза уже есть в списке','bad');return;}
-          addPhrase(phrase,true);boxes.at(-1).checked=true;input.value='';dictionary.reset();sync();update();status('Есть несохранённые изменения.');
-        };
-        add.onclick=submit;input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(!add.disabled)submit();}};
-        addRow.append(input,add);update();updates.push(update);details.append(summary,actions,list,addRow,feedback);host.append(details);
-      }
-      if(!abilities.length){const note=document.createElement('p');note.className='hint';note.textContent='Для этого профиля нет встроенных фраз.';host.append(note);}
+      host.append(globalActions);
     }
-    $('#phrases').hidden=!invoker;host.hidden=invoker;
-    const hint=$('#phrasesHint');
-    if(hint)hint.textContent=invoker?INVOKER_PHRASES_HINT:'Профиль «'+(profile.name||profile.hero||'герой')+'»: встроенные фразы можно включать и отключать, а свои фразы добавлять с проверкой словаря. Если отключить все, герой не будет распознавать команды. Для Инвокера настройки отдельные.';
+    for(const ability of abilities){
+      const details=document.createElement('details'),summary=document.createElement('summary'),list=document.createElement('div'),actions=document.createElement('div');
+      details.dataset.heroAbility=ability.id;
+      list.className='phrase-list';actions.className='actions';
+      const disabled=new Set((disabledById?.[ability.id]||[]).map(normalize));
+      const boxes=[];
+      const update=()=>summary.textContent=(ability.name||ability.id)+' — '+boxes.filter(x=>x.checked).length+'/'+boxes.length+(boxes.some(x=>x.checked)?'':' · отключено');
+      function addPhrase(phrase,custom=false){
+        const label=document.createElement('label'),box=document.createElement('input');
+        box.type='checkbox';box.checked=!disabled.has(normalize(phrase));box.dataset.heroSpell=ability.id;box.dataset.heroPhrase=normalize(phrase);
+        if(custom)box.dataset.heroCustom='1';
+        box.addEventListener('change',()=>{sync();update();status('Есть несохранённые изменения');});
+        boxes.push(box);label.append(box,document.createTextNode(phrase));
+        if(custom){
+          const remove=document.createElement('button');remove.type='button';remove.className='control';remove.textContent='×';remove.title='Удалить свою фразу';
+          remove.onclick=e=>{e.preventDefault();boxes.splice(boxes.indexOf(box),1);label.remove();sync();update();status('Есть несохранённые изменения');};label.append(remove);
+        }
+        list.append(label);
+      }
+      for(const phrase of ability.phrases||[])addPhrase(phrase);
+      const customList=[...(customById?.[ability.id]||[]),...(ability.customPhrases||[])].map(normalize).filter(Boolean);
+      for(const phrase of customList){if(!boxes.some(b=>b.dataset.heroPhrase===phrase))addPhrase(phrase,true);}
+      for(const [label,on] of /** @type {[string,boolean][]} */ ([['Включить все',true],['Отключить все',false]])){
+        const button=document.createElement('button');button.type='button';button.textContent=label;
+        button.onclick=()=>{boxes.forEach(b=>b.checked=on);sync();update();status('Есть несохранённые изменения');};actions.append(button);
+      }
+      const addRow=document.createElement('div'),input=document.createElement('input'),add=document.createElement('button');
+      addRow.className='actions';input.className='control';input.placeholder='Новая фраза';input.setAttribute('aria-label','Новая фраза: '+(ability.name||ability.id));input.maxLength=120;input.style.flex='1';add.textContent='Добавить фразу';add.disabled=true;
+      const feedback=document.createElement('div');feedback.dataset.dictionary=host.id==='phrases'?'spell':'hero';
+      const dictionary=bindDictionary(input,feedback,ok=>{add.disabled=!ok;});
+      const submit=()=>{
+        const phrase=normalize(input.value);
+        if(!phrase||!dictionary.valid())return;
+        if(boxes.some(b=>b.dataset.heroPhrase===phrase)){status('Фраза уже есть в списке','bad');return;}
+        addPhrase(phrase,true);boxes.at(-1).checked=true;input.value='';dictionary.reset();sync();update();status('Есть несохранённые изменения.');
+      };
+      add.onclick=submit;input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(!add.disabled)submit();}};
+      addRow.append(input,add);update();updates.push(update);details.append(summary,actions,list,addRow,feedback);host.append(details);
+    }
+    if(!abilities.length){const note=document.createElement('p');note.className='hint';note.textContent='Для этого профиля нет встроенных фраз.';host.append(note);}
+  }
+  function buildHeroPhrases(c){
+    const profile=c.heroProfile||{};
+    const invoker=!profile.hero||profile.hero==='npc_dota_hero_invoker';
+    const host=$('#heroPhrases');
+    state.customHeroPhrases=collectCustomHeroPhrases();
+    buildPhraseEditor(host,invoker?[]:c.heroAbilities||[],state.disabledHeroPhrases,state.customHeroPhrases);
+    $('#phrases').hidden=!invoker;
+    host.hidden=invoker;
+    $('#phrasesHint').textContent=(invoker?'':'Профиль «'+(profile.name||profile.hero)+'». ')+phrasesHint;
   }
   function refreshZones(){
     const fields=/** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('[data-scream-threshold],[data-named-scream]'));
@@ -548,13 +513,24 @@
     }
     return out;
   }
-  function buildPhrases(c){buildInvokerPhrases(c);buildHeroPhrases(c);buildScreamThresholds(c);buildScreamItemThresholds(c);refreshZones();}
-  function selectedExclusions(){
-    const out={};for(const b of /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('#phrases input[data-spell]'))){out[b.dataset.spell]??=[];if(!b.checked)out[b.dataset.spell].push(b.dataset.phrase);}return out;
+  function buildPhrases(c){
+    const spells=Object.entries(c.phraseCatalog||{}).map(([id,phrases])=>({id,phrases,name:c.spellNames?.[id]}));
+    buildPhraseEditor($('#phrases'),spells,c.disabledPhrases||{},c.customSpellPhrases||{});
+    buildHeroPhrases(c);
+    buildScreamThresholds(c);
+    buildScreamItemThresholds(c);
+    refreshZones();
   }
-  function collectCustomHeroPhrases(){
-    const out={...(state.customHeroPhrases||{})};
-    for(const details of document.querySelectorAll('#heroPhrases details[data-hero-ability]')){
+  function selectedExclusions(){
+    const out={};
+    for(const box of /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('#phrases input[data-hero-spell]:not(:checked)'))){
+      (out[box.dataset.heroSpell]??=[]).push(box.dataset.heroPhrase);
+    }
+    return out;
+  }
+  function collectCustomHeroPhrases(host='#heroPhrases'){
+    const out=host==='#heroPhrases'?{...state.customHeroPhrases}:{};
+    for(const details of document.querySelectorAll(host+' details[data-hero-ability]')){
       const id=/** @type {HTMLElement} */ (details).dataset.heroAbility;
       const list=[...details.querySelectorAll('input[data-hero-custom="1"]')].map(b=>/** @type {HTMLInputElement} */ (b).dataset.heroPhrase);
       if(list.length)out[id]=list;else delete out[id];
@@ -574,7 +550,9 @@
   const statsKey='decoderStats-v1';
   function comparison(d,correct=null){
     const sample=d.testOnly&&d.lastTest?.transcript?d.lastTest:null;
-    const scores=JSON.parse(window.localStorage.getItem(statsKey)||'{}');
+    let scores={};
+    try{scores=JSON.parse(window.localStorage.getItem(statsKey)||'{}')||{};}
+    catch{status('Не удалось прочитать сравнение декодеров','bad');}
     if(sample&&correct!==null&&rated?.at!==sample.at){
       const key=d.modelVersion+' · '+sample.decoder;
       const score=scores[key]??={total:0,hits:0,ms:0,timed:0};
@@ -592,8 +570,8 @@
       return row;
     }));
   }
-  $('#hit').onclick=()=>comparison(report,true);
-  $('#miss').onclick=()=>comparison(report,false);
+  $('#hit').onclick=()=>comparison(report||{},true);
+  $('#miss').onclick=()=>comparison(report||{},false);
   $('#clearStats').onclick=()=>{window.localStorage.removeItem(statsKey);comparison(report||{});};
   async function refreshDiagnostics(force=false){
     if(diagnosticsBusy)return;diagnosticsBusy=true;
@@ -810,7 +788,7 @@
       hudScale:Number($('#hudScale').value),hudOpacity:Number($('#hudOpacity').value),confidence:Number($('#confidence').value),
       screamStartDb: Number($('#screamStartDb').value),
       screamHoldMs: Math.round(Number($('#screamHoldSec').value) * 1000),
-      customSpellPhrases: Object.fromEntries(Object.entries(spellNames).map(([suffix])=>{const id='invoker_'+suffix;return [id,[.../** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('#phrases input[data-custom="1"][data-spell="'+id+'"]'))].map(b=>b.dataset.phrase)];})),
+      customSpellPhrases: collectCustomHeroPhrases('#phrases'),
       experimentalModel:(/** @type {HTMLInputElement} */ (document.querySelector('input[name=experimentalModel]:checked')))?.value||'',
       experimentalFrames:(/** @type {HTMLInputElement} */ (document.querySelector('input[name=experimentalModel]:checked')))?.value==='frames3',
       useV3:$('#useV3Preview').checked,

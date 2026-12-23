@@ -482,7 +482,7 @@
         if(!captureReady)return;
         lastAudioAt=performance.now();
         if(firstAudio){firstAudio(undefined);firstAudio=null;}
-        if (listening && holdEnabled) {
+        if (wantListening && holdEnabled) {
           const kind=screamDetector.push(data,audioCtx.sampleRate);
           if(kind!==null)sendHeroPreview('',kind);
         }
@@ -495,7 +495,7 @@
           $('level').style.width = Math.min(100, rms * 400) + '%';
           const db=20*Math.log10(rms||1e-5);
           if(screamOverlayOn)drawScreamLevel(db);
-          if(listening && display.obsEnabled && display.obsLive && window.hudBridge){
+          if(wantListening && display.obsEnabled && display.obsLive && window.hudBridge){
             window.hudBridge.meter({db,text:transcript,elapsed:holdEnabled?screamDetector.heldMs:0,target:screamDetector.targetMs});
           }
         }
@@ -651,9 +651,9 @@
 
   // Клавишу отпустили — сразу забираем итог, не дожидаясь паузы в речи
   function stopListening() {
+    screamDetector.reset();
     if (!listening) return;
     listening = false;
-    screamDetector.reset();
     const old = rec;
     rec = null;
     flushing = [old];

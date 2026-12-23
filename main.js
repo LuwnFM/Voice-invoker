@@ -399,6 +399,7 @@ function settingsData() {
     blockKeys: userConfig.blockKeys??config.blockKeys??[],
     microphone: userConfig.microphone??config.microphone??'',
     phraseCatalog: allPhrases,
+    spellNames:Object.fromEntries(SPELLS.map(s=>[s.id,s.name])),
     customSpellPhrases: userConfig.customSpellPhrases||{},
     disabledPhrases: exclusions(userConfig.disabledPhrases||config.disabledPhrases, mergeCatalog(allPhrases,userConfig.customSpellPhrases)),
     itemPhrases: userConfig.itemPhrases||{},namedItemPhrases:userConfig.namedItemPhrases||{},

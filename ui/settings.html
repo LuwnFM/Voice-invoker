@@ -55,7 +55,7 @@
 <p class="hint">Справа на шкале — самый высокий заданный порог. При одинаковом пороге сработает первое доступное действие. Для раздельных команд задай разные пороги. Очисти порог в дБ, чтобы отключить действие. Для способностей по умолчанию задано −17 дБ.</p>
 <div id="zoneLegend"></div>
 <details><summary>Способности героя · порог и удержание</summary><p class="hint">Обычные способности — 0,3 с, ульты и Катаклизм — 0,5 с. Минимум 0,1 с. Очисти время, чтобы вернуть стандартное значение.</p><div id="screamThresholds"></div></details>
-<details><summary>Слоты предметов · порог и удержание</summary><div id="screamItemThresholds"></div></details>
+<details><summary>Слоты предметов · порог и удержание</summary><p class="hint">Оставь время пустым, чтобы использовать общее значение для предметов.</p><div id="screamItemThresholds"></div></details>
 </div></details>
 <h2 id="heroSection">Герой и фразы</h2>
 <details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 4v5q0 6-9 11Q3 17 3 11V6Z M8 12l3 3 5-6"/></svg>Профиль героя</summary>
@@ -168,7 +168,7 @@
   <details><summary>Сравнение декодеров</summary>
   <p class="hint">В тестовом режиме произноси одинаковые серии команд с разными декодерами. Отмечай результат после каждой фразы. Время считается от первого промежуточного текста до окончательного. Сохраняются только счётчики.</p>
   <div id="sampleText"></div><div class="actions"><button id="hit">Верно</button><button id="miss">Ошибка</button><button id="clearStats">Очистить сравнение</button></div><div id="decoderStats"></div></details>
-  <div class="opts"><label><input id="testOnly"   type="checkbox"> Тест распознавания без нажатий (после перезапуска)</label></div>
+  <div class="opts"><label><input id="testOnly" type="checkbox"> Тест распознавания без нажатий (после перезапуска)</label></div>
 <p class="hint">Тест слушает микрофон постоянно, показывает совпадения в диагностике, не применяет способности и не блокирует клавиши. Чтобы вернуться к игре, отключи тест и перезапусти.</p>
 </div></details>
 </main>
@@ -200,7 +200,7 @@
 </div>
 </section>
 <footer>
-  <button class="control" id="exportConfig">Экспорт</button>
+  <button title="Экспортировать сохранённые настройки в JSON" class="control" id="exportConfig">Экспорт</button>
   <button class="control" id="importConfig">Импорт</button>
   <button id="save">Сохранить</button>
   <button id="restart">Сохранить и перезапустить</button>

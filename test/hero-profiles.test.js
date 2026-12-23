@@ -490,3 +490,16 @@ test('unrelated heroes may share custom names, item conflicts are visible',()=>{
   assert.match(profile.conflicts.join(' '),/хук.*item_blink/);
   assert.equal(resolve(live,'хук',1000,undefined,options).id,'pudge_meat_hook');
 });
+
+test('manual Invoker uses the active model vocabulary and never sends preview input',()=>{
+  const options={mode:'manual',manualHero:'npc_dota_hero_invoker',
+    spellCommands:{'дрожь':'invoker_cold_snap','катаклизм':'invoker_cataclysm','телепорт':'item_slot_teleport'}};
+  const p=snapshot(null,1000,undefined,options);
+  assert.deepEqual(p.grammar,Object.keys(options.spellCommands));
+  for(const [phrase,id] of Object.entries(options.spellCommands)){
+    const command=resolve(null,phrase,1000,undefined,options);
+    assert.equal(command.id,id);
+    assert.equal(command.dispatch,false);
+  }
+  assert.equal(resolve(null,'отключено',1000,undefined,options),null);
+});
