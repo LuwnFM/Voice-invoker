@@ -9,7 +9,8 @@
   const panel=$('mic');
   let display={}, position=null, editing=null, countdown;
   function placePanel(){
-    if(!position || !panel.offsetWidth)return;
+    if(!position){panel.style.left='';panel.style.top='';return;}
+    if(!panel.offsetWidth)return;
     const rect=panel.getBoundingClientRect();
     const x=Math.max(0,window.innerWidth-rect.width)*position.x;
     const y=Math.max(0,window.innerHeight-rect.height)*position.y;
@@ -462,7 +463,7 @@
       const response = await fetch('/grammar',{signal:AbortSignal.timeout(10000)});
       if(!response.ok)throw Object.assign(Error('HTTP '+response.status),{code:response.status});
       legacyGrammar = await response.json();
-      grammar = currentProfile&&['preview','active'].includes(currentProfile.mode)&&!testMode?currentProfile.grammar:legacyGrammar;
+      grammar = currentProfile?.grammar??legacyGrammar;
       // Длинные фразы первыми, чтобы «и эм пи» не разбиралась по частям
       grammar.sort((a, b) => b.split(' ').length - a.split(' ').length);
       parse = createPhraseParser(grammar);
@@ -578,7 +579,7 @@
     recognitionGate.read(fullText(), false);
     submit(recognitionGate.read(done, true));
     // Preserve ordinary partial fallback only when no preparation cue was heard.
-    submit(recognitionGate.read(fullText(), false));
+    if(!currentProfile?.confidence)submit(recognitionGate.read(fullText(), false));
     resetUtterance();
   }
 
@@ -598,24 +599,35 @@
   }
 
   function attach(r) {
+    let firstPartial=0;
+    const minimum=(currentProfile?.confidence||0)/100;
+    if(minimum)r.setWords(true);
     r.on('partialresult', (m) => {
       if (rec !== r) return;
       const text = m.result.partial || '';
+      if(text&&!firstPartial)firstPartial=performance.now();
       const changed = text !== part;
       part = text;
       const shown = fullText().replace(/\[unk\]/g, '…').trim();
       setPartialText(shown);
-      onRecognition(changed);
+      if(minimum)recognitionGate.read(fullText(),false);
+      else onRecognition(changed);
     });
     r.on('result', (m) => {
       if (rec !== r && !flushing.includes(r)) return;
-      const text = m.result.text || '';
+      const words=m.result.result||[];
+      const elapsed=firstPartial?Math.round(performance.now()-firstPartial):null;
+      firstPartial=0;
+      const text=minimum&&(!words.length||words.some(w=>!(w.conf>=minimum)))?'':m.result.text||'';
       if(currentProfile?.mode==='preview'&&!testMode){sendHeroPreview(text.toLowerCase().replace(/ё/g,'е').trim(),null,flushing.includes(r));}
       done = (done + ' ' + text).trim();
-      if(testMode&&text)fetch('/voice-test-result',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({transcript:text})}).then(checkedResponse).catch(e=>logOverlayProblem('send-test-result',e));
+      if(testMode&&text)fetch('/voice-test-result',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({transcript:text,elapsed})}).then(checkedResponse).catch(e=>logOverlayProblem('send-test-result',e));
       part = '';
       if(rec===r)setPartialText(done);
-      onRecognition(!!text, true);
+      if(minimum){
+        submit(recognitionGate.read(fullText(),true));
+        resetUtterance();
+      }else onRecognition(!!text, true);
       // Итог после отпускания клавиши пришёл — не ждём таймер
       if (flushing.includes(r) && flushTimer) endUtterance();
     });
@@ -655,6 +667,11 @@
   let wantListening = false, testMode = false;
   function render({ state: s, event, spell, reason, aim, heroProfile, screamOverlay, display:options={}, position:anchor=null }) {
     display=options;
+    if(VOICE){
+      panel.style.setProperty('--scale',String((display.hudScale??100)/100));
+      panel.style.opacity=String(editing?1:(display.hudOpacity??100)/100);
+      requestAnimationFrame(layoutHud);
+    }
     const visible=VOICE || display.obsEnabled!==false;
     document.body.hidden=!visible;
     document.body.classList.toggle('quiet',VOICE && display.gameNotices===false);
@@ -668,7 +685,7 @@
       abortRecognition();
       currentProfile=heroProfile;
       configureScreamDetector(currentProfile);
-      grammar=VOICE&&heroProfile&&['preview','active'].includes(heroProfile.mode)&&!testMode?heroProfile.grammar:legacyGrammar;
+      grammar=VOICE?(heroProfile?.grammar??legacyGrammar):[];
       parse=createPhraseParser(grammar);
       if(VOICE&&event==='hero-profile'&&heroProfile.mode==='preview')toast('Профиль: '+heroProfile.name+' (тест)', '#6fbf45');
       else if(VOICE&&event==='hero-profile'&&heroProfile.mode==='active')toast('Профиль: '+heroProfile.name, '#6fbf45');

@@ -107,17 +107,17 @@ function createCastQueue(env) {
   const GSI_WAIT_MS = 400;   // сколько ждём данных Dota об Invoke перед следующей сборкой
   const QUEUE_TTL_MS = 3000; // слишком долго ждавшие команды выбрасываем
   // Only one request can be in flight; no estimated completion from nominal waits.
-  function dispatchCast(spell, action, profile) {
+  function dispatchCast(spell, action, profile, phrase='') {
     if (activeCast || env.restartingDota) return false;
     castRequestId = castRequestId % MAX_CAST_ID + 1;
     const id = castRequestId;
     // Scream resolution returns an annotated spell, not the original array object.
     const spellIndex=action===SELECT_HERO_ACTION?1:spell.itemSlot?SPELLS.length+spell.itemSlot:SPELLS.findIndex(s=>s.id===spell.id)+1;
     if (!spellIndex || !toHook(WM_APP_CAST, spellIndex, encodeCast(action, profile, id))) return false;
-    return watchCast(id, spell, action, profile);
+    return watchCast(id, spell, action, profile, phrase);
   }
-  function watchCast(id, spell, action, profile) {
-    activeCast = { id, spell, action, profile, timedOut: false, watchdog: null };
+  function watchCast(id, spell, action, profile, phrase) {
+    activeCast = { id, spell, action, profile, phrase, timedOut: false, watchdog: null };
     const timing = getTiming(config, profile);
     // Fail closed if the worker stops responding; do not send another series until it replies.
     const limit = 5000 + 5 * (config.inputHoldMs||0) + 3 * timing.keyDelayMs + timing.castDelayMs + timing.clickDelayMs + 2 * timing.altDelayMs;
@@ -129,7 +129,7 @@ function createCastQueue(env) {
     }, limit);
     return true;
   }
-  function dispatchHeroCast(spell, plan, profile) {
+  function dispatchHeroCast(spell, plan, profile, phrase) {
     if (activeCast || env.restartingDota) return false;
     castRequestId = castRequestId % MAX_CAST_ID + 1;
     const id = castRequestId;
@@ -137,7 +137,7 @@ function createCastQueue(env) {
     try { writeBindingUpdate(env.heroCastBuffer, payload); }
     catch (e) { logProblem('input', 'hero-cast-buffer', e); return false; }
     if (!toHook(WM_APP_HERO_CAST, id, encodeCast(ACTION.HERO, profile, id))) return false;
-    return watchCast(id, spell, ACTION.HERO, profile);
+    return watchCast(id, spell, ACTION.HERO, profile, phrase);
   }
 
   function handleCastComplete(m) {
@@ -147,6 +147,8 @@ function createCastQueue(env) {
     lastCastReason=m.ok?null:({'Dota lost focus':'focus','Dota chat is open':'chat','Previous cast still active':'busy','Voice casting disabled':'disabled','Microphone or model unavailable':'voice-not-ready','Microphone unavailable':'input-not-ready','Voice casting disabled or microphone unavailable':'input-not-ready'}[m.reason]||'input-error');
     if(m.clicked===true||m.selectionRisk===true)lastClickAt=Date.now();
     const finished = activeCast;
+    if(finished.action!==SELECT_HERO_ACTION)env.recordCommand?.(finished.phrase,finished.spell,
+      m.ok?(finished.action===ACTION.PREPARE?'Ввод для подготовки отправлен':'Ввод отправлен'):m.reason||'Ошибка ввода',m.elapsedMs);
     clearTimeout(finished.watchdog);
     activeCast = null;
 
@@ -268,6 +270,7 @@ function createCastQueue(env) {
 
   function cast(spell, phrase, p, profile = normalizeProfile(config.timingProfile), prepareOnly = false) {
     if (p.refuse) {
+      env.recordCommand?.(phrase,spell,p.refuse,null);
       lastCastStatus='refused';lastCastReason='game-state';
       log(`"${phrase}" -> отказ: ${p.refuse}`);
       return broadcast({ ...env.last, event: 'refuse', spell, reason: p.refuse });
@@ -276,12 +279,12 @@ function createCastQueue(env) {
       if (prepareOnly) return cast(spell, phrase, { refuse: 'Подготовка доступна только Инвокеру' });
       const how = `${spell.keyName}${p.altCast ? ' + Alt' : ''}${p.target ? ' + клик' : ''}`;
       log(`"${phrase}" -> ${spell.name} (${how})`);
-      if (!dispatchHeroCast(spell, p, profile)) return cast(spell, phrase, { refuse: 'Поток ввода недоступен' });
+      if (!dispatchHeroCast(spell, p, profile, phrase)) return cast(spell, phrase, { refuse: 'Поток ввода недоступен' });
       return broadcast({ ...env.last, event: 'cast', spell, aim: overlayAim() });
     }
     if (p.itemSlot) {
       const item=ITEM_SLOTS[p.itemSlot-1];
-      if(!dispatchCast(item,p.action,profile))return cast(spell,phrase,{refuse:'Поток ввода недоступен'});
+      if(!dispatchCast(item,p.action,profile, phrase))return cast(spell,phrase,{refuse:'Поток ввода недоступен'});
       log('Предмет: '+(spell.itemName||env.gsi?.items?.[p.itemSlot-1]?.name||item.name)+' / '+item.name+' / '+(p.action===ACTION.SLOT1?'обычный каст':'Quickcast'));
       return broadcast({...env.last,event:'item',spell:item});
     }
@@ -290,7 +293,7 @@ function createCastQueue(env) {
       if (p.action !== ACTION.PREPARE) return cast(spell, phrase, { refuse: 'Невозможно подготовить способность' });
       log(`"${phrase}" -> подготовка ${spell.name}`);
       const from = Date.now();
-      if (!dispatchCast(spell, ACTION.PREPARE, profile)) return cast(spell, phrase, { refuse: 'Поток ввода недоступен' });
+      if (!dispatchCast(spell, ACTION.PREPARE, profile, phrase)) return cast(spell, phrase, { refuse: 'Поток ввода недоступен' });
       awaitingSlot = { spell, phrase, from, profile, prepareOnly: true, unconfirmed: !!p.unconfirmed, timer: null };
       return;
     }
@@ -299,7 +302,7 @@ function createCastQueue(env) {
     if (p.action === ACTION.INVOKE && env.gsi?.hero && Date.now() - env.gsi.at < 5000) {
       log(`"${phrase}" -> ${spell.name}: Invoke, жду появления в слоте`);
       const from = Date.now();
-      if (!dispatchCast(spell, ACTION.PREPARE, profile)) return cast(spell, phrase, { refuse: 'Поток ввода недоступен' });
+      if (!dispatchCast(spell, ACTION.PREPARE, profile, phrase)) return cast(spell, phrase, { refuse: 'Поток ввода недоступен' });
       awaitingSlot = { spell, phrase, from, profile, timer: null };
       return;
     }
@@ -372,7 +375,7 @@ function createCastQueue(env) {
 
   function press(spell, phrase, action, how, profile) {
     log(`"${phrase}" -> ${spell.name} (${how})${queue.length ? `, дальше в очереди: ${queue.length}` : ''}`);
-    if (!dispatchCast(spell, action, profile)) return cast(spell, phrase, { refuse: 'Поток ввода недоступен' });
+    if (!dispatchCast(spell, action, profile, phrase)) return cast(spell, phrase, { refuse: 'Поток ввода недоступен' });
     if (env.gsi) {
       const pr = prediction() || { slots: [...env.gsi.slots], used: new Set(), invoked: false };
       const id = spell.base || spell.id;
@@ -400,7 +403,7 @@ function createCastQueue(env) {
   }
   function enqueueResolved(spell, phrase) {
     if(queue.length >= 32) return;
-    queue.push({spell, phrase:phrase || spell.name, prepareOnly:false, at:Date.now(),
+    queue.push({spell, phrase:phrase || 'Крик', prepareOnly:false, at:Date.now(),
       hero:spell.kind!=='item', item:spell.kind==='item'});
     pump();
   }

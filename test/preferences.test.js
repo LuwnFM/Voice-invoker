@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const {catalog,exclusions,enabledPhrases}=require('../src/voice/phrase-preferences');
 const {createPhraseParser,recognitionGrammar}=require('../src/voice/phrase-parser');
 test('excluded aliases survive model switches and cannot return automatically',()=>{
- const base={invoker_emp:['эмп','мана пульс']},extra={emp:{ready:['пульс'],pending:['пульс шимарэ']}};
+ const base={invoker_emp:['эмп','мана пульс']},extra={invoker_emp:{ready:['пульс'],pending:['пульс шимарэ']}};
  const all=catalog(base,extra),disabled=exclusions({invoker_emp:['эмп','мана пульс','пульс'],unknown:['x']},all);
  assert.deepEqual(enabledPhrases(all,disabled,extra,true),{invoker_emp:['пульс шимарэ']});
  assert.deepEqual(enabledPhrases(all,disabled,extra,false),{invoker_emp:[]});

@@ -1,7 +1,7 @@
 {
   "name": "voice-invoke",
-  "version": "1.1.4a",
-  "releaseVersion": "1.1.4a",
+  "version": "1.1.4b",
+  "releaseVersion": "1.1.4b",
   "description": "Voice Invoker — локальное голосовое управление способностями и предметами в Dota 2 для Windows",
   "main": "main.js",
   "private": true,

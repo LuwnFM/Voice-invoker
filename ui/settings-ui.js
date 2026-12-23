@@ -493,6 +493,27 @@
       row.append(label,dbLabel,timeLabel);host.append(row);
     }
   }
+  function itemTime(id){
+    const time=document.createElement('input');
+    time.className='control';time.type='number';time.min='0.1';time.step='0.1';
+    time.style.width='110px';time.placeholder='Общее';
+    time.setAttribute('aria-label','Удержание предмета, с');
+    time.dataset.itemTime=id;
+    if(state.abilityHoldMs[id])time.value=String(state.abilityHoldMs[id]/1000);
+    return time;
+  }
+  function collectHolds(){
+    const out=Object.fromEntries(Object.entries(state.abilityHoldMs).filter(([id])=>!id.startsWith('item_')));
+    for(const el of /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('[data-item-time]'))){
+      const name=/** @type {HTMLInputElement} */(el.parentElement.parentElement.querySelector('[data-named-item]'));
+      const id=name?name.value.trim().toLowerCase():el.dataset.itemTime;
+      if(el.validity.badInput)throw Error('Проверь время удержания предмета');
+      if(!id||el.value==='')continue;
+      if(el.valueAsNumber<0.1)throw Error('Минимум для предмета — 0,1 с');
+      out[id]=Math.round(el.valueAsNumber*1000);
+    }
+    return out;
+  }
   function buildScreamItemThresholds(c){
     const host=$('#screamItemThresholds');host.replaceChildren();
     for(const slot of c.itemSlots||[]){
@@ -502,7 +523,7 @@
       const saved=state.screamThresholds?.[slot.id];
       input.value=Number.isFinite(saved)?String(saved):'';
       input.addEventListener('change',()=>{const db=Number(input.value);if(input.value!==''&&Number.isFinite(db))state.screamThresholds[slot.id]=Math.round(db*10)/10;else delete state.screamThresholds[slot.id];status('Есть несохранённые изменения');});
-      row.append(label,input);host.append(row);
+      row.append(label,input,itemTime(slot.id),"с");host.append(row);
     }
   }
   function collectScreamThresholds(){
@@ -549,11 +570,43 @@
     $('#restartVoice').disabled=$('#resetVoiceCache').disabled=busy;
     $('#safeGraphics').disabled=voiceRestartRequest||report?.diagnosticInput===true;
   }
+  let rated=null;
+  const statsKey='decoderStats-v1';
+  function comparison(d,correct=null){
+    const sample=d.testOnly&&d.lastTest?.transcript?d.lastTest:null;
+    const scores=JSON.parse(window.localStorage.getItem(statsKey)||'{}');
+    if(sample&&correct!==null&&rated?.at!==sample.at){
+      const key=d.modelVersion+' · '+sample.decoder;
+      const score=scores[key]??={total:0,hits:0,ms:0,timed:0};
+      score.total++;
+      if(correct)score.hits++;
+      if(Number.isFinite(sample.elapsed)){score.ms+=sample.elapsed;score.timed++;}
+      window.localStorage.setItem(statsKey,JSON.stringify(scores));
+      rated=sample;
+    }
+    $('#hit').disabled=$('#miss').disabled=!sample||sample.at===rated?.at;
+    $('#sampleText').textContent=sample?.transcript||'Ожидание фразы в тестовом режиме';
+    $('#decoderStats').replaceChildren(...Object.entries(scores).map(([name,s])=>{
+      const row=document.createElement('p');
+      row.textContent=name+' · '+s.hits+'/'+s.total+' ('+Math.round(100*s.hits/s.total)+'%) · '+(s.timed?Math.round(s.ms/s.timed)+' мс':'нет замера');
+      return row;
+    }));
+  }
+  $('#hit').onclick=()=>comparison(report,true);
+  $('#miss').onclick=()=>comparison(report,false);
+  $('#clearStats').onclick=()=>{window.localStorage.removeItem(statsKey);comparison(report||{});};
   async function refreshDiagnostics(force=false){
     if(diagnosticsBusy)return;diagnosticsBusy=true;
     try{
       const r=await fetch('/diagnostics'+(force?'?refresh=1':''),{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);report=await r.json();
       const d=report,host=$('#diagnostics');
+      comparison(d);
+      $('#phraseConflicts').textContent=(d.heroProfile?.conflicts||[]).join(' · ');
+      $('#commandHistory').replaceChildren(...(d.commandHistory||[]).map(entry=>{
+        const row=document.createElement('p');
+        row.textContent=[new Date(entry.at).toLocaleTimeString(),entry.phrase,entry.name,entry.result,entry.ms===null?'':entry.ms+' мс'].filter(Boolean).join(' · ');
+        return row;
+      }));
       if(loadedBindingGeneration!==null&&d.bindingGeneration!==loadedBindingGeneration&&!d.bindingsChanged){
         if(bindingSnapshot()===loadedBindingSnapshot&&!waiting){const b=d.local||{};state.keys={...b.keys};state.voice=b.voiceChatKey;applyModeControls(b.slotCastModes||{});render();loadedBindingSnapshot=bindingSnapshot();loadedBindingGeneration=d.bindingGeneration;}
         else status('Клавиши изменились. Считай их заново перед сохранением.','bad');
@@ -709,7 +762,7 @@
     screamInput.type='number';screamInput.className='control';screamInput.min='-60';screamInput.max='0';screamInput.step='0.5';screamInput.placeholder='выкл';screamInput.style.width='110px';screamInput.dataset.namedScream='1';
     const saved=state.screamThresholds?.[name];screamInput.value=Number.isFinite(saved)?String(saved):'';
     screamInput.addEventListener('change',()=>status('Есть несохранённые изменения'));
-    screamRow.append(screamLabel,screamInput);
+    screamRow.append(screamLabel,screamInput,itemTime(name),"с");
     row.append(input,remove);block.append(row,area,feedback,screamRow);$('#namedItemPhrases').append(block);
   }
   $('#addNamedItem').onclick=()=>addNamedItem();
@@ -753,7 +806,8 @@
       screamOverlay: $('#screamOverlay').checked,
       selectHeroBeforeCast: $('#selectHeroBeforeCast').checked,
       screamThresholds: collectScreamThresholds(),
-      abilityHoldMs: {...state.abilityHoldMs},
+      abilityHoldMs: collectHolds(),
+      hudScale:Number($('#hudScale').value),hudOpacity:Number($('#hudOpacity').value),confidence:Number($('#confidence').value),
       screamStartDb: Number($('#screamStartDb').value),
       screamHoldMs: Math.round(Number($('#screamHoldSec').value) * 1000),
       customSpellPhrases: Object.fromEntries(Object.entries(spellNames).map(([suffix])=>{const id='invoker_'+suffix;return [id,[.../** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll('#phrases input[data-custom="1"][data-spell="'+id+'"]'))].map(b=>b.dataset.phrase)];})),
@@ -776,7 +830,30 @@
     };
   }
 
+  async function transfer(importing){
+    try{
+      const response=await fetch(importing?'/import-config':'/export-config',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+      if(response.status===204)return;
+      const data=await response.json();
+      if(!response.ok)throw Error(data.error);
+      if(importing)location.reload();
+      else status('Сохранённые настройки экспортированы','ok');
+    }catch(error){status(error.message,'bad');}
+  }
+  $('#exportConfig').onclick=()=>transfer(false);
+  $('#importConfig').onclick=()=>transfer(true);
+  $('#resetHud').onclick=async()=>{
+    try{
+      const response=await fetch('/reset-hud',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+      if(!response.ok)throw Error('Позиция не сброшена');
+      status('Панель возвращена под таймер','ok');
+    }catch(error){status(error.message,'bad');}
+  };
   async function save() {
+    for(const key of ['hudScale','hudOpacity','confidence']){
+      const field=$('#'+key);
+      if(!field.value||!field.reportValidity())throw Error('Проверь масштаб, непрозрачность и уверенность');
+    }
     clampScreamStart();
     const hold=$('#screamHoldSec');
     hold.value=String(Math.max(0.1,Math.min(60,hold.value===''?0.5:Number(hold.value))));
@@ -801,7 +878,7 @@
 
   $('#screamStartDb').addEventListener('change',clampScreamStart);
   $('#save').onclick = async () => {
-    try { await save(); status('Сохранено. Новые клавиши и фразы заработают после перезапуска.', 'ok'); }
+    try { await save(); status('Сохранено. Фразы и панель обновлены. Для смены клавиш, микрофона, модели или тестового режима перезапусти приложение.', 'ok'); }
     catch (e) { status('Не сохранилось: ' + e.message, 'bad'); }
   };
   $('#restart').onclick = async () => {
@@ -816,6 +893,7 @@
 
   fetch('/config').then((r) => r.json()).then((c) => {
     settingsConfig=c;
+    for(const key of ['hudScale','hudOpacity','confidence'])$('#'+key).value=String(c[key]??(key==='confidence'?0:100));
     for(const id of displayKeys)$('#'+id).checked=c[id]??(id!=='obsLive');
     $('#obsLive').disabled=!$('#obsEnabled').checked;
     if(c.unlockUntil>Date.now())showUnlock(c.unlockUntil);

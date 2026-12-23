@@ -33,3 +33,17 @@ test('failed serialization preserves existing preferences; failed rename cleans 
     assert.deepEqual(fs.readdirSync(dir).sort(), ['blocked', 'config.json']);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('portable preferences preserve legacy timers without copying local data',t=>{
+  const {portableSettings,readPreferences}=require('../src/app/config-storage');
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'vi-backup-'));
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  const file=path.join(dir,'settings.json');
+  const expected={screamHoldMs:750,customHeroPhrases:{pudge_meat_hook:['сюда']},manualHero:'npc_dota_hero_pudge'};
+  const raw={...expected,authToken:'local',autorun:true,debugSteps:true,port:3456};
+  assert.deepEqual(portableSettings(raw),expected);
+  saveJsonAtomic(file,{format:'VoiceInvoker/1',settings:raw});
+  assert.deepEqual(readPreferences(file),expected);
+  saveJsonAtomic(file,raw);
+  assert.throws(()=>readPreferences(file));
+});

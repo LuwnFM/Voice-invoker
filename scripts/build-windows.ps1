@@ -21,8 +21,13 @@ Rename-Item -LiteralPath (Join-Path $stage 'electron.exe') -NewName 'VoiceInvoke
 $iconFile=Join-Path $out 'VoiceInvoker.ico'
 & (Join-Path $PSScriptRoot 'brand-windows.ps1') -Exe (Join-Path $stage 'VoiceInvoker.exe') -Png (Join-Path $root 'icon.png') -Ico $iconFile
 foreach ($folder in @('src','ui')) { Copy-Item -LiteralPath (Join-Path $root $folder) -Destination $app -Recurse -Force }
-Get-ChildItem -LiteralPath $root -File | Where-Object { $_.Extension -in @('.js','.css','.html','.json','.cfg','.wav','.bat','.ps1','.md','.png') -and $_.Name -notlike '.*' } | Copy-Item -Destination $app
-foreach ($dir in @('scripts','docs')) { Copy-Item -LiteralPath (Join-Path $root $dir) -Destination $app -Recurse }
+Get-ChildItem -LiteralPath $root -File | Where-Object { $_.Extension -in @('.js','.css','.html','.json','.cfg','.wav','.bat','.ps1','.md','.png') -and $_.Name -notlike '.*' -and $_.Name -notin @('eslint.config.js','jsconfig.json') } | Copy-Item -Destination $app
+Copy-Item -LiteralPath (Join-Path $root 'docs') -Destination $app -Recurse
+$runtimeScripts = Join-Path $app 'scripts'
+New-Item -ItemType Directory -Path $runtimeScripts | Out-Null
+foreach ($file in @('launch.js','packaged-launch.js','check-packaged-runtime.js','lifecycle-entry.js','lifecycle-check.js','check-controls.js')) {
+    Copy-Item -LiteralPath (Join-Path $root "scripts\$file") -Destination $runtimeScripts
+}
 New-Item -ItemType Directory -Path (Join-Path $app 'node_modules'),(Join-Path $app 'model') | Out-Null
 Get-ChildItem -LiteralPath (Join-Path $root 'node_modules') -Force | Where-Object { $_.Name -notin @('electron','.bin','.package-lock.json') } | Copy-Item -Destination (Join-Path $app 'node_modules') -Recurse -Force
 Copy-Item -LiteralPath $model -Destination (Join-Path $app 'model')

@@ -41,15 +41,8 @@ test('PREPARE sequence never presses a slot, clicks or Alt, for all spells and p
 
 // Extract the same default phrases consumed by configurePhrases, not a hand-maintained sample.
 test('all 143 default phrases remain casts and all 858 prefixed variants prepare',()=>{
-  const fs = require('node:fs');
-  const path = require('node:path');
-  const source = fs.readFileSync(path.join(__dirname,'..','main.js'),'utf8').replace(/\r\n/g, '\n');
-  const section = source.match(/  phrases: \{[\s\S]*?\n  \},\n  \/\/ Для отладки/)[0];
-  const extra = require('../extra-phrases.json');
-  const all = [...section.matchAll(/invoker_(\w+):\s*\[([\s\S]*?)\],/g)].flatMap(m=>[
-    ...[...m[2].replace(/\/\/[^\n]*/g,'').matchAll(/'([^']+)'/g)].map(x=>x[1]),
-    ...extra[m[1]].ready,...extra[m[1]].pending
-  ]);
+  const commands=require('../src/game/hero-profiles').commandCatalog('npc_dota_hero_invoker');
+  const all=Object.values(commands).flatMap(c=>[...c.ready,...c.pending]);
   assert.equal(all.length,143);
   assert.equal(new Set(all).size,143);
   const parse=createPhraseParser(all);

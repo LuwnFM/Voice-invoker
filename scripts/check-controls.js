@@ -9,6 +9,9 @@ async function checkControls(){
     const route=String(input).split('?')[0];
     const data=JSON.parse(String(init.body||'{}'));
     calls.push({route,data,method:init.method||'GET'});
+    if(route==='/import-config')return new Response(null,{status:204});
+    if(route==='/diagnostics')return Response.json({testOnly:true,modelVersion:'fixture',
+      lastTest:{transcript:'торнадо',decoder:'test',elapsed:120,at:Date.now()}});
     return Response.json({ok:true,until:Date.now()+10000,ready:true,matches:['торнадо'],
       keys:{voice:'G'},warnings:[],slotCastModes:{},voiceReady:true,voicePhase:'ready'});
   };
@@ -36,6 +39,14 @@ async function checkControls(){
   await press('safeGraphics','/restart-voice',{safeGraphics:true});
   await press('settingsNav');
   check(!get('settingsPage').hidden,'settings tab');
+  await press('refreshReport','/diagnostics');
+  await press('hit');
+  await press('refreshReport','/diagnostics');
+  await press('miss');
+  await press('clearStats');
+  await press('exportConfig','/export-config');
+  await press('importConfig','/import-config');
+  await press('resetHud','/reset-hud');
   await press('unlockHud','/unlock-hud');
   check(get('unlockHud').matches(':disabled'),'HUD countdown');
   for(const [id,path] of Object.entries({repairGsi:'repair-gsi',pickDota:'pick-dota',restartDota:'restart-dota',

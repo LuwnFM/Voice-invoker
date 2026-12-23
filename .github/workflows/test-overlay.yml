@@ -1,11 +1,11 @@
 name: Overlay checks without packaging
 on:
   push:
-    branches: [test/overlay-controls]
+    branches: [test/overlay-controls, test/1.1.4b]
 permissions:
   contents: read
 concurrency:
-  group: test-overlay-controls
+  group: test-overlay-controls-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   quality:

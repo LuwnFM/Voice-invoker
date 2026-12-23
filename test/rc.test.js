@@ -6,7 +6,7 @@ const os = require('node:os');
 const crypto = require('node:crypto');
 const { createPhraseParser } = require('../src/voice/phrase-parser');
 const { selectExpandedModel, prepareExpandedModel } = require('../src/voice/model-selection');
-const extra = require('../extra-phrases.json');
+const extra = require('../src/game/hero-profiles').commandCatalog('npc_dota_hero_invoker');
 
 test('RC model selection: verified, disabled, missing, invalid', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'invoker-test-'));
@@ -23,7 +23,7 @@ test('RC model selection: verified, disabled, missing, invalid', () => {
 });
 test('approved aliases and exclusions', () => {
   const all = Object.values(extra).flatMap(x => [...x.ready, ...x.pending]);
-  assert.equal(all.length, 62);
+  assert.equal(all.length, 143);
   for (const p of ['сан', 'ката', 'катак', 'баф', 'бафф', 'волна']) assert.ok(!all.includes(p));
   const parse = createPhraseParser([...all, 'сан страйк', 'ката клизм', 'моржи']);
   for (const p of ['сан', 'ката', 'катак']) assert.deepEqual(parse(p), []);

@@ -41,7 +41,10 @@
 <div class="opts"><label><input id="gamePanel" type="checkbox"> Показывать панель слов в игре</label></div>
 <div class="opts"><label><input id="screamOverlay" type="checkbox"> Показывать шкалу громкости и таймер на панели</label></div>
 <div class="opts"><label><input id="gameNotices" type="checkbox"> Показывать касты и уведомления в игре</label></div>
-<div class="actions"><button id="unlockHud" type="button" class="control">Разблокировать оверлей кастов на 10 секунд</button></div>
+<div class="actions"><button id="unlockHud" type="button" class="control">Разблокировать оверлей кастов на 10 секунд</button>
+    <button id="resetHud" class="control" type="button">Вернуть под таймер</button></div>
+    <div class="opts"><label>Масштаб панели, % <input class="control" type="number" id="hudScale" min="60" max="160"></label>
+    <label>Непрозрачность, % <input class="control" type="number" id="hudOpacity" min="20" max="100"></label></div>
 <p class="hint" id="moveHint" role="status">Перетащи панель мышью. Через 10 секунд она закрепится. Положение сохранится автоматически.</p>
 <details class="panel"><summary>OBS · Браузерный источник</summary>
 <div class="opts"><label><input id="obsEnabled" type="checkbox"> Показывать касты и уведомления в OBS</label></div>
@@ -52,7 +55,7 @@
 <p class="hint">Справа на шкале — самый высокий заданный порог. При одинаковом пороге сработает первое доступное действие. Для раздельных команд задай разные пороги. Очисти порог в дБ, чтобы отключить действие. Для способностей по умолчанию задано −17 дБ.</p>
 <div id="zoneLegend"></div>
 <details><summary>Способности героя · порог и удержание</summary><p class="hint">Обычные способности — 0,3 с, ульты и Катаклизм — 0,5 с. Минимум 0,1 с. Очисти время, чтобы вернуть стандартное значение.</p><div id="screamThresholds"></div></details>
-<details><summary>Слоты предметов · дБ</summary><div id="screamItemThresholds"></div></details>
+<details><summary>Слоты предметов · порог и удержание</summary><div id="screamItemThresholds"></div></details>
 </div></details>
 <h2 id="heroSection">Герой и фразы</h2>
 <details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 4v5q0 6-9 11Q3 17 3 11V6Z M8 12l3 3 5-6"/></svg>Профиль героя</summary>
@@ -66,10 +69,10 @@
 </div></details>
 <details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H9l-6 4Z M7 9h10 M7 13h6"/></svg>Голосовые фразы</summary>
 <div class="content">
-<p class="hint" id="phrasesHint">Выбирай только нужные фразы. Снятая галочка исключает фразу из грамматики после перезапуска. Встроенные фразы нельзя удалить, только отключить. Добавляй свои слова и фразы из словаря модели. Пользовательские фразы можно отключить или удалить. Распознавание похожих слов всё равно может ошибаться.</p>
+<p class="hint" id="phrasesHint">Выбирай только нужные фразы. Снятая галочка исключает фразу после сохранения. Встроенные фразы нельзя удалить, только отключить. Добавляй свои слова и фразы из словаря модели. Пользовательские фразы можно отключить или удалить. Распознавание похожих слов всё равно может ошибаться.</p>
 <div class="actions"><input id="wordSearch" class="control" placeholder="Поиск слова в словаре"><button id="wordFind">Найти слова</button></div><p id="wordResults" class="hint" style="user-select:text"></p>
 <div id="phrases"></div>
-<div id="heroPhrases" hidden></div>
+<p class="hint" id="phraseConflicts" role="status"></p><div id="heroPhrases" hidden></div>
 </div></details>
 <h2 id="keysSection">Управление в Dota</h2>
 <details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2Z M6 9h1 M11 9h1 M16 9h1 M7 15h10"/></svg>Клавиши в Dota</summary>
@@ -140,6 +143,7 @@
 <h2 id="appSection">Приложение</h2>
 <details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-7 4 14 3-7h5"/></svg>Диагностика и восстановление</summary>
 <div class="content">
+<details><summary>Последние 30 команд</summary><p class="hint">Время ввода измеряется до ответа обработчика клавиш. Применение в игре зависит от Dota.</p><div id="commandHistory"></div></details>
 <div class="panel" id="diagnostics">Загрузка...</div>
 
 <div class="actions diag-actions" id="diagnosticActions"><button id="refreshReport">Обновить статус</button><button id="repairGsi">Проверить GSI</button><button id="pickDota">Указать папку Dota</button><button id="restartDota">Восстановить GSI и перезапустить Dota</button><button id="restartVoice">Перезапустить распознавание</button><button id="previewAbility">Проверить анимацию способности</button></div>
@@ -159,7 +163,12 @@
   <label><input type="radio" name="experimentalModel" value="accurate"> Точный декодер</label>
 </div>
 <p class="hint">Экспериментальные режимы меняют параметры декодера Vosk (frames-per-chunk, max-active, beam, lattice-beam). Требуется перезапуск; проверяй на реальной речи.</p>
-<div class="opts"><label><input id="testOnly" type="checkbox"> Тест распознавания без нажатий (после перезапуска)</label></div>
+<div class="opts"><label>Минимальная уверенность, % <input type="number" id="confidence" min="0" max="100" class="control"></label></div>
+  <p class="hint">0 — обычное распознавание. При значении выше нуля программа ждёт окончания фразы и пропускает фразу, если оценка хотя бы одного слова ниже порога. Это увеличивает задержку.</p>
+  <details><summary>Сравнение декодеров</summary>
+  <p class="hint">В тестовом режиме произноси одинаковые серии команд с разными декодерами. Отмечай результат после каждой фразы. Время считается от первого промежуточного текста до окончательного. Сохраняются только счётчики.</p>
+  <div id="sampleText"></div><div class="actions"><button id="hit">Верно</button><button id="miss">Ошибка</button><button id="clearStats">Очистить сравнение</button></div><div id="decoderStats"></div></details>
+  <div class="opts"><label><input id="testOnly"   type="checkbox"> Тест распознавания без нажатий (после перезапуска)</label></div>
 <p class="hint">Тест слушает микрофон постоянно, показывает совпадения в диагностике, не применяет способности и не блокирует клавиши. Чтобы вернуться к игре, отключи тест и перезапусти.</p>
 </div></details>
 </main>
@@ -191,6 +200,8 @@
 </div>
 </section>
 <footer>
+  <button class="control" id="exportConfig">Экспорт</button>
+  <button class="control" id="importConfig">Импорт</button>
   <button id="save">Сохранить</button>
   <button id="restart">Сохранить и перезапустить</button>
   <span id="status"></span>

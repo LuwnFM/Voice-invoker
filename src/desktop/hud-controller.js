@@ -77,7 +77,13 @@ function createHudController({file, cursor, now=Date.now, timers=globalThis, not
     }
     tick();
   }
-  return {unlock,lock,pointer,get position(){return position;},get until(){return edit?.until||0;}};
+  function reset(){
+    lock();
+    saveJsonAtomic(file,null);
+    position=null;
+    notify({position,until:0,saved:true});
+  }
+  return {reset,unlock,lock,pointer,get position(){return position;},get until(){return edit?.until||0;}};
 }
 
 module.exports={createHudController,positionOf,EDIT_MS};

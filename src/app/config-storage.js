@@ -23,4 +23,23 @@ function saveTextAtomic(file, text) {
 function saveJsonAtomic(file, value) {
   saveTextAtomic(file, JSON.stringify(value, null, 2) + '\n');
 }
-module.exports = { saveJsonAtomic, saveTextAtomic };
+// Portable preferences exclude machine paths, credentials, autorun and diagnostic flags.
+const portableKeys = new Set((
+  'keys hotkeys voiceChatKey castMode listen blockKeys customSpellPhrases disabledPhrases '+
+  'customHeroPhrases disabledHeroPhrases itemPhrases namedItemPhrases slotCastModes itemCastModes '+
+  'heroProfileMode manualHero selectHeroBeforeCast screamEnabled screamThresholds screamStartDb '+
+  'abilityHoldMs screamHoldMs screamOverlay gamePanel gameNotices obsEnabled obsLive hudScale hudOpacity confidence'
+).split(' '));
+function portableSettings(settings){
+  return Object.fromEntries(Object.entries(settings).filter(([key])=>portableKeys.has(key)));
+}
+function readPreferences(file){
+  if(fs.statSync(file).size>2*1024*1024)throw Error('Слишком большой файл настроек');
+  const data=JSON.parse(fs.readFileSync(file,'utf8').replace(/^\uFEFF/,''));
+  if(data?.format!=='VoiceInvoker/1'||!data.settings||Array.isArray(data.settings)||typeof data.settings!=='object')
+    throw Error('Выбери файл, созданный кнопкой «Экспорт»');
+  const settings=portableSettings(data.settings);
+  if(!Object.keys(settings).length)throw Error('Файл настроек пуст');
+  return settings;
+}
+module.exports = { saveJsonAtomic, saveTextAtomic, portableSettings, readPreferences };

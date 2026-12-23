@@ -108,3 +108,12 @@ test('GSI preserves unknown selection and numeric slot order regardless of prope
   assert.deepEqual(data.slots,['invoker_sun_strike','invoker_tornado']);
   assert.equal(data.at,123);assert.equal(data.selected,null);assert.equal(data.abilities.invoker_tornado.slot,10);
 });
+
+test('display limits and item overrides survive settings patches',()=>{
+  const base=overlaySettings({hudScale:190,hudOpacity:0,confidence:140,abilityHoldMs:{item_blink:350,item_slot_teleport:50}});
+  assert.equal(base.hudScale,160);
+  assert.equal(base.hudOpacity,20);
+  assert.equal(base.confidence,100);
+  assert.equal(overlaySettings({}).confidence,0);
+  assert.deepEqual(overlaySettings({gamePanel:false},base).abilityHoldMs,{item_blink:350,item_slot_teleport:100});
+});

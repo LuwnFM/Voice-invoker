@@ -3,7 +3,7 @@ const normalize = value => String(value).trim().toLowerCase().replace(/\s+/g,' '
 /** @param {Record<string,string[]>} base @param {Record<string,{ready:string[],pending:string[]}>} extra @returns {Record<string,string[]>} */
 function catalog(base, extra) {
   return Object.fromEntries(Object.entries(base).map(([id,phrases]) => {
-    const more=extra[id.replace(/^invoker_/,'')] || {ready:[],pending:[]};
+    const more=extra[id] || {ready:[],pending:[]};
     const retired=id==='invoker_sun_strike'?['сан']:id==='invoker_cataclysm'?['ката','катак']:[];
     return [id,[...new Set([...phrases,...more.ready,...more.pending].map(normalize))].filter(p=>p&&!retired.includes(p))];
   }));
@@ -24,7 +24,7 @@ function exclusions(value, all) {
 function enabledPhrases(all, excluded, extra, expanded) {
   return Object.fromEntries(Object.entries(all).map(([id,phrases])=>{
     const denied=new Set(excluded[id]||[]);
-    const pending=extra[id.replace(/^invoker_/,'')]?.pending||[];
+    const pending=extra[id]?.pending||[];
     return [id,phrases.filter(p=>!denied.has(p)&&(expanded||!pending.includes(p)))];
   }));
 }

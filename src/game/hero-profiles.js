@@ -71,7 +71,7 @@ function normalizeAbilityHolds(raw){
   /** @type {Record<string,number>} */
   const out={};
   for(const [id,ms] of Object.entries(raw||{})){
-    if((globalAbilities.has(id)||id===CATACLYSM) && Number.isFinite(ms)){
+    if((globalAbilities.has(id)||id===CATACLYSM||isItemThresholdId(id)) && Number.isFinite(ms)){
       out[id]=Math.max(100,Math.round(ms));
     }
   }
@@ -278,7 +278,7 @@ function validateCustomHeroPhrases(value, words, options = {}) {
       if (!words) { errors.push((a.name || id) + ': «' + phrase + '» — словарь модели недоступен'); continue; }
       const unknown = tokens.filter(w => !words.has(w));
       if (unknown.length) { errors.push((a.name || id) + ': «' + phrase + '» — нет в словаре: ' + unknown.join(', ')); continue; }
-      const conflict = [...activeByAbility.entries()].find(([otherId, set]) => otherId !== id && set.has(phrase));
+      const conflict = [...activeByAbility.entries()].find(([otherId, set]) => otherId !== id && ownerOf(otherId)===ownerOf(id) && set.has(phrase));
       if (conflict) {
         const other = globalAbilities.get(conflict[0]) || neutral[conflict[0]];
         errors.push((a.name || id) + ': «' + phrase + '» — фраза уже назначена способности ' + (other?.name || conflict[0]));
@@ -294,9 +294,9 @@ function validateCustomHeroPhrases(value, words, options = {}) {
   if (errors.length && options.strict !== false) throw Object.assign(Error(errors.join('\n')), { code: 'INVALID_HERO_PHRASES' });
   return { phrases: out, errors };
 }
-function variantsOf(gsi, p, options = {}) {
+function commandVariants(abilities, options) {
   const variants = new Map();
-  for (const [id, a] of liveAbilities(gsi, p)) {
+  for (const [id, a] of abilities) {
     const phrases = phrasesFor(a, id, options);
     for (const phrase of phrases) addVariants(variants, phrase, id, a);
     // Alt-cast variants are explicit spoken forms, never inferred from a base phrase.
@@ -310,20 +310,24 @@ function variantsOf(gsi, p, options = {}) {
   }
   return variants;
 }
-function variantsOfProfile(p, options = {}) {
-  const variants = new Map();
-  for (const [id, a] of Object.entries(p.abilities)) {
-    const phrases = phrasesFor(a, id, options);
-    for (const phrase of phrases) addVariants(variants, phrase, id, { ...a, origin: 'own', slotIndex: null, keyName: null });
-    if (a.mechanics?.includes('alt-cast')) {
-      for (const phrase of phrases) {
-        addVariants(variants, 'альт ' + phrase, id, { ...a, origin: 'own', slotIndex: null, keyName: null, altCast: true });
-        addVariants(variants, phrase + ' на себя', id, { ...a, origin: 'own', slotIndex: null, keyName: null, altCast: true });
-        addVariants(variants, phrase + ' себе', id, { ...a, origin: 'own', slotIndex: null, keyName: null, altCast: true });
-      }
-    }
+function variantsOf(gsi,p,options={}){
+  return commandVariants(liveAbilities(gsi,p),options);
+}
+function variantsOfProfile(p,options={}){
+  const abilities=new Map();
+  for(const [id,a] of Object.entries(p.abilities))abilities.set(id,{...a,origin:'own',slotIndex:null,keyName:null});
+  return commandVariants(abilities,options);
+}
+function conflictsFor(variants,options){
+  const conflicts=[];
+  for(const [phrase,actions] of variants){
+    const item=options.itemCommands?.get(phrase);
+    if(actions.size<2&&!item)continue;
+    const names=[...actions.values()].map(a=>a.name);
+    if(item)names.push(ITEM_SLOTS.find(s=>s.id===item)?.name||item);
+    conflicts.push('«'+phrase+'» — '+names.join(' / '));
   }
-  return variants;
+  return conflicts;
 }
 function supported(words, phrase) {
   return words === undefined || !!words && phrase.split(' ').every(w => words.has(w));
@@ -369,13 +373,22 @@ function screamAvailable(gsi, p, options) {
   if (gsi && gsi.alive === false) return false;
   return abilityIds.some(id => !gsi || visible(gsi, id) || (p===catalog[INVOKER] && invokerSpells.has(id) && (id!==CATACLYSM || gsi.scepter!==false))) || itemIds.length > 0;
 }
-function manualPreview(hero, p, words, extra = {}, options = {}) {
-  const variants = variantsOfProfile(p, options);
+function profileGrammar(variants,words,options){
   const phrases = [...variants].filter(([, ids]) => ids.size === 1).map(([phrase]) => phrase);
   const grammar = grammarFrom(variants, words);
+  const excludedOov=phrases.length-grammar.length;
+  for(const phrase of options.itemCommands?.keys()||[]){
+    if(!variants.has(phrase)&&supported(words,phrase))grammar.push(phrase);
+  }
+  return {grammar,excludedOov,conflicts:conflictsFor(variants,options)};
+}
+function manualPreview(hero,p,words,extra={},options={}){
+  const vocabulary=hero===INVOKER&&options.spellCommands
+    ? {grammar:Object.keys(options.spellCommands),excludedOov:0,conflicts:[]}
+    : profileGrammar(variantsOfProfile(p,options),words,options);
   return {
-    hero, mode: 'preview', name: heroNames[hero], grammar, form: null, mechanics: p.mechanics,
-    excludedOov: phrases.length - grammar.length, scream: screamAvailable(null, p, options),
+    hero,...vocabulary, mode:'preview', name:heroNames[hero], form:null, mechanics:p.mechanics,
+    scream: screamAvailable(null, p, options),
     screamThresholds: screamAllThresholdsFor(p, options),
     dispatch: false, manual: true, gsiHero: null, ...extra,
   };
@@ -404,23 +417,15 @@ function snapshot(gsi, now = Date.now(), words, options = {}) {
   }
   const p = catalog[hero];
   if (hero === INVOKER) {
-    return { hero, mode: 'invoker', name: heroNames[hero], grammar: [], form: null, mechanics: p.mechanics, excludedOov: 0, scream: screamAvailable(gsi, p, options), screamThresholds: screamAllThresholdsFor(p, options), dispatch: true, manual: false, gsiHero: hero };
+    return { hero, mode: 'invoker', name: heroNames[hero], grammar: Object.keys(options.spellCommands||{}), form: null, mechanics: p.mechanics, excludedOov: 0, scream: screamAvailable(gsi, p, options), screamThresholds: screamAllThresholdsFor(p, options), dispatch: true, manual: !!manual, gsiHero: hero };
   }
   const variants = variantsOf(gsi, p, options);
-  const phrases = [...variants].filter(([, ids]) => ids.size === 1).map(([phrase]) => phrase);
-  const grammar = grammarFrom(variants, words);
-  const excludedOov = phrases.length - grammar.length;
-  // An ability always owns its phrase, including ambiguous variants.
-  for(const phrase of options.itemCommands?.keys() || []){
-    if(!variants.has(phrase) && supported(words,phrase))grammar.push(phrase);
-  }
   return {
-    hero, mode: 'active', name: heroNames[hero], grammar,
+    hero, ...profileGrammar(variants,words,options), mode: 'active', name: heroNames[hero],
     form: formOf(gsi, p), mechanics: p.mechanics,
-    excludedOov,
     scream: screamAvailable(gsi, p, options),
     screamThresholds: screamAllThresholdsFor(p, options),
-    dispatch: true, manual: false, gsiHero: hero,
+    dispatch: true, manual: !!manual, gsiHero: hero,
   };
 }
 function abilityResult(id, a, key, profile, extra = {}) {
@@ -444,9 +449,15 @@ function resolve(gsi, phrase, now = Date.now(), words, options = {}) {
   if (profile.mode === 'active' && (!gsi.alive || gsi.selected === false)) return null;
   const key = norm(phrase);
   if (!profile.grammar.includes(key)) return null;
+  if(profile.mode==='preview'&&profile.hero===INVOKER&&options.spellCommands){
+    const id=options.spellCommands[key];
+    if(!id)return null;
+    const spell=invokerSpells.get(id);
+    return spell?abilityResult(id,spell,key,profile,{...spell,keyName:null}):itemResult(id,profile);
+  }
   const variants = profile.mode === 'active' ? variantsOf(gsi, catalog[profile.hero], options) : variantsOfProfile(catalog[profile.hero], options);
   const itemId=options.itemCommands?.get(key);
-  if(profile.mode==='active' && !variants.has(key) && itemId)return itemResult(itemId,profile);
+  if(!variants.has(key) && itemId)return itemResult(itemId,profile);
   const candidates = variants.get(key);
   if (candidates?.size !== 1) return null;
   const [id, a] = candidates.entries().next().value;
@@ -473,7 +484,7 @@ function screamTargets(gsi,profile,options={}){
     if(!Number.isFinite(db)||seen.has(db))return;
     seen.add(db);
     const item=isItemThresholdId(id);
-    const ms=item ? (options.screamHoldMs??500) : (options.abilityHoldMs?.[id]??defaultHoldMs(id,gsi));
+    const ms=options.abilityHoldMs?.[id]??(item ? (options.screamHoldMs??500) : defaultHoldMs(id,gsi));
     targets.push({id,db,ms,ability,item});
   }
   if(['active','invoker'].includes(profile.mode)){
@@ -548,6 +559,11 @@ function planHero(gsi, spell, config, now = Date.now()) {
     mode, toggle, intent: spell.intent, desiredForm: spell.desiredForm,
   };
 }
+function commandCatalog(hero){
+  const profile=catalog[hero];
+  return Object.fromEntries(Object.entries({...profile.abilities,...profile.variants})
+    .filter(([,a])=>a.commands).map(([id,a])=>[id,a.commands]));
+}
 function heroList() {
   return Object.entries(catalog).map(([id, p]) => ({ id, name: p.name, displayName:heroNames[id] })).sort((a,b)=>a.displayName.localeCompare(b.displayName,'en'));
 }
@@ -574,7 +590,7 @@ function profileIdentity(p) {
   return JSON.stringify([p?.hero, p?.mode, p?.manual, p?.gsiHero]);
 }
 module.exports = {
-  defaultHoldMs, normalizeAbilityHolds, screamTimers, snapshot, resolve, resolveScream, planHero, heroList, effectiveAbilityMode,
+  commandCatalog, defaultHoldMs, normalizeAbilityHolds, screamTimers, snapshot, resolve, resolveScream, planHero, heroList, effectiveAbilityMode,
   profileAbilities, previewAbility, profileIdentity, normalizeDisabledPhrases,
   normalizeCustomHeroPhrases, validateCustomHeroPhrases, normalizeScreamThresholds, normalizeScreamStartDb, normalizeScreamHoldMs, screamItemThresholdsFor,
   DEFAULT_SCREAM_THRESHOLDS,

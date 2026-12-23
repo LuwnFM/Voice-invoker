@@ -452,3 +452,41 @@ test('conditional upgraded passives require an explicit active GSI ability',()=>
     }
   }
 });
+
+test('manual selection, inventory and scream timers across every hero',()=>{
+  const {ITEM_SLOTS}=require('../src/game/items');
+  const {screamTimers,normalizeAbilityHolds}=require('../src/game/hero-profiles');
+  const ids=[...ITEM_SLOTS.map(s=>s.id),'item_blink'];
+  for(const {id} of heroList()){
+    const live={...g('pudge',[]),hero:id};
+    const options={mode:'manual',manualHero:id,screamEnabled:true,screamHoldMs:700,
+      itemCommands:new Map(ids.map((item,i)=>['слот '+i,item])),
+      screamThresholds:Object.fromEntries(ids.map((item,i)=>[item,-12+i])),
+      abilityHoldMs:normalizeAbilityHolds(Object.fromEntries(ids.slice(1).map((item,i)=>[item,200+i*100])))};
+    const preview=snapshot(null,1000,undefined,options);
+    assert.ok(preview.manual&&!preview.dispatch&&preview.hero===id,id);
+    assert.equal(snapshot(live,6000,undefined,options).dispatch,false,id);
+    const wrong={...live,hero:id.endsWith('_axe')?'npc_dota_hero_pudge':'npc_dota_hero_axe'};
+    assert.equal(snapshot(wrong,1000,undefined,options).dispatch,false,id);
+    assert.equal(resolveScream(wrong,-4,1000,options),null,id);
+    const profile=snapshot(live,1000,undefined,options);
+    assert.ok(profile.manual&&profile.dispatch&&profile.hero===id,id);
+    const timers=screamTimers(live,profile,options);
+    for(const [i,item] of ids.entries()){
+      assert.equal(resolve(null,'слот '+i,1000,undefined,options)?.dispatch,false,id);
+      if(profile.mode==='active')assert.equal(resolve(live,'слот '+i,1000,undefined,options)?.id,item,id);
+      assert.equal(resolveScream(live,-12+i,1000,options)?.id,item,id);
+      assert.equal(timers.find(t=>t.id===item)?.ms,i===0?700:100+i*100,id);
+    }
+  }
+});
+test('unrelated heroes may share custom names, item conflicts are visible',()=>{
+  const names={pudge_meat_hook:['сюда'],antimage_blink:['сюда']};
+  assert.deepEqual(validateCustomHeroPhrases(names,new Set(['сюда'])).phrases,names);
+  const options={itemCommands:new Map([['хук','item_blink']])};
+  const live=g('pudge',['pudge_meat_hook']);
+  const profile=snapshot(live,1000,undefined,options);
+  assert.ok('conflicts' in profile);
+  assert.match(profile.conflicts.join(' '),/хук.*item_blink/);
+  assert.equal(resolve(live,'хук',1000,undefined,options).id,'pudge_meat_hook');
+});

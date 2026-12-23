@@ -45,12 +45,12 @@ const { processStatus, supportReport, bindingSignature,discoverDota } = require(
 const {bindingUpdate,watchBindingFile,BUFFER_SIZE,writeBindingUpdate}=require('./src/game/binding-sync');
 const { allowedHost, allowedOrigin, jsonContentType, readJson } = require('./src/app/local-http');
 const { validateKeys } = require('./src/game/key-validation');
-const { saveJsonAtomic } = require('./src/app/config-storage');
+const { saveJsonAtomic, portableSettings, readPreferences } = require('./src/app/config-storage');
 const { vkOf, effectiveSlotMode } = require('./src/game/logic');
 const { profileLabel } = require('./src/game/timing-profiles');
 const { WM_APP_VOICE_READY, WM_APP_QUIT, WM_APP_TOGGLE, WM_APP_BINDINGS } = require('./src/game/messages');
 
-/** @type {{port:number,authToken:string,keys:Record<string,string>,voiceChatKey:string,blockKeys:string[],listen:string,castMode:string,timingProfile:string,keyDelayMs:number,castDelayMs:number,slotWaitMs:number,clickDelayMs:number,altDelayMs:number,chainGapMs:number,microphone:string,windowTitle:string,phrases:Record<string,string[]>,acceptInjected:boolean,debugSteps:boolean,inputHoldMs?:number,hotkeys?:Record<string,string>,experimentalFrames?:boolean,experimentalModel?:string,testOnly?:boolean,disabledPhrases?:Record<string,string[]>,customSpellPhrases?:Record<string,string[]>,itemPhrases?:Record<string,string[]>,expandedVocabulary?:boolean,slotCastModes?:Record<string,string>,itemCastModes?:Record<string,string>,namedItemPhrases?:Record<string,string[]>,syncedItemCastModes?:Record<string,string>,autoSyncBindings?:boolean,syncQuickcast?:boolean,heroProfileMode?:string,manualHero?:string,useV3?:boolean,abilityCastModes?:Record<string,string>,disabledHeroPhrases?:Record<string,string[]>,customHeroPhrases?:Record<string,string[]>,selectHeroBeforeCast?:boolean,screamEnabled?:boolean,screamThresholds?:Record<string,number|null>,gamePanel?:boolean,gameNotices?:boolean,obsEnabled?:boolean,obsLive?:boolean,screamOverlay?:boolean,screamStartDb?:number,abilityHoldMs?:Record<string,number>,screamHoldMs?:number}} */
+/** @type {{confidence?:number,hudScale?:number,hudOpacity?:number,port:number,authToken:string,keys:Record<string,string>,voiceChatKey:string,blockKeys:string[],listen:string,castMode:string,timingProfile:string,keyDelayMs:number,castDelayMs:number,slotWaitMs:number,clickDelayMs:number,altDelayMs:number,chainGapMs:number,microphone:string,windowTitle:string,phrases:Record<string,string[]>,acceptInjected:boolean,debugSteps:boolean,inputHoldMs?:number,hotkeys?:Record<string,string>,experimentalFrames?:boolean,experimentalModel?:string,testOnly?:boolean,disabledPhrases?:Record<string,string[]>,customSpellPhrases?:Record<string,string[]>,itemPhrases?:Record<string,string[]>,expandedVocabulary?:boolean,slotCastModes?:Record<string,string>,itemCastModes?:Record<string,string>,namedItemPhrases?:Record<string,string[]>,syncedItemCastModes?:Record<string,string>,autoSyncBindings?:boolean,syncQuickcast?:boolean,heroProfileMode?:string,manualHero?:string,useV3?:boolean,abilityCastModes?:Record<string,string>,disabledHeroPhrases?:Record<string,string[]>,customHeroPhrases?:Record<string,string[]>,selectHeroBeforeCast?:boolean,screamEnabled?:boolean,screamThresholds?:Record<string,number|null>,gamePanel?:boolean,gameNotices?:boolean,obsEnabled?:boolean,obsLive?:boolean,screamOverlay?:boolean,screamStartDb?:number,abilityHoldMs?:Record<string,number>,screamHoldMs?:number}} */
 const config = {
   port: 3055,
   // Должен совпадать с "token" в gamestate_integration_voice_invoke.cfg
@@ -90,44 +90,12 @@ const config = {
   microphone: '',
   // Работать только когда активно окно с этим заголовком ("" — всегда)
   windowTitle: 'Dota 2',
-  // Фразы, по которым узнаются способности. Слушает только русская модель, поэтому фразы
-  // пишутся по-русски (английские названия — как слышатся: «сан страйк»). Слова должны
-  // быть в словаре модели: если слова нет, при запуске в консоли будет предупреждение —
-  // подбери похожее по звучанию.
-  phrases: {
-    // Исторические варианты для исходной модели сохранены; точные названия добавляет V2.
-    // Реплики Инвокера: имена собственные (Садрон, Корикс, Шимарэ, Торнарус, Харлек...) и редкие
-    // слова тоже разбиты на похожие слова из словаря («сад рона», «торна руса», «хар лека»).
-    invoker_cold_snap: ['колд с нэп', 'колд', 'холод', 'заморозка',
-      'длительная дрожь сад рона', 'длительная дрожь', 'обрати хрупкость льда', 'хрупкость льда'],
-    invoker_ghost_walk: ['гост волк', 'походка призрака', 'я ускользая из вида', 'я ускользает из вида',
-      'дух летаргии', 'призрак мира', 'призрак мирона'],
-    invoker_ice_wall: ['айс вол', 'бастион горести', 'стенка', 'ледяная стена',
-      'гибельной стена кори икса', 'гибельной стена', 'белая пустошь зовёт', 'белая пустошь'],
-    invoker_emp: ['эмп', 'и эм пи', 'импульс',
-      'экстра мана пульс', 'мана пульс', 'пульс шима ре', 'недоброе коло вращение эндо леона', 'недоброе коло вращение'],
-    invoker_tornado: ['мои враги парят', 'ветра', 'торнадо', 'когти торна руса', 'когти торнадо'],
-    invoker_alacrity: ['ала кри ти', 'рвение экспорта', 'ускорение',  // «алакрити», «рвение эксорта»
-      'узри истинную скорость', 'истинную скорость', 'заклятие стремительности гас тера', 'заклятие стремительности'],
-    invoker_sun_strike: ['сан страйк', 'солнечный удар', 'заклятье испепелить хар лека', 'заклятье испепеляющий',
-      'экспорт трио нис', 'экспорт три солар'],
-    invoker_forge_spirit: ['морж спирит', 'форс спирит', 'моржи', 'духи',  // «форж спирит», «форжи»
-      'элементы горя', 'элемент али горя', 'хитроумные конструкции кальвина', 'хитроумные конструкции',
-      'разрушители из воли и брони', 'союзник из ниоткуда'],
-    // «чаос метеор» модель слышит как «хаос метеор»; «узрите тефтель» — как «узрите теплеть»
-    invoker_chaos_meteor: ['котлета', 'метеор', 'хаос метеор', 'узрите теплеть', 'узрите тефлон',
-      'пиро класс бездны', 'огонь небес тара ка', 'огонь небес', 'небесное инферно',
-      'карно сфера бездны галла рона', 'карно сфера бездны'],
-    invoker_deafening_blast: ['де фен инг бласт', 'бласт', 'звуковой бум',  // «дефенинг бласт»
-      'три сферический взрыв', 'оглушающий трио', 'звуковой обездвижить булл фонтан', 'звуковой обездвижить'],
-    // Слова «катаклизм» в словаре нет — модель слышала вместо него «сан страйк»
-    invoker_cataclysm: ['катаклизма', 'катаклизмы', 'катаклизмов', 'ката клизм'],
-  },
+  phrases: Object.fromEntries(SPELLS.map(({id})=>[id,[]])),
   // Для отладки
   acceptInjected: false,
   debugSteps: false,
 };
-const EXTRA_PHRASES = require('./extra-phrases.json');
+const spellCommands = heroProfiles.commandCatalog('npc_dota_hero_invoker');
 const { catalog, exclusions, mergeCatalog } = require('./src/voice/phrase-preferences');
 const { experimentalModel, EXPERIMENTS } = require('./src/voice/experimental-model');
 const {initializeUserData}=require('./src/app/user-data');
@@ -188,7 +156,7 @@ let RU_PATH = path.join(MODEL_DIR, RU_NAME + '.tar.gz');
 const phraseToSpell = Object.create(null);
 const itemCommands = new Map();
 const skipped = [];
-const allPhrases = catalog(Object.fromEntries(Object.entries(config.phrases).filter(([id])=>SPELLS.some(s=>s.id===id))), EXTRA_PHRASES);
+const allPhrases = catalog(Object.fromEntries(Object.entries(config.phrases).filter(([id])=>SPELLS.some(s=>s.id===id))), spellCommands);
 let modelWords=null;
 let modelInfo = { active: false, reason: 'initializing' }, experimental = null;
 let activeModelVersion='stock', modelRoute='/model-ru.tar.gz';
@@ -206,7 +174,13 @@ const testOnly = config.testOnly === true;
 
 // Build the command set only after the local/downloaded model has been selected.
 function configurePhrases(useExpanded) {
-  const commands=resolveCommands(allPhrases,EXTRA_PHRASES,config,modelWords,useExpanded,{strict:false});
+  const commands=resolveCommands(allPhrases,spellCommands,config,modelWords,useExpanded,{strict:false});
+  applyCommands(commands);
+}
+function applyCommands(commands){
+  itemCommands.clear();
+  for(const key of Object.keys(phraseToSpell))delete phraseToSpell[key];
+  skipped.length=0;
   config.phrases=commands.active;
   const isRussian = (phrase) => /[а-яё]/i.test(phrase);
   if(commands.errors.length)log('Пропущенные пользовательские фразы:',commands.errors.join('; '));
@@ -302,16 +276,17 @@ let gsi = null; // { at, hero, abilities: { name: {cooldown, can_cast, level} },
 let gsiRejectedAt = null;
 let lastHookReadiness=null;
 let heroProfileRevision=0, heroProfileKey='', heroProfileIdentity='';
-function heroProfileOptions(){return {gsi,itemCommands,abilityHoldMs:config.abilityHoldMs,screamHoldMs:config.screamHoldMs,mode:config.heroProfileMode,manualHero:config.manualHero,disabledHeroPhrases:config.disabledHeroPhrases||{},customHeroPhrases:config.customHeroPhrases||{},screamEnabled:config.screamEnabled===true,screamThresholds:config.screamThresholds||{}};}
+function heroProfileOptions(){return {gsi,spellCommands:phraseToSpell,itemCommands,abilityHoldMs:config.abilityHoldMs,screamHoldMs:config.screamHoldMs,mode:config.heroProfileMode,manualHero:config.manualHero,disabledHeroPhrases:config.disabledHeroPhrases||{},customHeroPhrases:config.customHeroPhrases||{},screamEnabled:config.screamEnabled===true,screamThresholds:config.screamThresholds||{}};}
 function currentHeroProfile(){
  const options=heroProfileOptions();
  const p=heroProfiles.snapshot(gsi,Date.now(),modelWords,options);
  const screamTimers=p.scream?heroProfiles.screamTimers(gsi,p,options):[];
  const screamReady=p.scream && screamTimers.length>0 && ['active','invoker'].includes(p.mode)
    && gsi?.alive===true && gsi.selected!==false;
- return {...p,screamEnabled:options.screamEnabled,screamReady,screamTimers,revision:heroProfileRevision,speechReady:voiceReady,screamStartDb:config.screamStartDb,screamHoldMs:config.screamHoldMs};}
+ if(p.mode==='default')p.grammar=Object.keys(phraseToSpell);
+ return {...p,confidence:config.confidence,screamEnabled:options.screamEnabled,screamReady,screamTimers,revision:heroProfileRevision,speechReady:voiceReady,screamStartDb:config.screamStartDb,screamHoldMs:config.screamHoldMs};}
 function refreshHeroProfile(){
- const p=currentHeroProfile(), key=JSON.stringify([p.screamEnabled,p.screamReady,p.screamTimers,p.hero,p.mode,p.grammar,p.scream,p.screamThresholds,p.form,p.manual,p.gsiHero,config.screamOverlay!==false,config.screamStartDb,config.screamHoldMs]);
+ const p=currentHeroProfile(), key=JSON.stringify([p.confidence,p.screamEnabled,p.screamReady,p.screamTimers,p.hero,p.mode,p.grammar,p.scream,p.screamThresholds,p.form,p.manual,p.gsiHero,config.screamOverlay!==false,config.screamStartDb,config.screamHoldMs]);
  if(key===heroProfileKey)return;
  const identity=heroProfiles.profileIdentity(p), identityChanged=identity!==heroProfileIdentity;
  heroProfileKey=key;heroProfileIdentity=identity;heroProfileRevision++;
@@ -345,8 +320,14 @@ function handleGsi(data) {
   casts.resume();
 }
 
+const commandHistory=[];
+function recordCommand(phrase,spell,result,ms){
+  commandHistory.unshift({at:Date.now(),phrase:String(phrase||'Крик').slice(0,200),name:spell.name,result,
+    ms:Number.isFinite(ms)?Math.round(ms):null});
+  if(commandHistory.length>30)commandHistory.pop();
+}
 const casts = require('./src/game/cast-queue').createCastQueue({
-  config, phraseToSpell, screen, log, logProblem, toHook, broadcast, heroProfileOptions,
+  recordCommand, config, phraseToSpell, screen, log, logProblem, toHook, broadcast, heroProfileOptions,
   get gsi(){ return gsi; },
   get last(){ return last; },
   get restartingDota(){ return restartingDota; },
@@ -483,11 +464,12 @@ function saveSettings(body) {
   if (typeof body.testOnly === 'boolean') out.testOnly = body.testOnly;
   if(['auto','manual'].includes(body.heroProfileMode))out.heroProfileMode=body.heroProfileMode;
   if(typeof body.manualHero==='string'&&(body.manualHero===''||Object.hasOwn(require('./hero-profiles.json'),body.manualHero)))out.manualHero=body.manualHero;
+  if(out.heroProfileMode==='manual'&&!out.manualHero)throw Error('Выбери героя для ручного режима');
   if (body.slotCastModes && typeof body.slotCastModes === 'object') out.slotCastModes = Object.fromEntries(Object.entries(body.slotCastModes).filter(([k,v])=>['slot1','slot2',...ITEM_KEYS].includes(k)&&['click','quickcast'].includes(v)));
   // Validate spell and item preferences together before writing anything.
   if(body.itemPhrases!==undefined)out.itemPhrases=body.itemPhrases;
   if(body.namedItemPhrases!==undefined)out.namedItemPhrases=body.namedItemPhrases;
-  const commands=resolveCommands(allPhrases,EXTRA_PHRASES,out,modelWords,modelInfo.active);
+  const commands=resolveCommands(allPhrases,spellCommands,out,modelWords,modelInfo.active);
   out.customSpellPhrases=commands.customSpellPhrases;
   out.itemPhrases=commands.itemPhrases;out.namedItemPhrases=commands.namedItemPhrases;
   out.disabledPhrases=commands.disabledPhrases;
@@ -498,6 +480,8 @@ function saveSettings(body) {
   saveJsonAtomic(CONFIG_FILE, out);
   const syncOptionsChanged=out.autoSyncBindings!==userConfig.autoSyncBindings||out.syncQuickcast!==userConfig.syncQuickcast;
   userConfig = out;
+  for(const key of ['customSpellPhrases','disabledPhrases','itemPhrases','namedItemPhrases','itemCastModes'])config[key]=out[key]||{};
+  applyCommands(commands);
   config.customHeroPhrases = out.customHeroPhrases || {};
   config.disabledHeroPhrases = out.disabledHeroPhrases || {};
   Object.assign(config,overlaySettings(out));
@@ -652,7 +636,7 @@ async function diagnostics(force=false) {
   const gameName=value=>typeof value==='string'&&/^[a-z0-9_]{1,100}$/i.test(value)?value:null;
   const abilities=gsi?Object.fromEntries(Object.values(gsi.abilities).filter(a=>gameName(a.name)).map(a=>[a.name,{level:Number.isFinite(a.level)?a.level:null,cooldown:Number.isFinite(a.cooldown)?a.cooldown:null,canCast:a.can_cast===true}])):null;
   const hp=currentHeroProfile();
-  return {version:require('./package.json').releaseVersion,electron:process.versions.electron,os:require('node:os').release(),dotaFound,running:proc.running,steamRunning:proc.steamRunning,windowedLaunch:proc.windowedLaunch,launchOptionsConflict:proc.launchOptionsConflict??null,savedWindowedLaunch:proc.savedWindowedLaunch??null,launchOptionsIssue:proc.launchOptionsIssue??null,launchFlag:proc.launchFlag,savedLaunchFlag:proc.savedLaunchFlag,bindingMatches,bindingGeneration,bindingNotice,bindingsChanged,bindingWatching:!!bindingWatcher&&!bindingWatcher.closed,bindingsIssue:binds?null:proc.bindingsIssue,bindingWarningsCount:binds?.warnings.length||0,gsiRejected:gsiRejectedAt!==null&&Date.now()-gsiRejectedAt<15000,local:{gsiPath,tracked,dataDir:DATA_DIR,steamFound:!!proc.steamPath,voiceMessage:voiceInfo.message,hookError,keys:config.keys,voiceChatKey:config.voiceChatKey,slotCastModes:config.slotCastModes||{},importedCastModes:binds?.slotCastModes||{},bindingWarnings:binds?.warnings||[]},itemsConfigured,gsiInstalled:installed,gsiConfigMatches:cfgMatches,gsiAgeMs:gsi?Date.now()-gsi.at:null,hero:gameName(gsi?.hero),heroProfile:hp,heroAbilities:heroProfiles.profileAbilities(hp.hero,hp.form,{...heroProfileOptions(),words:modelWords}),disabledHeroPhrases:config.disabledHeroPhrases||{},customHeroPhrases:config.customHeroPhrases||{},alive:gsi?.alive??null,selected:gsi?.selected??null,slots:gsi?.slots.map(gameName)||null,abilities,items:gsi?.items?.map(x=>gameName(x?.name))||null,modelVerified:modelInfo.active,modelVersion:activeModelVersion,modelAvailable:fs.existsSync(RU_PATH),modelDictionaryReady:!!modelWords,configInvalid,configBackup,experimentalActive:!!experimental,experimentalModel:experimental?.experiment||'',voiceReady:voiceInfo.ready,voicePhase,voiceFailed:voiceError,safeGraphics:fs.existsSync(safeGraphicsFile)||diagnosticInput,diagnosticInput,inputRights:proc.running===false?{appElevated:inputRights.appElevated,dotaElevated:null}:inputRights,hookReady:!!hookThreadId,hookFailed,enabled:!!last?.state.enabled,profile:last?.state.timingProfile||config.timingProfile,port:config.port,serverReady,testOnly,lastTest,activePhrases:Object.keys(phraseToSpell).length,repairFailed,restartingDota,setupFailedAtStartup,...casts.status,chatOpen:!!last?.state.chat,lastListenIssue,listening:!!last?.state.listening,inputReady:!!last?.state.voiceReady,effectiveSettings};
+  return {version:require('./package.json').releaseVersion,electron:process.versions.electron,os:require('node:os').release(),dotaFound,running:proc.running,steamRunning:proc.steamRunning,windowedLaunch:proc.windowedLaunch,launchOptionsConflict:proc.launchOptionsConflict??null,savedWindowedLaunch:proc.savedWindowedLaunch??null,launchOptionsIssue:proc.launchOptionsIssue??null,launchFlag:proc.launchFlag,savedLaunchFlag:proc.savedLaunchFlag,bindingMatches,bindingGeneration,bindingNotice,bindingsChanged,bindingWatching:!!bindingWatcher&&!bindingWatcher.closed,bindingsIssue:binds?null:proc.bindingsIssue,bindingWarningsCount:binds?.warnings.length||0,gsiRejected:gsiRejectedAt!==null&&Date.now()-gsiRejectedAt<15000,local:{gsiPath,tracked,dataDir:DATA_DIR,steamFound:!!proc.steamPath,voiceMessage:voiceInfo.message,hookError,keys:config.keys,voiceChatKey:config.voiceChatKey,slotCastModes:config.slotCastModes||{},importedCastModes:binds?.slotCastModes||{},bindingWarnings:binds?.warnings||[]},itemsConfigured,gsiInstalled:installed,gsiConfigMatches:cfgMatches,gsiAgeMs:gsi?Date.now()-gsi.at:null,hero:gameName(gsi?.hero),heroProfile:hp,heroAbilities:heroProfiles.profileAbilities(hp.hero,hp.form,{...heroProfileOptions(),words:modelWords}),disabledHeroPhrases:config.disabledHeroPhrases||{},customHeroPhrases:config.customHeroPhrases||{},alive:gsi?.alive??null,selected:gsi?.selected??null,slots:gsi?.slots.map(gameName)||null,abilities,items:gsi?.items?.map(x=>gameName(x?.name))||null,modelVerified:modelInfo.active,modelVersion:activeModelVersion,modelAvailable:fs.existsSync(RU_PATH),modelDictionaryReady:!!modelWords,configInvalid,configBackup,experimentalActive:!!experimental,experimentalModel:experimental?.experiment||'',voiceReady:voiceInfo.ready,voicePhase,voiceFailed:voiceError,safeGraphics:fs.existsSync(safeGraphicsFile)||diagnosticInput,diagnosticInput,inputRights:proc.running===false?{appElevated:inputRights.appElevated,dotaElevated:null}:inputRights,hookReady:!!hookThreadId,hookFailed,enabled:!!last?.state.enabled,profile:last?.state.timingProfile||config.timingProfile,port:config.port,serverReady,testOnly,lastTest,commandHistory,activePhrases:Object.keys(phraseToSpell).length,repairFailed,restartingDota,setupFailedAtStartup,...casts.status,chatOpen:!!last?.state.chat,lastListenIssue,listening:!!last?.state.listening,inputReady:!!last?.state.voiceReady,effectiveSettings};
 }
 function previewSpell() {
   const profile = heroProfiles.snapshot(gsi, Date.now(), modelWords, heroProfileOptions());
@@ -708,6 +692,11 @@ async function handleRequest(req,res){
     const obs=new URL(req.url,'http://localhost').searchParams.get('obs')==='1';
     events.add(res,obs,last && overlayMessage({...last,event:null}));
     return;
+  }
+  if(p==='/reset-hud'&&req.method==='POST'){
+    hud.reset();
+    publishDisplay();
+    return done();
   }
   if(p==='/unlock-hud' && req.method==='POST'){
     await readJson(req);
@@ -794,6 +783,28 @@ async function handleRequest(req,res){
     try{importV3(selected.filePaths[0],DATA_DIR);log('V3.1 archive imported: SHA-256 OK');res.writeHead(200,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:true}));}
     catch(e){logProblem('model','import-v3',e);res.writeHead(400,{'Content-Type':'application/json'});return res.end(JSON.stringify({ok:false,error:e.message}));}
   }
+  if(req.method==='POST'&&(p==='/export-config'||p==='/import-config')){
+    const filters=[{name:'Voice Invoker',extensions:['json']}];
+    try{
+      if(p==='/export-config'){
+        const save=await dialog.showSaveDialog({defaultPath:'VoiceInvoker-settings.json',filters});
+        if(save.canceled||!save.filePath)return done();
+        saveJsonAtomic(save.filePath,{format:'VoiceInvoker/1',settings:portableSettings(settingsData())});
+      }else{
+        const open=await dialog.showOpenDialog({filters,properties:['openFile']});
+        if(open.canceled)return done();
+        const preferences=readPreferences(open.filePaths[0]);
+        const answer=await dialog.showMessageBox({type:'question',message:'Заменить настройки из файла? Несохранённые изменения будут потеряны.',buttons:['Отмена','Импортировать'],defaultId:0,cancelId:0});
+        if(answer.response!==1)return done();
+        saveSettings(preferences);
+      }
+      res.writeHead(200,{'Content-Type':'application/json'});
+      return res.end('{"ok":true}');
+    }catch(error){
+      res.writeHead(400,{'Content-Type':'application/json'});
+      return res.end(JSON.stringify({error:error.message}));
+    }
+  }
   if (p === '/config' && req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     return res.end(JSON.stringify(settingsData()));
@@ -859,12 +870,12 @@ async function handleRequest(req,res){
       for (const t of (Array.isArray(texts) ? texts : [text]).slice(0,32)) if(typeof t==='string'&&t.length<=200)castHeroByPhrase(t.trim().toLowerCase());
       return done();
     }
-    if(gsi?.hero!=='npc_dota_hero_invoker')return done();
+    if(profile.mode!=='invoker')return done();
     for (const t of (Array.isArray(texts) ? texts : [text]).slice(0,32)) if(typeof t==='string'&&t.length<=200)castByPhrase(t.trim().toLowerCase());
     return done();
   }
   if (req.method === 'POST' && p === '/voice-test-result') {
-    if(testOnly){const {transcript}=await readJson(req);lastTest={...lastTest,transcript:String(transcript||'').slice(0,400),at:Date.now()};}
+    if(testOnly){const {transcript,elapsed}=await readJson(req);lastTest={...lastTest,elapsed:Number.isFinite(elapsed)?elapsed:null,decoder:experimental?.experiment||'обычный',transcript:String(transcript||'').slice(0,400),at:Date.now()};}
     return done();
   }
   if (req.method === 'POST' && p === '/restart-voice') {
