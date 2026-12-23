@@ -735,7 +735,7 @@
       if(d.lastCastStatus==='failed'||d.lastCastStatus==='refused')rows.push({title:'Последний голосовой каст не выполнен',detail:({'focus':'Dota потеряла фокус','chat':'Чат Dota открыт','busy':'Предыдущий ввод ещё не завершён','disabled':'Голосовой каст выключен','voice-not-ready':'Голосовой движок не готов','input-not-ready':'Голос или GSI не готовы','invoke-unconfirmed':'Invoke не подтверждён: проверь выделение героя, клавиши и перезарядку','game-state':'Отказ по состоянию игры: например, перезарядка, смерть, пустой слот','input-error':'Ошибка ввода; проверь журнал'}[d.lastCastReason]||'См. журнал')+'. Это не всегда ошибка программы.',status:'wait'});
       rows.push({title:'Модель и версия',detail:d.version+' · '+(d.modelVerified?(d.modelVersion||'v2')+': SHA-256 OK':'Расширенная модель не подтверждена')+' · '+d.activePhrases+' активных фраз · '+d.profile+' · порт '+d.port+(d.experimentalActive?' · экспериментальный режим'+(d.experimentalModel?' ('+d.experimentalModel+')':''):''),status:d.modelVerified&&d.serverReady?'good':'wait'});
       if(!d.modelDictionaryReady)rows.push({title:'Словарь пользовательских фраз недоступен',detail:'Новые фразы нельзя проверить. Проверь модель и журнал.',status:'bad'});
-      if(d.testOnly)rows.unshift({title:'Тест: текст распознавания / совпавшие команды',detail:(d.lastTest?.transcript||'Произнеси фразу')+' / '+(d.lastTest?.matched?.join(' / ')||'Нет совпадений')+'. Каст в игре отключён. После теста сними галочку в разделе «Дополнительно» и перезапусти.',status:'wait'});
+      if(d.testOnly)rows.unshift({title:'Тест: текст распознавания / совпавшие команды',detail:(d.lastTest?.transcript||'Произнеси фразу')+' / '+(d.lastTest?.matched?.join(' / ')||'Нет совпадений')+'. Каст в игре отключён. В разделе «Голос → Модель, декодер и тест распознавания» отключи тест и перезапусти приложение.',status:'wait'});
       else if(d.voiceReady&&d.enabled)rows.push({title:d.listening?'Прослушивание активно':'Ожидание голосовой команды',detail:d.effectiveSettings?.listen==='always'?'Постоянное прослушивание.':(d.lastListenIssue?({'listen-rejected-focus':'Последнее нажатие: активное окно не совпало с Dota. ','listen-rejected-disabled':'Последнее нажатие: голосовой каст выключен. ','listen-rejected-chat':'Последнее нажатие: открыт чат. ','listen-rejected-modifier':'Последнее нажатие: зажат Ctrl или Alt. '}[d.lastListenIssue]||''):'')+'Зажми '+(local.voiceChatKey||'назначенную клавишу')+' при активной Dota.',status:d.lastListenIssue&&d.effectiveSettings?.listen!=='always'?'wait':'good'});
       const seenTargets=new Set();
       for(const row of rows){
@@ -799,10 +799,15 @@
   refreshDiagnostics();setInterval(refreshDiagnostics,2000);
   function buildItemPhrases(c){
     const host=$('#itemPhrases');host.replaceChildren();
+    const plural=new Intl.PluralRules('ru');
     for(const slot of c.itemSlots||[]){
       const details=document.createElement('details'),summary=document.createElement('summary'),area=document.createElement('textarea');
       area.className='control';area.style.width='100%';area.rows=4;area.dataset.itemPhrase=slot.id;area.placeholder='Одна фраза на строку';area.value=itemLines(slot.id,c.itemPhrases?.[slot.id]||[]);
-      const update=()=>summary.textContent=slot.name+' — '+area.value.split(/\r?\n/).filter(x=>x.trim()).length+' фраз';
+      const update=()=>{
+        const count=area.value.split(/\r?\n/).filter(x=>x.trim()).length;
+        const word={one:'фраза',few:'фразы'}[plural.select(count)]||'фраз';
+        summary.textContent=slot.name+' — '+count+' '+word;
+      };
       const feedback=document.createElement('div');feedback.dataset.dictionary='item';
       bindDictionary(area,feedback,()=>{});
       area.oninput=()=>{update();status('Есть несохранённые изменения');};update();details.append(summary,area,feedback);host.append(details);

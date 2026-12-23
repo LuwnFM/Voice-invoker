@@ -23,7 +23,7 @@
 </aside>
 <div class="summary-row"><div id="diagSummary" class="diag-summary" role="status">Проверка…</div><button class="control" id="showDiagnostics">Диагностика</button></div>
 <h2 id="voiceSection">Голос и распознавание</h2>
-<details class="group" open><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0z M5 10v2a7 7 0 0 0 14 0v-2 M12 19v3 M9 22h6"/></svg>Микрофон</summary>
+<details class="group" open><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0z M5 10v2a7 7 0 0 0 14 0v-2 M12 19v3 M9 22h6"/></svg>Микрофон и режим прослушивания</summary>
 <div class="content">
 <div class="mic">
   <select id="mic"><option value="">Стандартный (как в Windows)</option></select>
@@ -35,7 +35,7 @@
   <label><input type="radio" name="listen" value="always"> Всегда</label>
 </div>
 </div></details>
-<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16 M4 12h16 M4 18h16 M8 4v4 M16 10v4 M10 16v4"/></svg>Модель и тест распознавания</summary>
+<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16 M4 12h16 M4 18h16 M8 4v4 M16 10v4 M10 16v4"/></svg>Модель, декодер и тест распознавания</summary>
 <div class="content">
 <div class="opts"><label><input id="useV3Preview" type="checkbox"> Vosk V3.1 (полная модель, после перезапуска)</label><button id="importV3Model" type="button" class="control">Импорт архива V3.1</button></div><p class="hint" id="v3ModelHint">V3.1 — полная модель с лексикой всех героев. V2 остаётся резервной; принимается только проверенный архив.</p>
 <div class="opts" id="experimentalModels">
@@ -63,7 +63,7 @@
 </div>
 <div class="actions"><label>Герой <select class="control" id="manualHero"><option value="">—</option></select></label></div>
 </div></details>
-<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H9l-6 4Z M7 9h10 M7 13h6"/></svg>Голосовые фразы</summary>
+<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H9l-6 4Z M7 9h10 M7 13h6"/></svg>Фразы способностей и словарь</summary>
 <div class="content">
 <p class="hint" id="phrasesHint">Выбирай только нужные фразы. Снятая галочка исключает фразу после сохранения. Встроенные фразы нельзя удалить, только отключить. Если слова нет в словаре, выбери созвучную фразу и нажми «Оставить название». Пользовательские фразы можно отключить или удалить. Распознавание похожих слов всё равно может ошибаться.</p>
 <div class="actions"><input id="wordSearch" class="control" placeholder="Поиск слова в словаре"><button id="wordFind">Найти слова</button></div><p id="wordResults" class="hint" style="user-select:text"></p>
@@ -97,16 +97,16 @@
 <div class="actions"><button id="addNamedScream">Добавить порог предмета</button></div></details>
 </div></details>
 <h2 id="keysSection">Управление в Dota</h2>
-<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2Z M6 9h1 M11 9h1 M16 9h1 M7 15h10"/></svg>Клавиши в Dota</summary>
+<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2Z M6 9h1 M11 9h1 M16 9h1 M7 15h10"/></svg>Клавиши Dota и синхронизация</summary>
 <div class="content">
 <p class="hint">Нажми на поле и задай клавишу или кнопку мыши. Esc отменяет ввод. Красным отмечены конфликты. Назначения должны совпадать с Dota.</p>
-<div class="actions"><button id="importBinds">Импортировать клавиши Dota</button><button id="copyLaunchFlag">Скопировать параметр запуска Steam</button></div>
+<div class="actions"><button id="importBinds">Импортировать клавиши Dota</button></div>
 <label><input type="checkbox" id="autoSyncBindings" checked> Автоматическая синхронизация клавиш</label>
 <label><input type="checkbox" id="syncQuickcast" checked> Синхронизация Quickcast</label>
 <label><input type="checkbox" id="bindingNotifications" checked> Уведомления об изменениях</label>
 <div class="panel" id="dota"></div>
 </div></details>
-<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l15 15 M3 3l2 6 8 8 M3 3l6 2 8 8 M12 18l6-6 M17 17l4 4"/></svg>Каст</summary>
+<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l15 15 M3 3l2 6 8 8 M3 3l6 2 8 8 M12 18l6-6 M17 17l4 4"/></svg>Режим каста и выбор героя</summary>
 <div class="content">
 <p class="hint">Выбери тот же режим, что и в Dota.</p>
 <div class="opts" style="margin-top: 10px">
@@ -116,6 +116,12 @@
 </div>
 
 <div class="actions"><label>Слот 1 <select class="control" id="slot1Mode"><option value="">Общий режим</option><option value="click">Обычный</option><option value="quickcast">Быстрый</option></select></label><label>Слот 2 <select class="control" id="slot2Mode"><option value="">Общий режим</option><option value="click">Обычный</option><option value="quickcast">Быстрый</option></select></label></div>
+<div class="opts"><label><input id="selectHeroBeforeCast" type="checkbox"> Выбирать героя перед кастом (перемещает камеру к герою)</label></div>
+</div></details>
+<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18 M3 12h18 M3 18h18 M7 3v6 M17 9v6 M9 15v6"/></svg>Режим каста конкретных предметов</summary>
+<div class="content">
+<p class="hint">Укажи внутреннее имя предмета, например item_rod_of_atos. Его режим важнее режима слота и сохраняется при перестановке. При синхронизации используются настройки Dota.</p>
+<datalist id="knownItems"></datalist><div id="itemCastModes" class="panel"></div><div class="actions"><button id="addItemMode">Добавить предмет</button></div>
 </div></details>
 <details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h14v11H5Z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3"/></svg>Блокировка ручных клавиш</summary>
 <div class="content">
@@ -126,13 +132,20 @@
   <label><input type="checkbox" name="block" value="slot2"> Слот 2</label>
 </div>
 </div></details>
-<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16 M4 12h16 M4 18h16 M8 4v4 M16 10v4 M10 16v4"/></svg>Совместимость ввода</summary>
+<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16 M4 12h16 M4 18h16 M8 4v4 M16 10v4 M10 16v4"/></svg>Удержание клавиш и журнал ввода</summary>
 <div class="content">
 <div class="opts"><label>Удержание клавиши (0 = прежний ввод) <select id="inputHoldMs"><option value="0">0 мс</option><option value="20">20 мс</option><option value="30">30 мс</option><option value="40">40 мс</option><option value="50">50 мс</option><option value="75">75 мс</option><option value="100">100 мс</option></select></label><label><input id="debugSteps" type="checkbox"> Подробный журнал ввода</label></div>
-<div class="opts"><label><input id="selectHeroBeforeCast" type="checkbox"> Выбирать героя перед кастом (перемещает камеру к герою)</label></div>
 <p class="hint">Для диагностики выбери 40 мс и включи журнал. Сохрани и перезапусти. При запуске через диагностический BAT удержание 40 мс, журнал и безопасная графика включены до отключения диагностического режима через BAT.</p>
 </div></details>
-<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l-8 12h7l-1 8 10-13h-8Z"/></svg>Горячие клавиши и скорость нажатий</summary>
+<h2 id="appSection">Приложение</h2>
+<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-7 4 14 3-7h5"/></svg>Диагностика и восстановление</summary>
+<div class="content">
+<details><summary>Последние 30 команд</summary><p class="hint">Время ввода измеряется до ответа обработчика клавиш. Применение в игре зависит от Dota.</p><div id="commandHistory"></div></details>
+<div class="panel" id="diagnostics">Загрузка...</div>
+
+<div class="actions diag-actions" id="diagnosticActions"><button id="refreshReport">Обновить статус</button><button id="repairGsi">Проверить GSI</button><button id="pickDota">Указать папку Dota</button><button id="copyLaunchFlag">Скопировать параметр запуска Steam</button><button id="restartDota">Восстановить GSI и перезапустить Dota</button><button id="restartVoice">Перезапустить распознавание</button><button id="previewAbility">Проверить анимацию способности</button></div>
+</div></details>
+<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l-8 12h7l-1 8 10-13h-8Z"/></svg>Горячие клавиши приложения</summary>
 <div class="content">
 <p class="hint">Ctrl+Shift + выбранная F-клавиша. Все шесть сочетаний должны различаться. Изменения вступят в силу после сохранения и перезапуска. Ускоренный и турбо-профили экспериментальные.</p>
 <div class="panel" id="hotkeyFields" style="padding:10px">
@@ -145,20 +158,7 @@
 <button id="resetHotkeys" type="button" class="control">Сбросить горячие клавиши</button>
 </div>
 </div></details>
-<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18 M3 12h18 M3 18h18 M7 3v6 M17 9v6 M9 15v6"/></svg>Режим каста предметов</summary>
-<div class="content">
-<p class="hint">Укажи внутреннее имя предмета, например item_rod_of_atos. Его режим важнее режима слота и сохраняется при перестановке. При синхронизации используются настройки Dota.</p>
-<datalist id="knownItems"></datalist><div id="itemCastModes" class="panel"></div><div class="actions"><button id="addItemMode">Добавить предмет</button></div>
-</div></details>
-<h2 id="appSection">Приложение</h2>
-<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-7 4 14 3-7h5"/></svg>Диагностика и восстановление</summary>
-<div class="content">
-<details><summary>Последние 30 команд</summary><p class="hint">Время ввода измеряется до ответа обработчика клавиш. Применение в игре зависит от Dota.</p><div id="commandHistory"></div></details>
-<div class="panel" id="diagnostics">Загрузка...</div>
-
-<div class="actions diag-actions" id="diagnosticActions"><button id="refreshReport">Обновить статус</button><button id="repairGsi">Проверить GSI</button><button id="pickDota">Указать папку Dota</button><button id="restartDota">Восстановить GSI и перезапустить Dota</button><button id="restartVoice">Перезапустить распознавание</button><button id="previewAbility">Проверить анимацию способности</button></div>
-</div></details>
-<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v9 M6 5a9 9 0 1 0 12 0"/></svg>Автозапуск</summary>
+<details class="group"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v9 M6 5a9 9 0 1 0 12 0"/></svg>Автозапуск с Windows</summary>
 <div class="content">
 <div class="opts"><label><input id="autorun" type="checkbox"> Добавлять в автозапуск Windows (без запуска Dota)</label></div>
 <p class="hint">При включении старые записи Voice Invoker в автозапуске удаляются, чтобы не дублировались версии. Отключение удаляет все такие записи.</p>
@@ -178,7 +178,7 @@
 <p class="hint" id="moveHint" role="status">Перетащи панель мышью. Через 10 секунд она закрепится. Положение сохранится автоматически.</p>
 </div></details>
 <h2>Для трансляции</h2>
-<details class="group" open><summary><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="M16 10l6-4v12l-6-4"/></svg>OBS · Браузерный источник</summary>
+<details class="group" open><summary><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="M16 10l6-4v12l-6-4"/></svg>Браузерный источник OBS</summary>
 <div class="content">
 <div class="opts"><label><input id="obsEnabled" type="checkbox"> Показывать касты и уведомления в OBS</label></div>
 <div class="opts"><label><input id="obsLive" type="checkbox"> Передавать в OBS распознанные слова, громкость и таймер</label></div>
@@ -204,7 +204,7 @@
 </div>
 <h2>Диагностика игрового ввода</h2>
 <div class="panel support-info"><p>Если голос распознаётся, но способность не создаётся, полностью закрой Steam и Dota и запусти их без прав администратора. Не отключай UAC или антивирус.</p><p>Диагностический режим временно включает удержание клавиш 40 мс, подробный журнал SendInput и безопасную графику. Проверяй в тренировочном режиме. После теста экспортируй три журнала и выключи диагностику. Личные настройки сохраняются.</p><div class="actions"><button id="diagnosticMode">Включить диагностический режим</button></div><p>Если интерфейс не открывается, закрой Voice Invoker и запусти VoiceInvoker-Diagnostics.bat из папки resources\app установленной программы: E — включить и запустить, D — отключить. Steam и Dota не закрываются.</p><p>Если нужно нажимать ЛКМ вручную: проверь Quickcast в самой Dota. Для обычного каста отключи синхронизацию Quickcast и выбери «Обычный» для обоих слотов; для Quickcast включи его в игре и выбери «Быстрый». Сохрани и перезапусти. Файлы биндов игры не изменяются.</p></div>
-<h2>Дополнительное восстановление</h2>
+<h2>Кеш Vosk и безопасный режим графики</h2>
 <div class="panel support-info">
   <p>Если обычный перезапуск распознавания не помог, очисти кеш Vosk. Архив модели и настройки сохраняются.</p>
   <div class="actions"><button id="resetVoiceCache">Очистить кеш Vosk</button></div>
