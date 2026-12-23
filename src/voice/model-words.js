@@ -36,41 +36,56 @@ function checkDictionary(words,phrases){
 function commonPrefix(a,b){
  let i=0;while(i<a.length&&i<b.length&&a[i]===b[i])i++;return i;
 }
-function editDistance(a,b){
- if(a===b)return 0;
- if(Math.abs(a.length-b.length)>2)return 3;
- const prev=Array.from({length:b.length+1},(_,i)=>i);
+// A spelling approximation for Russian vowels, doubled letters and final devoicing.
+const finalSound={б:'п',в:'ф',г:'к',д:'т',ж:'ш',з:'с'};
+function soundKey(text){
+ return text.replace(/[ьъ]/g,'').replace(/ё/g,'е').replace(/о/g,'а').replace(/[эи]/g,'е')
+   .replace(/(.)\1+/gu,'$1').replace(/[бвгджз]$/,c=>finalSound[c]);
+}
+function nearEnding(text){
+ return text.replace(/(иями|ами|ями|ого|ему|ому|ыми|ими|ах|ях|ов|ев|ей|ом|ем|ой|ам|ям|ая|яя|ые|ий|ый|ое|ую|ть|[аяуюыеио])$/u,'');
+}
+// Reuse one row per request. Stop as soon as the edit budget is exhausted.
+function distance(a,b,row){
+ for(let j=0;j<=b.length;j++)row[j]=j;
  for(let i=1;i<=a.length;i++){
-  let last=prev[0];prev[0]=i;
+  let last=row[0],best=i;
+  row[0]=i;
   for(let j=1;j<=b.length;j++){
-   const old=prev[j];
-   prev[j]=Math.min(prev[j]+1,prev[j-1]+1,last+(a[i-1]===b[j-1]?0:1));
+   const old=row[j];
+   row[j]=Math.min(old+1,row[j-1]+1,last+(a[i-1]===b[j-1]?0:1));
+   best=Math.min(best,row[j]);
    last=old;
   }
+  if(best>2)return 3;
  }
- return prev[b.length];
+ return row[b.length];
 }
-// Suggest exact dictionary words that look like the missing word: same prefix,
-// a shared stem with another ending, or a small edit distance.
 /** @param {Set<string>|null} words @param {string} word @param {number} [limit] @returns {string[]} */
 function suggestWords(words,word,limit=5){
  if(!words||!word)return [];
- const q=String(word).toLowerCase().trim();
- if(!q||words.has(q))return [];
+ const q=word.toLowerCase().trim();
+ if(q.length<2||q.length>120||words.has(q))return [];
+ const sound=soundKey(q),stem=nearEnding(q),row=new Uint16Array(q.length+3);
  const scored=[];
  for(const candidate of words){
-  if(candidate===q)continue;
-  let score=0;
-  if(candidate.startsWith(q)||q.startsWith(candidate))score=100-Math.abs(candidate.length-q.length);
-  else{
-   const prefix=commonPrefix(q,candidate);
-   if(prefix>=3)score=60+prefix*2-Math.abs(candidate.length-q.length);
-   if(Math.abs(candidate.length-q.length)<=2){
-    const distance=editDistance(q,candidate);
-    if(distance<=2)score=Math.max(score,80-distance*10);
-   }
+  const gap=Math.abs(q.length-candidate.length);
+  if(candidate.length<2)continue;
+  if(gap>4){
+   if(candidate.length>=4&&q.startsWith(candidate)&&gap<=6)scored.push({word:candidate,score:20-gap});
+   continue;
   }
-  if(score>0)scored.push({word:candidate,score});
+  const prefix=commonPrefix(q,candidate);
+  if(prefix<2&&gap>1)continue;
+  if(!prefix&&q.at(-1)!==candidate.at(-1))continue;
+  if(!prefix&&q.length>2&&q.at(-2)!==candidate.at(-2))continue;
+  const edits=gap<=2?distance(q,candidate,row):3;
+  const related=prefix>=3&&stem.length>=3&&nearEnding(candidate)===stem;
+  const similar=(edits<=2||prefix>=3)&&soundKey(candidate)===sound;
+  if(!similar&&!related&&edits!==1&&!(edits===2&&q.length>=4&&prefix>=1)&&
+     !(prefix>=3&&prefix===Math.min(q.length,candidate.length)))continue;
+  const score=(similar?140:0)+(related?40:0)+100-24*edits-gap*4+prefix;
+  scored.push({word:candidate,score});
  }
  scored.sort((a,b)=>b.score-a.score||a.word.localeCompare(b.word,'ru'));
  return scored.slice(0,Math.max(1,limit)).map(item=>item.word);

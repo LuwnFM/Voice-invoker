@@ -117,3 +117,23 @@ test('display limits and item overrides survive settings patches',()=>{
   assert.equal(overlaySettings({}).confidence,0);
   assert.deepEqual(overlaySettings({gamePanel:false},base).abilityHoldMs,{item_blink:350,item_slot_teleport:100});
 });
+
+test('fresh install keeps inventory opt-in and inherits the item timer when assigned',()=>{
+  const hp=require('../src/game/hero-profiles');
+  const defaults=overlaySettings(require('../config.json'));
+  assert.equal(defaults.screamEnabled,false);
+  assert.equal(defaults.screamOverlay,true);
+  assert.equal(defaults.screamStartDb,-26);
+  assert.equal(defaults.screamHoldMs,500);
+  assert.deepEqual(hp.screamItemThresholdsFor(defaults),{});
+  const gsi={at:100,alive:true,selected:true,hero:'npc_dota_hero_invoker',abilities:{}};
+  const profile=hp.snapshot(gsi,100,undefined,defaults);
+  for(const id of ['invoker_sun_strike','invoker_cataclysm'])assert.equal(profile.screamThresholds[id],-17);
+  assert.equal(hp.defaultHoldMs('invoker_sun_strike'),300);
+  assert.equal(hp.defaultHoldMs('invoker_cataclysm'),500);
+  for(const id of [...require('../src/game/items').ITEM_SLOTS.map(slot=>slot.id),'item_blink']){
+    const options=overlaySettings({screamEnabled:true,screamThresholds:{[id]:-10}},defaults);
+    const active=hp.snapshot(gsi,100,undefined,options);
+    assert.equal(hp.screamTimers(gsi,active,options).find(t=>t.id===id)?.ms,500);
+  }
+});

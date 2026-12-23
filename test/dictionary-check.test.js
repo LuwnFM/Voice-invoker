@@ -17,3 +17,13 @@ test('dictionary suggestions include prefix, stem and edit-distance matches',()=
  assert.ok(suggestWords(words,'ураганн').includes('ураган'));
  assert.deepEqual(suggestWords(null,'крюк'),[]);
 });
+
+test('sound and endings outrank fragments and always come from the selected dictionary',()=>{
+ const words=new Set(['т','та','тар','тарн','тарна','торнадо','хук','блинк','телепорт','катаклизм','катаклизма','буря']);
+ for(const [input,target] of [['тарнадо','торнадо'],['хуг','хук'],['блинг','блинк'],['телипорт','телепорт'],['блинкануть','блинк'],['кэтаклизм','катаклизм']]){
+   const choices=suggestWords(words,input);
+   assert.equal(choices[0],target,input);
+   assert.ok(choices.every(w=>words.has(w)&&w.length>1));
+ }
+ assert.deepEqual(suggestWords(words,'несуществующеесловоxyz'),[]);
+});

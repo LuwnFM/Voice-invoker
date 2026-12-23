@@ -294,12 +294,11 @@
         if(missing.length){
           input.setAttribute('aria-invalid','true');
           render('Нет в словаре: '+missing.join(', ')+(present.length?' · Есть: '+present.join(', '):''),'bad');
-          // Suggestions are exact dictionary entries: same prefix, shared stem
-          // with another ending, or a small edit distance. Clicking substitutes.
-          for(const word of missing.slice(0,3)){
-            if(word.length<2)continue;
+          // Defer long lists so pasting a page of text never floods the server.
+          const suggest=async word=>{
+            if(version!==serial||input.value!==value)return;
             const res=await fetch('/dictionary?q='+encodeURIComponent(word));
-            if(!res.ok)continue;
+            if(!res.ok)throw Error('HTTP '+res.status);
             const d=await res.json();
             if(version!==serial||input.value!==value)return;
             const candidates=[...new Set([...(d.similar||[]),...(d.matches||[])])].filter(w=>w!==word).slice(0,5);
@@ -310,7 +309,24 @@
                 button.onclick=()=>{input.value=input.value.replace(/\S+/g,w=>w.toLowerCase()===word?candidate:w);input.dispatchEvent(new Event('input',{bubbles:true}));};line.append(button);
               }
               feedback.append(line);
+            }else{
+              const line=document.createElement('div');
+              line.textContent='«'+word+'» — похожих слов не найдено';
+              feedback.append(line);
             }
+          };
+          const queries=missing.filter(word=>word.length>=2);
+          for(const word of queries.slice(0,3))await suggest(word);
+          if(version!==serial||input.value!==value)return;
+          for(const word of queries.slice(3)){
+            const more=document.createElement('button');
+            more.type='button';more.className='control';more.textContent='Подсказки для «'+word+'»';
+            more.onclick=async()=>{
+              more.disabled=true;
+              try{await suggest(word);more.remove();}
+              catch{more.disabled=false;more.textContent='Повторить для «'+word+'»';}
+            };
+            feedback.append(more);
           }
         }else{validValue=value;render('✓ Все слова есть в словаре: '+present.join(', '),'good');onValid(true);}
       }catch(e){if(version===serial&&input.value===value)render('Не удалось проверить словарь: '+e.message,'wait');}
@@ -708,7 +724,7 @@
     }
     if(!c.dictionaryReady)$('#wordResults').textContent='Словарь не загружен: новые фразы нельзя проверить.';
   }
-  $('#wordFind').onclick=async()=>{try{const q=$('#wordSearch').value;const d=await (await fetch('/dictionary?q='+encodeURIComponent(q))).json();$('#wordResults').textContent=d.ready?(d.exact?'Слово есть. ':'')+(d.matches.join(', ')||'Нет совпадений'):'Словарь недоступен';}catch(e){status(e.message,'bad');}};
+  $('#wordFind').onclick=async()=>{try{const q=$('#wordSearch').value;const d=await (await fetch('/dictionary?q='+encodeURIComponent(q))).json();$('#wordResults').textContent=d.ready?(d.exact?'Слово есть. ':'')+([...(d.similar||[]),...d.matches].filter((w,i,a)=>a.indexOf(w)===i).join(', ')||'Нет совпадений'):'Словарь недоступен';}catch(e){status(e.message,'bad');}};
   $('#copyLaunchFlag').onclick=async()=>{try{const r=await fetch('/copy-launch-flag',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(!r.ok)throw Error('HTTP '+r.status);status('Скопировано. Steam → Dota 2 → Свойства → Параметры запуска: добавь к существующим.','ok');}catch(e){status(e.message,'bad');}};
   function applyModeControls(modes){for(const id of ['slot1','slot2'])$('#'+id+'Mode').value=modes[id]||'';for(const el of /** @type {NodeListOf<HTMLSelectElement>} */ (document.querySelectorAll('[data-item-mode]')))el.value=modes[el.dataset.itemMode]||'quickcast';}
   function bindingSnapshot(){return JSON.stringify([state.keys,state.voice,$('#slot1Mode').value,$('#slot2Mode').value,[.../** @type {NodeListOf<HTMLSelectElement>} */ (document.querySelectorAll('[data-item-mode]'))].map(e=>e.value)]);}
